@@ -2,6 +2,23 @@
 
 [Guides](README.md) · [日本語](VALIDATION.ja.md) · [Run checks](DEVELOPMENT.md)
 
+## 1.7.7 development · 2026-12-18
+
+Short `fdroidDebug` runs on one REDMI K80 Ultra. See [samples and output digests](audit/k80-raw-1.7.7.json).
+
+| Median elapsed time | 1.7.6 | 1.7.7 development |
+|---|---:|---:|
+| Six RAW effects, 4096 × 3072 | 3,223 ms | 2,443 ms |
+| MOTION BLUR | 300 ms | 155 ms |
+| THERMAL NOISE (grain 8) | 231 ms | 39 ms |
+| SMEAR | 455 ms | 201 ms |
+| One synthetic DNG in a ZIP | 165 ms | 65 ms |
+
+- Two runs per build supplied four normally scheduled samples for the six-effect synthetic RAW chain alongside a live 13-effect preview. Individual stages used six samples each at 1920 × 1080. All nine stage digests and the full chain digest matched across builds.
+- The development harness compared the default ZIP buffer and 64 KiB in six samples each. Timings include private cache output and close. Extracted DNG bytes matched. Sustained recording and shared storage publication were outside this test.
+- The development build rendered 29.94–30.23 fps during normally scheduled passes. Camera and render counter deltas differed by at most one per interval. The counters do not measure compositor presentation. All 621 GPU comparisons and the DNG buffer equivalence check passed.
+- Development process PSS sampled roughly every three seconds reached about 303 MiB. Across the session battery readings ranged from 29.7 to 31.8 °C and sampled Android thermal status stayed at 0. Sustained throughput, comparative power use and release-build timings remain unmeasured.
+
 ## 1.7.6 · 2026-12-17
 
 - A clean source export built without release credentials on JDK 17. All four variants passed 92 JVM tests each (368 executions). Both debug flavors, the unsigned FOSS APK and the unsigned Play bundle built. All four variants passed Android lint with zero errors and zero warnings. Bundletool validated the Play bundle. The FOSS APK passed alignment checks and its language picker declares English, Japanese and Chinese. The FOSS dependency check and reviewed inventory passed.

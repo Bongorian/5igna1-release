@@ -142,6 +142,7 @@ Android 12以降、Camera2プレビュー/JPEGとOpenGL ES 2.0が必要です。
 
 ## LIGHT / GPU
 
+- `-e action load-investigation -e part raw` は、実プレビューと合成RAWの並行処理、単体効果、DNGとZIPの保存時間を測定します。通常モードで16メガピクセル以下のDNG対応サイズが必要です。テスト画像は専用キャッシュから削除し、計測結果をDEV領域の `files/verification/load-raw.json` に保存します。
 - `action light-mode`：モードの即時保存・排他、実表示サイズ、JPEG／RAW／動画の保存サイズ、実カメラの全バイト比較、表示サイズ変更、NETWORK保持、ADVANCED履歴を検証。自身が保存したテスト媒体は削除します。
 - `action gpu-detail`：CFA／DEMOSAIC試作、画素比較、表示転送、表示サイズ上限の測定。試作シェーダーはアプリに含めません。
 

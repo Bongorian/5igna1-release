@@ -110,6 +110,64 @@ internal object LoadInvestigation {
         return out
     }
 
+    /** Count camera and renderer progress in the same GL queue. The end points
+     * can differ by a pending frame. These are not compositor presentation stats. */
+    private data class PreviewSample(val capture: Long, val rendered: Long, val timeNs: Long)
+
+    private fun previewSample(test: DeviceChecks): PreviewSample {
+        val engine = test.activity!!.engine
+        lateinit var result: PreviewSample
+        test.glSync {
+            val latest = requireNotNull(engine.signalMetadata.values.lastOrNull())
+            result = PreviewSample(latest.frameNumber, engine.renderedFrames, System.nanoTime())
+        }
+        return result
+    }
+
+    /** Compare the level-zero ZIP path with real DNG output, entirely in private cache. */
+    private fun measureZip(
+        dir: File, cc: android.hardware.camera2.CameraCharacteristics,
+        result: android.hardware.camera2.TotalCaptureResult, size: android.util.Size, input: ByteArray,
+    ): JSONArray {
+        val records = JSONArray()
+        var expected: ByteArray? = null
+        for (large in listOf(false, true, true, false, false, true)) {
+            val file = File.createTempFile("raw-test-", ".zip", dir)
+            try {
+                val output = RawVideoRecorder.CountingStream(file.outputStream().buffered(256 * 1024))
+                val start = System.nanoTime()
+                val archive = if (large) RawVideoArchive(output)
+                    else java.util.zip.ZipOutputStream(output).apply { setLevel(0) }
+                archive.use { zip ->
+                    zip.putNextEntry(java.util.zip.ZipEntry("frame_00000000.dng"))
+                    android.hardware.camera2.DngCreator(cc, result).use { writer ->
+                        writer.writeByteBuffer(zip, size, ByteBuffer.wrap(input), 0)
+                    }
+                    zip.closeEntry()
+                }
+                val ms = (System.nanoTime() - start) / 1e6
+                check(file.length() == output.count)
+                val digest = MessageDigest.getInstance("SHA-256")
+                java.util.zip.ZipInputStream(file.inputStream().buffered()).use { zip ->
+                    check(zip.nextEntry.name == "frame_00000000.dng")
+                    val block = ByteArray(65536)
+                    while (true) {
+                        val count = zip.read(block)
+                        if (count == -1) break
+                        digest.update(block, 0, count)
+                    }
+                    check(zip.nextEntry == null)
+                }
+                val hash = digest.digest()
+                if (expected == null) expected = hash else check(expected.contentEquals(hash))
+                records.put(JSONObject().put("wide", large).put("wallMs", ms).put("bytes", output.count))
+            } finally {
+                file.delete()
+            }
+        }
+        return records
+    }
+
     fun raw(test:DeviceChecks):String {
         val a=test.activity!!;val e=a.engine
         val next=CaptureSettings(a.settings).apply {photoFormat=0;photoSize="recommended";expertMode=true;advancedMode=false}
@@ -120,8 +178,13 @@ internal object LoadInvestigation {
         val idleFrames=e.renderedFrames;val idleStart=System.nanoTime()
         SystemClock.sleep(3000)
         val idleFps=(e.renderedFrames-idleFrames)*1e9/(System.nanoTime()-idleStart)
-        val w=4080;val h=3072
-        val input=ByteArray(w*h*2)
+        // DngCreator rejects dimensions borrowed from a different sensor. Bound the
+        // working set to ordinary RAW sizes and never enter maximum-resolution mode.
+        val size = requireNotNull(a.cameraOptions?.raws?.asSequence()
+            ?.filter { !it.maximumPixelMode && CameraOptions.area(it.size) <= 16_000_000L }
+            ?.maxByOrNull { CameraOptions.area(it.size) }?.size) { "No bounded default-mode RAW size" }
+        val w=size.width;val h=size.height
+        val input=ByteArray(RawPlane.byteCount(w,h))
         for(i in 0 until w*h)RawGlitch.write(input,i,256+(i*17%3500))
         val records=JSONArray()
         val rawFrame=frame(126)
@@ -130,7 +193,7 @@ internal object LoadInvestigation {
         // ABBA order; every run has the same input and immutable nodes.
         for(mode in listOf("normal","cooperative","cooperative","normal")) {
             val before=thermal(a)
-            val frameStart=e.renderedFrames
+            val frameStart=previewSample(test)
             val cpuStart=Debug.threadCpuTimeNanos();val start=System.nanoTime()
             var deadline=start+8_000_000;var waits=0
             val output=RawGlitch.chain(input,w,h,4095,256,rawFrame) {
@@ -139,11 +202,14 @@ internal object LoadInvestigation {
             }
             val elapsed=(System.nanoTime()-start)/1e6
             val cpu=(Debug.threadCpuTimeNanos()-cpuStart)/1e6
-            val frames=e.renderedFrames-frameStart
+            val end=previewSample(test)
+            val frames=end.rendered-frameStart.rendered
+            val previewFps=frames*1e9/(end.timeNs-frameStart.timeNs)
             val digest=hash(output)
             if(expected==null)expected=digest else check(expected==digest)
             records.put(JSONObject().put("variant",mode).put("wallMs",elapsed).put("workerCpuMs",cpu)
-                .put("previewFrames",frames).put("previewFps",frames*1000.0/elapsed).put("waits",waits)
+                .put("cameraFrameDelta",end.capture-frameStart.capture)
+                .put("previewFrames",frames).put("previewFps",previewFps).put("waits",waits)
                 .put("hash",digest).put("before",before).put("after",thermal(a)))
             SystemClock.sleep(1200)
         }
@@ -188,15 +254,16 @@ internal object LoadInvestigation {
             val start=System.nanoTime()
             val stream=if(mode=="file")target.outputStream()else object:java.io.OutputStream(){override fun write(value:Int){};override fun write(b:ByteArray,off:Int,len:Int){}}
             try {stream.use {output -> android.hardware.camera2.DngCreator(requireNotNull(characteristics[0]),requireNotNull(metadata[0])).use {writer ->
-                writer.writeByteBuffer(output,android.util.Size(w,h),ByteBuffer.wrap(input),0)
+                writer.writeByteBuffer(output,size,ByteBuffer.wrap(input),0)
             }}
                 dng.put(JSONObject().put("variant",mode).put("wallMs",(System.nanoTime()-start)/1e6).put("bytes",if(target.exists())target.length()else 0))
             } finally {target.delete()}
         }
         val report=JSONObject().put("width",w).put("height",h).put("previewWidth",e.signalW).put("previewHeight",e.signalH)
+            .put("zip", measureZip(a.cacheDir, requireNotNull(characteristics[0]), requireNotNull(metadata[0]), size, input))
             .put("idlePreviewFps",idleFps).put("stages1920x1080",stages).put("noiseCache",cached).put("dngIsolated",dng)
             .put("scope","ABBA synthetic RAW alongside real preview; separate isolated stage and DNG tests").put("records",records)
-        File(a.filesDir,"verification/load-raw.json").writeText(report.toString(2))
+        File(a.filesDir,"verification").apply { mkdirs() }.resolve("load-raw.json").writeText(report.toString(2))
         return report.toString()
     }
 }

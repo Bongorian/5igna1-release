@@ -29,6 +29,15 @@ import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.math.max
 
+/** The outer file buffer cannot amortize small JNI deflater calls. Keep one
+ * larger output buffer per open segment without changing the level-zero format. */
+internal class RawVideoArchive(output: OutputStream) : ZipOutputStream(output) {
+    init {
+        if (buf.size < 64 * 1024) buf = ByteArray(64 * 1024)
+        setLevel(0)
+    }
+}
+
 /**
  * Original RAW_SENSOR frames + matching per-frame metadata. All file writes use the engine's
  * worker. At most two copied frames are held; overload drops frames, never grows an unbounded
@@ -187,8 +196,7 @@ constructor(
         val stream = engine.context.contentResolver.openOutputStream(uri!!)
         if (stream == null) throw IOException("RAW output stream")
         output = CountingStream(BufferedOutputStream(stream, 256 * 1024))
-        zip = ZipOutputStream(output)
-        zip!!.setLevel(0)
+        zip = RawVideoArchive(requireNotNull(output))
         segmentFrames = 0
         timestamps = StringBuilder("frame,sensor_timestamp_ns,exposure_ns,iso\n")
         lastNs = 0

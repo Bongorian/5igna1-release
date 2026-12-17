@@ -1,0 +1,323 @@
+{
+  "device": "REDMI K80 Ultra",
+  "dateJST": "2026-12-18",
+  "variant": "fdroidDebug",
+  "rawSize": [
+    4096,
+    3072
+  ],
+  "previewSize": [
+    1088,
+    1440
+  ],
+  "stageSize": [
+    1920,
+    1080
+  ],
+  "outputSha256": {
+    "sixEffects": "6969de6b6bb408d0ce4749a6fe4db72a8ce535609c3b8f3c8f2a56ed619b7c94",
+    "PIXEL DAMAGE": "87e0396f28c09eca8d3c7740eb1ca91cfa139fa2a5e3cba5b69bcb8cd14d5ec4",
+    "EXPOSURE": "f5fd987eaef85348c3cc2f6b0740b8e480890a565ae64461b49653cf32e9b38d",
+    "ROW ERROR": "21ac22409ec0037157a851db6bc8ba62a2c296b77ac0f034ea7bb05b4a9e1c6f",
+    "BIT ERROR": "f4138d26cd1d1330aa924d1f670d2d55bdc88046797944c7b43e616a6b871ce3",
+    "ADDRESS ERROR": "8b28b8a5617a7ecf5a8f2b220b45ae773bd0df5afa38ae81f50061632df2ff8e",
+    "CFA ERROR": "847bdec938b484f5d070b461dbb3ffc0355ebaf3702081be62464bd488ac5835",
+    "MOTION BLUR": "97fdff2c8d604e3c45cb4fdac49d0f525662a8e7e2a0cf3c963d8f47d4e380f8",
+    "THERMAL NOISE": "c33955a43893554aec23bf5b0919e35d9ecee4adc432599834b19c9a89876245",
+    "SMEAR": "26634674edd38dc1f7aa4c94e5914709c524b2cbf32700a8dde3541c10f17333"
+  },
+  "runs": [
+    {
+      "version": "1.7.6",
+      "peakSampledPssKiB": 331490,
+      "peakSampledBatteryC": 29.8,
+      "maxThermalStatus": 0,
+      "sixEffects": [
+        {
+          "wallMs": 3310.916,
+          "workerCpuMs": 3151.495,
+          "previewFrames": 100,
+          "previewFps": 30.203
+        },
+        {
+          "wallMs": 2826.214,
+          "workerCpuMs": 2691.621,
+          "previewFrames": 85,
+          "previewFps": 30.076
+        }
+      ],
+      "isolatedMs": {
+        "PIXEL DAMAGE": [
+          90.258,
+          89.845,
+          90.163
+        ],
+        "EXPOSURE": [
+          58.857,
+          59.014,
+          59.131
+        ],
+        "ROW ERROR": [
+          29.767,
+          37.692,
+          28.737
+        ],
+        "BIT ERROR": [
+          36.549,
+          35.634,
+          36.179
+        ],
+        "ADDRESS ERROR": [
+          39.533,
+          39.655,
+          39.844
+        ],
+        "CFA ERROR": [
+          42.803,
+          42.846,
+          42.828
+        ],
+        "MOTION BLUR": [
+          303.4,
+          299.916,
+          298.995
+        ],
+        "THERMAL NOISE": [
+          232.573,
+          230.374,
+          246.164
+        ],
+        "SMEAR": [
+          454.667,
+          455.782,
+          456.513
+        ]
+      }
+    },
+    {
+      "version": "1.7.6",
+      "peakSampledPssKiB": 310017,
+      "peakSampledBatteryC": 30.4,
+      "maxThermalStatus": 0,
+      "sixEffects": [
+        {
+          "wallMs": 3306.045,
+          "workerCpuMs": 3166.748,
+          "previewFrames": 99,
+          "previewFps": 29.945
+        },
+        {
+          "wallMs": 3139.934,
+          "workerCpuMs": 2989.032,
+          "previewFrames": 95,
+          "previewFps": 30.255
+        }
+      ],
+      "isolatedMs": {
+        "PIXEL DAMAGE": [
+          88.881,
+          88.895,
+          88.977
+        ],
+        "EXPOSURE": [
+          58.283,
+          58.123,
+          58.134
+        ],
+        "ROW ERROR": [
+          28.951,
+          29.052,
+          29.047
+        ],
+        "BIT ERROR": [
+          22.046,
+          35.503,
+          35.54
+        ],
+        "ADDRESS ERROR": [
+          38.846,
+          38.125,
+          38.193
+        ],
+        "CFA ERROR": [
+          41.084,
+          41.112,
+          41.236
+        ],
+        "MOTION BLUR": [
+          303.209,
+          300.357,
+          299.488
+        ],
+        "THERMAL NOISE": [
+          230.0,
+          230.383,
+          230.958
+        ],
+        "SMEAR": [
+          470.058,
+          454.622,
+          452.99
+        ]
+      }
+    },
+    {
+      "version": "1.7.7",
+      "peakSampledPssKiB": 310045,
+      "peakSampledBatteryC": 31.1,
+      "maxThermalStatus": 0,
+      "sixEffects": [
+        {
+          "wallMs": 2428.029,
+          "workerCpuMs": 2321.213,
+          "cameraFrameDelta": 73,
+          "previewFrames": 73,
+          "previewFps": 30.051
+        },
+        {
+          "wallMs": 2202.276,
+          "workerCpuMs": 2090.125,
+          "cameraFrameDelta": 67,
+          "previewFrames": 66,
+          "previewFps": 29.943
+        }
+      ],
+      "isolatedMs": {
+        "PIXEL DAMAGE": [
+          86.957,
+          87.074,
+          86.971
+        ],
+        "EXPOSURE": [
+          57.045,
+          56.83,
+          56.879
+        ],
+        "ROW ERROR": [
+          27.236,
+          27.201,
+          27.128
+        ],
+        "BIT ERROR": [
+          28.483,
+          19.464,
+          32.185
+        ],
+        "ADDRESS ERROR": [
+          29.873,
+          29.803,
+          29.829
+        ],
+        "CFA ERROR": [
+          33.038,
+          32.99,
+          32.986
+        ],
+        "MOTION BLUR": [
+          156.388,
+          154.39,
+          153.342
+        ],
+        "THERMAL NOISE": [
+          38.187,
+          38.236,
+          38.345
+        ],
+        "SMEAR": [
+          200.323,
+          200.433,
+          200.71
+        ]
+      },
+      "zipDefaultMs": [
+        201.132,
+        162.501,
+        166.514
+      ],
+      "zip64KiBMs": [
+        76.093,
+        68.251,
+        61.861
+      ]
+    },
+    {
+      "version": "1.7.7",
+      "peakSampledPssKiB": 307397,
+      "peakSampledBatteryC": 31.1,
+      "maxThermalStatus": 0,
+      "sixEffects": [
+        {
+          "wallMs": 2546.736,
+          "workerCpuMs": 2389.227,
+          "cameraFrameDelta": 76,
+          "previewFrames": 77,
+          "previewFps": 30.231
+        },
+        {
+          "wallMs": 2457.914,
+          "workerCpuMs": 2303.113,
+          "cameraFrameDelta": 74,
+          "previewFrames": 74,
+          "previewFps": 30.102
+        }
+      ],
+      "isolatedMs": {
+        "PIXEL DAMAGE": [
+          86.212,
+          86.213,
+          86.562
+        ],
+        "EXPOSURE": [
+          56.645,
+          57.014,
+          57.016
+        ],
+        "ROW ERROR": [
+          27.848,
+          27.958,
+          27.862
+        ],
+        "BIT ERROR": [
+          19.223,
+          21.729,
+          31.45
+        ],
+        "ADDRESS ERROR": [
+          30.705,
+          30.595,
+          30.77
+        ],
+        "CFA ERROR": [
+          31.472,
+          31.46,
+          31.873
+        ],
+        "MOTION BLUR": [
+          157.981,
+          155.062,
+          155.165
+        ],
+        "THERMAL NOISE": [
+          39.073,
+          39.501,
+          39.434
+        ],
+        "SMEAR": [
+          202.618,
+          214.068,
+          200.047
+        ]
+      },
+      "zipDefaultMs": [
+        199.134,
+        160.873,
+        153.654
+      ],
+      "zip64KiBMs": [
+        70.812,
+        60.934,
+        61.53
+      ]
+    }
+  ]
+}

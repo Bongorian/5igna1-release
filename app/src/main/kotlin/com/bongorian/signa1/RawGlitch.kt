@@ -42,69 +42,122 @@ internal object RawGlitch {
         var second: ByteArray? = null
         for (node in frame.nodes) if (Effects.raw(node.id)) {
             checkpoint()
-            val output = if (current === first) {
+            // Pointwise stages and forward byte reads can overwrite private scratch storage.
+            val inPlace = when (node.id) {
+                Effects.THERMAL_NOISE, Effects.PIXEL_DAMAGE, Effects.EXPOSURE, Effects.BIT_ERROR, Effects.ADDRESS_ERROR -> true
+                else -> false
+            }
+            val output = if (inPlace && current !== input) current else if (current === first) {
                 second ?: ByteArray(input.size).also { second = it }
             } else {
                 first ?: ByteArray(input.size).also { first = it }
             }
-            applyInto(current, output, w, h, white, black, node, checkpoint)
+            applyInto(current, output, w, h, white, black, node, checkpoint, bounded = current !== input)
             current = output
         }
         // Even an empty chain returns owned storage rather than exposing its input.
         return if (current === input) input.clone() else current
     }
 
-    /** Bounded same-CFA-color sampling; these are artistic sensor-domain approximations. */
-    private fun physical(input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit) {
-        fun coordinate(p: Int, delta: Float, limit: Int): Int {
-            val shifted = p + 2 * kotlin.math.round(delta / 2f).toInt()
-            return shifted.coerceIn(p and 1, limit - 1 - ((limit - 1 - p) and 1))
+    /** Sample only pixels of the same Bayer phase, including at odd-sized edges. */
+    private fun coordinate(p: Int, delta: Float, limit: Int): Int {
+        val shifted = p + 2 * kotlin.math.round(delta / 2f).toInt()
+        return shifted.coerceIn(p and 1, limit - 1 - ((limit - 1 - p) and 1))
+    }
+
+    private fun motionBlur(
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, n: FaultNode, checkpoint: () -> Unit,
+    ) {
+        val dx = (n.mechanism["blurX"] ?: 0f) * w
+        val dy = (n.mechanism["blurY"] ?: 0f) * h
+        val columns = Array(9) { tap ->
+            val offset = dx * (tap / 8f - .5f)
+            IntArray(w) { coordinate(it, offset, w) }
         }
-        val range = (white - black).coerceAtLeast(1).toFloat()
-        val blurX = n.mechanism["blurX"] ?: 0f
-        val blurY = n.mechanism["blurY"] ?: 0f
-        val grain = (n.mechanism["noiseGrain"] ?: 1f).coerceAtLeast(1f)
-        val grainSeed = (n.mechanism["grainSeed"] ?: 0f).toRawBits().toLong() xor n.identity.seed
-        val amplitude = n.mechanism["noiseAmplitude"] ?: 0f
-        val smearLength = n.mechanism["smearLength"] ?: 0f
-        val smearThreshold = n.mechanism["smearThreshold"] ?: 0f
-        val smearAmount = n.mechanism["smearAmount"] ?: 0f
-        // Coordinates depend on the axis, not on each pixel. Precompute once per pass.
-        val blurColumns = if (n.id == Effects.MOTION_BLUR) Array(9) { i ->
-            IntArray(w) { x -> coordinate(x, blurX * w * (i / 8f - .5f), w) }
-        } else emptyArray()
-        val blurRows = if (n.id == Effects.MOTION_BLUR) Array(9) { i ->
-            IntArray(h) { y -> coordinate(y, blurY * h * (i / 8f - .5f), h) * w }
-        } else emptyArray()
-        val smearRows = if (n.id == Effects.SMEAR) Array(8) { i ->
-            IntArray(h) { y -> coordinate(y, (i / 7f - .5f) * smearLength * h, h) * w }
-        } else emptyArray()
-        for (y in 0 until h) for (x in 0 until w) {
-            if (x == 0) checkpoint()
-            val index = y * w + x
-            val original = read(input, index).toFloat()
-            val value = when (n.id) {
-                Effects.MOTION_BLUR -> {
-                    var sum = 0f
-                    for (i in 0..8) sum += read(input, blurRows[i][y] + blurColumns[i][x])
-                    sum / 9f
-                }
-                Effects.THERMAL_NOISE -> {
-                    val px = (x / grain).toInt(); val py = (y / grain).toInt()
-                    val noise = hash(grainSeed, px, py) + hash(grainSeed + 19, px, py) + hash(grainSeed + 73, px, py) - 1.5f
-                    original + noise * amplitude * range
-                }
-                else -> {
-                    var sum = 0f
-                    if (smearLength > 0f) for (i in 0..7) {
-                        val light = ((read(input, smearRows[i][y] + x) - black) / range).coerceIn(0f, 1f)
-                        sum += light * (light - smearThreshold).coerceAtLeast(0f) / (1 - smearThreshold).coerceAtLeast(.01f)
-                    }
-                    original + sum * smearAmount * range / 8f
-                }
+        val sums = IntArray(w)
+        for (y in 0 until h) {
+            checkpoint()
+            sums.fill(0)
+            for (tap in columns.indices) {
+                val base = coordinate(y, dy * (tap / 8f - .5f), h) * w
+                val xs = columns[tap]
+                for (x in 0 until w) sums[x] += read(input, base + xs[x])
             }
-            write(out, index, kotlin.math.round(value).toInt().coerceIn(0, white))
+            // Nine unsigned 16-bit samples sum exactly in both Int and Float. An
+            // odd divisor cannot produce a half-integer, so nearest is unambiguous.
+            for (x in 0 until w) write(out, y * w + x, min(white, (sums[x] + 4) / 9))
         }
+    }
+
+    private fun thermalNoise(
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit,
+    ) {
+        val range = (white - black).coerceAtLeast(1).toFloat()
+        val grain = (n.mechanism["noiseGrain"] ?: 1f).coerceAtLeast(1f)
+        val seed = (n.mechanism["grainSeed"] ?: 0f).toRawBits().toLong() xor n.identity.seed
+        val amplitude = n.mechanism["noiseAmplitude"] ?: 0f
+        // Keep fractional grain boundaries identical to the sensor model. Store
+        // just one row of cells, never a full-resolution noise plane.
+        val cells = IntArray(w) { (it / grain).toInt() }
+        val delta = FloatArray(cells.last() + 1)
+        var previous = -1
+        for (y in 0 until h) {
+            checkpoint()
+            val row = (y / grain).toInt()
+            if (row != previous) {
+                for (cell in delta.indices) {
+                    val key = FaultModel.mix((cell.toLong() shl 32) xor row.toLong())
+                    val noise = FaultModel.random(seed xor key) + FaultModel.random((seed + 19) xor key) +
+                        FaultModel.random((seed + 73) xor key) - 1.5f
+                    delta[cell] = noise * amplitude * range
+                }
+                previous = row
+            }
+            for (x in 0 until w) {
+                val i = y * w + x
+                write(out, i, roundSample(read(input, i) + delta[cells[x]], white))
+            }
+        }
+    }
+
+    private fun smear(
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit,
+    ) {
+        val range = (white - black).coerceAtLeast(1).toFloat()
+        val length = n.mechanism["smearLength"] ?: 0f
+        val threshold = n.mechanism["smearThreshold"] ?: 0f
+        val amount = n.mechanism["smearAmount"] ?: 0f
+        // Above this code the clamped light term is constant. Preserve the
+        // original expression, including the degenerate black == white range.
+        val last = min(65535, max(white, black + 1))
+        val weights = FloatArray(last + 1) { sample ->
+            val light = ((sample - black) / range).coerceIn(0f, 1f)
+            light * (light - threshold).coerceAtLeast(0f) / (1 - threshold).coerceAtLeast(.01f)
+        }
+        val sums = FloatArray(w)
+        for (y in 0 until h) {
+            checkpoint()
+            sums.fill(0f)
+            // Scan a contiguous row per tap, retaining the exact addition order.
+            if (length > 0f) for (tap in 0..7) {
+                val base = coordinate(y, (tap / 7f - .5f) * length * h, h) * w
+                for (x in 0 until w) sums[x] += weights[min(last, read(input, base + x))]
+            }
+            for (x in 0 until w) {
+                val i = y * w + x
+                val value = read(input, i) + sums[x] * amount * range / 8f
+                write(out, i, roundSample(value, white))
+            }
+        }
+    }
+
+    /** Equivalent to round(value).toInt().coerceIn(0, white), including ties to even. */
+    private fun roundSample(value: Float, white: Int): Int {
+        if (value <= 0f) return 0
+        if (value >= white) return white
+        val whole = value.toInt()
+        val fraction = value - whole
+        return if (fraction > .5f || (fraction == .5f && whole and 1 != 0)) whole + 1 else whole
     }
 
     private fun hash(seed: Long, x: Int, y: Int): Float {
@@ -114,20 +167,24 @@ internal object RawGlitch {
     }
 
     fun apply(input: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode): ByteArray =
-        input.clone().also { applyInto(input, it, w, h, white, black, n) }
+        ByteArray(input.size).also { applyInto(input, it, w, h, white, black, n) }
 
     private fun applyInto(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit = {},
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode,
+        checkpoint: () -> Unit = {}, bounded: Boolean = false,
     ) {
-        // Every stage writes every output sample; its source remains untouched until it finishes.
+        // A previous pass already clamped every sample. Unmodified spans of such
+        // buffers need no per-pixel reads or range checks.
         when (n.id) {
-            Effects.MOTION_BLUR, Effects.THERMAL_NOISE, Effects.SMEAR -> physical(input, out, w, h, white, black, n, checkpoint)
+            Effects.MOTION_BLUR -> motionBlur(input, out, w, h, white, n, checkpoint)
+            Effects.THERMAL_NOISE -> thermalNoise(input, out, w, h, white, black, n, checkpoint)
+            Effects.SMEAR -> smear(input, out, w, h, white, black, n, checkpoint)
             Effects.PIXEL_DAMAGE -> pixelDamage(input, out, w, h, white, black, n, checkpoint)
             Effects.EXPOSURE -> exposure(input, out, w, h, white, black, n, checkpoint)
-            Effects.ROW_ERROR -> rowError(input, out, w, h, white, black, n, checkpoint)
+            Effects.ROW_ERROR -> rowError(input, out, w, h, white, black, n, checkpoint, bounded)
             Effects.BIT_ERROR -> bitError(input, out, w, h, white, n, checkpoint)
             Effects.ADDRESS_ERROR -> addressError(input, out, w, h, white, black, n, checkpoint)
-            Effects.CFA_ERROR -> cfaError(input, out, w, h, white, n, checkpoint)
+            Effects.CFA_ERROR -> cfaError(input, out, w, h, white, n, checkpoint, bounded)
             else -> for (y in 0..<h) for (x in 0..<w) {
                 if (x == 0) checkpoint()
                 val index = y * w + x
@@ -174,11 +231,13 @@ internal object RawGlitch {
                 for (bx in affected.indices) affected[bx] = hash(seed, bx, group) < probability
                 previousGroup = group
             }
-            for (x in 0..<w) {
-                val index = y * w + x
-                var value = read(input, index)
-                if (affected[x / block]) value = value xor flip
-                write(out, index, max(0, min(white, value)))
+            for (bx in affected.indices) {
+                if (!affected[bx] && input === out) continue
+                val mask = if (affected[bx]) flip else 0
+                val start = bx * block
+                val count = min(block, w - start)
+                val first = y * w + start
+                for (i in first until first + count) write(out, i, min(white, read(input, i) xor mask))
             }
         }
     }
@@ -190,32 +249,35 @@ internal object RawGlitch {
         val bytes = max(2, n.get("addressRegion").toInt())
         val offset = n.get("byteOffset").toInt()
         val probability = n.get("addressProbability")
-        var previousRegion = -1
-        var affected = false
-        for (index in 0..<w * h) {
-            if (index and 4095 == 0) checkpoint()
-            val address = index * 2
-            if (offset > 0) {
-                // Regions are byte-addressed, including odd sizes and row crossings.
-                val region = address / bytes
-                if (region != previousRegion) {
-                    affected = hash(seed, region, 0) < probability
-                    previousRegion = region
+        // Regions count bytes, not samples. Round each end up to the next
+        // sample boundary even for odd sizes and regions crossing rows.
+        val samples = w * h
+        var first = 0
+        while (first < samples) {
+            if (first and 4095 == 0) checkpoint()
+            val region = first * 2 / bytes
+            val remaining = bytes - (first * 2 % bytes)
+            val count = min(remaining / 2 + remaining % 2, 4096 - (first and 4095))
+            val end = min(samples, first + count)
+            if (offset > 0 && hash(seed, region, 0) < probability) {
+                // Strictly forward offset: both bytes are read before this sample
+                // is written, so later samples never depend on overwritten bytes.
+                for (i in first until end) {
+                    val src = i * 2 + offset
+                    val value = if (src < input.size - 1)
+                        (input[src].toInt() and 255) or ((input[src + 1].toInt() and 255) shl 8)
+                    else black
+                    write(out, i, min(white, value))
                 }
+            } else if (input !== out) {
+                for (i in first until end) write(out, i, min(white, read(input, i)))
             }
-            var value = read(input, index)
-            if (affected) {
-                val src = address + offset
-                value = if (src + 1 < input.size)
-                    (input[src].toInt() and 255) or ((input[src + 1].toInt() and 255) shl 8)
-                else black
-            }
-            write(out, index, max(0, min(white, value)))
+            first = end
         }
     }
 
     private fun cfaError(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, n: FaultNode, checkpoint: () -> Unit,
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, n: FaultNode, checkpoint: () -> Unit, bounded: Boolean,
     ) {
         val seed = n.identity.seed
         val region = max(2, n.get("cfaRegion").toInt())
@@ -230,15 +292,19 @@ internal object RawGlitch {
                 for (bx in affected.indices) affected[bx] = hash(seed, bx, group) < coverage
                 previousGroup = group
             }
-            for (x in 0..<w) {
-                val index = y * w + x
-                var value = read(input, index)
-                if (affected[x / region]) {
-                    val sx = if (phase == 1) x else x xor 1
-                    val sy = if (phase == 0) y else y xor 1
-                    if (sx < w && sy < h) value = read(input, sy * w + sx)
+            val base = y * w
+            if (bounded) input.copyInto(out, base * 2, base * 2, (base + w) * 2)
+            for (bx in affected.indices) {
+                if (!affected[bx] && bounded) continue
+                val start = bx * region
+                val end = start + min(region, w - start)
+                val sy = if (!affected[bx] || phase == 0) y else y xor 1
+                val flip = if (affected[bx] && phase != 1) 1 else 0
+                for (x in start until end) {
+                    val sx = x xor flip
+                    val src = if (sx < w && sy < h) sy * w + sx else base + x
+                    write(out, base + x, min(white, read(input, src)))
                 }
-                write(out, index, max(0, min(white, value)))
             }
         }
     }
@@ -275,7 +341,7 @@ internal object RawGlitch {
     }
 
     private fun rowError(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit = {},
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit, bounded: Boolean,
     ) {
         val seed = n.identity.seed
         val rowGroups = n.get("rowGroups")
@@ -295,6 +361,16 @@ internal object RawGlitch {
             displacement += ((y and 1.inv()) / h.toFloat() - .5f) * readoutShear
             val offset = Math.round(displacement * w / 2) * 2
             val retain = y >= start && y < start + lineHeight * h
+            if (bounded && !retain) {
+                val base = y * w
+                val startX = (-offset).coerceIn(0, w)
+                val endX = w - offset.coerceIn(0, w)
+                for (x in 0 until startX) write(out, base + x, black)
+                if (startX < endX) input.copyInto(out, 2 * (base + startX),
+                    2 * (base + startX + offset), 2 * (base + endX + offset))
+                for (x in endX until w) write(out, base + x, black)
+                continue
+            }
             val previous = start - 2 + (y and 1)
             for (x in 0..<w) {
                 val sx = x + offset

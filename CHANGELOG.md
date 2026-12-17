@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.7.7] - Unreleased
+
+- Reduce RAW photo processing time for motion blur, thermal noise and smear. Reuse private buffers and skip unchanged spans in multi-effect RAW edits.
+- Batch ZIP output for RAW video while preserving the original DNG sequence and metadata.
+
 ## [1.7.6] - 2026-12-17
 
 - Prevent late camera configuration from overwriting saved output settings. Request location access only when enabling it or explicitly retrying.

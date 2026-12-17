@@ -41,6 +41,7 @@ Video parameters include `videoKey` (an advertised `WIDTHxHEIGHT@FPS`), `seconds
 
 ## LIGHT / GPU
 
+- `-e action load-investigation -e part raw` measures synthetic RAW processing alongside a live preview, isolated stages, DNG and ZIP writing. Requires a default-mode DNG size up to 16 MP. Fixtures are removed from private cache and metrics go to `files/verification/load-raw.json` in DEV storage.
 - `action light-mode`: immediate exclusive mode switches, view-sized preview, unchanged full-resolution JPEG/RAW/video output, live-camera byte comparison, resized view, NETWORK retention and ADVANCED history. Its own saved fixtures are removed.
 - `action gpu-detail`: bounded CFA/DEMOSAIC shader candidates, output comparisons, final-display transfer and view-cap timing. Test-only alternatives are not shipping shaders.
 

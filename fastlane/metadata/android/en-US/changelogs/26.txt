@@ -1,0 +1,2 @@
+RAW photo processing now reuses memory and skips repeated calculations for motion blur, thermal noise, smear and combinations of effects.
+RAW video writes DNG frames to ZIP in larger chunks.
