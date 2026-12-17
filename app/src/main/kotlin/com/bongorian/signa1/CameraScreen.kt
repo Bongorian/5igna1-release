@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.graphics.Typeface
@@ -10,7 +11,6 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.TextureView
 import android.view.View
-import android.view.View.OnTouchListener
 import android.view.WindowInsets
 import android.widget.CompoundButton
 import android.widget.FrameLayout
@@ -158,11 +158,24 @@ internal fun MainActivity.buildUi() {
             }
         }
     )
-    preview = TextureView(this)
+    preview = CapturePreview(this).apply { onModeSwipe = { setVideo(it) } }
     preview.setContentDescription(getString(R.string.ui_camera_preview_tap_to_focus))
-    preview.setOnClickListener(
-        OnClickListener@{ v: View? -> if (ready) engine.focus() else engine.retryPreview() }
-    )
+    val hideFocus = Runnable {
+        overlay.focusX = -1f
+        overlay.invalidate()
+    }
+    preview.setOnClickListener {
+        if (!ready) {
+            engine.retryPreview()
+            return@setOnClickListener
+        }
+        engine.focus()
+        overlay.focusX = if (tapMode || engine.proEffective.manualFocus) -1f else preview.width / 2f
+        overlay.focusY = preview.height / 2f
+        overlay.invalidate()
+        handler.removeCallbacks(hideFocus)
+        handler.postDelayed(hideFocus, 900)
+    }
     preview.setSurfaceTextureListener(this)
     viewfinder.addView(preview, FrameLayout.LayoutParams(-1, -1))
     overlay = Overlay()
@@ -180,38 +193,6 @@ internal fun MainActivity.buildUi() {
     tapControls.addView(tapChoose, LinearLayout.LayoutParams(0, dp(ControlSize.TOOLBAR), 1f).apply { leftMargin = dp(8f) })
     viewfinder.addView(tapControls, FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM))
 
-    preview.setOnTouchListener(
-        object : OnTouchListener {
-            var downX: Float = 0f
-
-            override fun onTouch(v: View, e: MotionEvent): Boolean {
-                if (e.action == MotionEvent.ACTION_DOWN) {
-                    downX = e.getX()
-                    return true
-                }
-                if (e.action == MotionEvent.ACTION_UP) {
-                    val diff = e.getX() - downX
-                    if (abs(diff) > dp(60f)) {
-                        setVideo(diff < 0)
-                    } else {
-                        v.performClick()
-                        overlay.focusX = if (tapMode || engine.proEffective.manualFocus) -1f else preview.width / 2f
-                        overlay.focusY = preview.height / 2f
-                        overlay.invalidate()
-                        handler.postDelayed(
-                            Runnable@{
-                                overlay.focusX = -1f
-                                overlay.invalidate()
-                            },
-                            900,
-                        )
-                    }
-                    return true
-                }
-                return true
-            }
-        }
-    )
     val liveTag = text("  FX / " + MODES[effectState.selected()] + "  ", 11, LIME)
     liveTag.setTypeface(Typeface.MONOSPACE)
     liveTag.setBackground(detailBg(0xDB101513.toInt(), 0))
@@ -232,10 +213,19 @@ internal fun MainActivity.buildUi() {
     controlBody.addView(proStrip, LinearLayout.LayoutParams(-1, -2))
     val faultBar = row().apply { background = bg(PANEL, 0) }
     controlBody.addView(faultBar, LinearLayout.LayoutParams(-1, dp(ControlSize.TOOLBAR)).apply { topMargin = dp(8f) })
+    val add = iconButton(R.drawable.ic_add, getString(R.string.fault_direct)).apply {
+        tag = "guide-add"
+        setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
+        setColorFilter(BG)
+        background = detailBg(LIME, 0)
+        setOnClickListener { showChain() }
+    }
+    faultBar.addView(add, LinearLayout.LayoutParams(dp(ControlSize.STANDARD), -1))
     faultDeckButton = button("").apply {
         gravity = Gravity.CENTER_VERTICAL or Gravity.START
-        textSize = 12f
-        setPadding(dp(10f), 0, dp(4f), 0)
+        isSingleLine = true
+        setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        setPadding(dp(8f), 0, dp(2f), 0)
         setBackgroundColor(Color.TRANSPARENT)
         setOnClickListener { faultDeckExpanded = !faultDeckExpanded; renderFaultDeck() }
     }
@@ -255,13 +245,6 @@ internal fun MainActivity.buildUi() {
     chainRow.addView(scroll, LinearLayout.LayoutParams(0, -1, 1f))
     selectedRoute = row()
     scroll.addView(selectedRoute)
-    val add = iconButton(R.drawable.ic_add, getString(R.string.fault_add_remove))
-    add.tag = "guide-add"
-    add.setPadding(dp(10f), dp(10f), dp(10f), dp(10f))
-    add.background = detailBg(PANEL, 0)
-    add.setContentDescription(getString(R.string.fault_add_remove))
-    chainRow.addView(add, LinearLayout.LayoutParams(dp(ControlSize.STANDARD), dp(ControlSize.STANDARD)).apply { leftMargin = dp(6f) })
-    add.setOnClickListener(OnClickListener@{ v: View? -> showChain() })
     val random =
         iconButton(
             R.drawable.ic_shuffle,
@@ -302,7 +285,7 @@ internal fun MainActivity.buildUi() {
     strength.setProgressTintList(ColorStateList.valueOf(LIME))
     strength.setThumbTintList(ColorStateList.valueOf(LIME))
     power.addView(strength, LinearLayout.LayoutParams(0, dp(36f), 1f))
-    strengthValue = text(strength.progress.toString() + "%", 12, LIME)
+    strengthValue = text(getString(R.string.level_value, strength.progress), 12, LIME)
     strengthValue.setTypeface(Typeface.MONOSPACE)
     strengthValue.setGravity(Gravity.END or Gravity.CENTER_VERTICAL)
     power.addView(strengthValue, LinearLayout.LayoutParams(dp(43f), -1))
@@ -311,7 +294,7 @@ internal fun MainActivity.buildUi() {
             private var dragging = false
 
             override fun onProgressChanged(s: SeekBar?, p: Int, from: Boolean) {
-                strengthValue.text = "$p%"
+                strengthValue.text = getString(R.string.level_value, p)
                 if (!from) return
                 // LEVEL cannot change the route. Keep chip identity, focus and scroll position.
                 cancelEffectPreview()
@@ -331,9 +314,9 @@ internal fun MainActivity.buildUi() {
     )
     val modes = CaptureToolbar(this)
     controlsColumn.addView(modes, LinearLayout.LayoutParams(-1, dp(ControlSize.TOOLBAR)))
-    photoTab = CaptureModeButton(this, R.drawable.ic_mode_photo, getString(R.string.capture_label_photo))
-    videoTab = CaptureModeButton(this, R.drawable.ic_mode_video, getString(R.string.capture_label_video))
-    tapTab = CaptureModeButton(this, R.drawable.ic_mode_tap, getString(R.string.capture_label_tap))
+    photoTab = CaptureModeButton(this, getString(R.string.capture_label_photo))
+    videoTab = CaptureModeButton(this, getString(R.string.capture_label_video))
+    tapTab = CaptureModeButton(this, getString(R.string.capture_label_tap))
     tapTab.visibility = if (externalCapture == null && settings.experimentalSignals) View.VISIBLE else View.GONE
     for (mode in listOf(photoTab, videoTab, tapTab)) modes.addView(mode, LinearLayout.LayoutParams(dp(96f), dp(ControlSize.TOOLBAR)))
     tapTab.setOnClickListener { if (!tapMode) { if (tapInput != null) enterTap(tapInput!!) else chooseTap() } }
@@ -431,9 +414,47 @@ internal fun MainActivity.buildUi() {
             engine.switchCamera()
         }
     }
-    root.buildFoldRail()
+    root.buildFoldRail(this)
     renderEffects()
     renderCaptureMode()
     renderFaultDeck()
     savePrefs()
+}
+
+/** Only a deliberate single-finger horizontal gesture may switch capture modes. */
+private class CapturePreview(context: Context) : TextureView(context) {
+    var onModeSwipe: (Boolean) -> Unit = {}
+    private val slop = android.view.ViewConfiguration.get(context).scaledTouchSlop
+    private val swipeDistance = 60f * resources.displayMetrics.density
+    private var startX = 0f
+    private var startY = 0f
+    private var tracking = false
+    private var moved = false
+
+    override fun performClick(): Boolean {
+        // A keyboard or accessibility click also ends any pending swipe.
+        tracking = false
+        return super.performClick()
+    }
+
+    override fun onTouchEvent(event: MotionEvent): Boolean {
+        val dx = event.x - startX
+        val dy = event.y - startY
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                startX = event.x
+                startY = event.y
+                tracking = true
+                moved = false
+            }
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> tracking = false
+            MotionEvent.ACTION_MOVE -> if (abs(dx) > slop || abs(dy) > slop) moved = true
+            MotionEvent.ACTION_UP -> if (tracking) {
+                tracking = false
+                if (abs(dx) > swipeDistance && abs(dx) > abs(dy) * 1.2f) onModeSwipe(dx < 0)
+                else if (!moved && abs(dx) <= slop && abs(dy) <= slop) performClick()
+            }
+        }
+        return true
+    }
 }

@@ -19,13 +19,13 @@ A camera tap does not set the AF region to the tapped coordinates. It requests a
 
 The top toolbar has light, location, audio, format, resolution and Settings, with readiness below it. **PHOTO/VIDEO** tabs sit above the shutter. Saved media is at bottom left, the shutter in the center and front/rear switching at bottom right. Focal-length buttons select lenses on that side. They appear in the image in portrait and above the mode tabs in landscape. Only cameras exposed by the device are selectable; RAW support and sizes follow the selected camera.
 
-Use **Settings → Jump to section** to go straight to photo, video, metadata or app controls. The list follows the sections available for the current camera. Changes in Settings save immediately. In the camera workspace, LEVEL previews continuously and saves when you release the slider.
+Use the tabs at the top of **Settings**. **Modes** covers PRO, processing and workload. **Photo** includes format, resolution, JPEG quality and location tags for photos and videos. **Video** covers the codec, resolution, frame rate, quality and RAW sequences. **App** includes experiments, language, the tutorial and support. **Jump to section** goes directly to a heading, even on another tab. Available controls depend on the current camera. Changes in Settings save immediately. In the camera workspace, LEVEL previews continuously and saves when you release the slider.
 
-Expand the **FAULT** bar using its chevron for the selected chain, +, shuffle and LEVEL. With LIVE ON, Pause, Trigger and Reset time are also shown. Expand FAULT if these controls are hidden. In landscape the image is on the left and controls on the right; collapsing the controls keeps the shutter accessible.
+Tap **+** beside **FAULT** to open the effects list directly. Expand the chevron for the selected chain, shuffle and LEVEL. With LIVE ON, Pause, Trigger and Reset time are also shown. Expand FAULT if these controls are hidden. In landscape the image is on the left and controls on the right; collapsing the controls keeps the shutter accessible.
 
 ## Choose faults and inspect the edit preview
 
-1. Open + and tap catalog rows to add/remove faults. Removing all faults gives a clean image.
+1. Tap **+** and choose a name to add or remove an effect. **Selected** filters the list to your choices. **All** restores the full list. Removing the last choice restores the full list and a clean image.
 2. Open individual adjustments with a row’s sliders icon or a selected chip on the capture screen. The image above shows your draft.
 3. STREAM ERROR offers Digital/Analog FPV; MEDIA offers VHS, DVD, Digital thru and Analog thru; DISPLAY offers CRT, Digital thru, Network and LED. Controls follow the model.
 4. Confirm with ✓ to return to capture, or cancel with ×/Back. Finish or discard editing before capturing.
@@ -73,7 +73,7 @@ Open it from the bottom-left thumbnail, including before your first capture.
 | Scope | Placement and actions |
 |---|---|
 | Whole viewer | Top × closes; Open photo chooses another photo |
-| Browsed collection | Previous/next arrows and item count below the header, only for multiple items |
+| Browsed collection | Previous/next arrows and item count below the photo or video, only for multiple items |
 | Current work | Date/format, SIGNAL and external-open ↗ below the work |
 | Current video | Playback, time and seeking below the work |
 
@@ -105,6 +105,6 @@ In Feedback, **Review diagnostic information** displays version, device, GPU, ca
 
 The Google Play edition checks updates in Settings → App. It distinguishes checking, available, none currently available and unable to check. Availability depends on the account and eligible release; DEV cannot check the release listing. F-Droid/GitHub editions omit this service.
 
-Replay the twelve-step guide from **Settings → Quick start**. Only LEVEL and format have isolated practice controls; capture settings and work remain unchanged. The camera pauses during the guide and resumes when closed. It works offline in English, Japanese and Simplified Chinese.
+Replay the twelve-step guide from **Settings → App → Quick start**. Only LEVEL and format have isolated practice controls; capture settings and work remain unchanged. The camera pauses during the guide and resumes when closed. It works offline in English, Japanese and Simplified Chinese.
 
 If camera reconnection fails, follow the prompt to tap the viewfinder and retry. Recording never restarts automatically. [Troubleshooting](TROUBLESHOOTING.md).

@@ -40,6 +40,14 @@ internal object SavedSignalChecks {
             check(viewer!!.savedSignal!!.state!!.encode()==expected.encode())
             check(a.effectState.encode()==original.encode()) { "Viewing changed settings" }
             SystemClock.sleep(400)
+            test.runOnMainSync {
+                val v = requireNotNull(viewer)
+                val bounds = android.graphics.Rect()
+                check(v.panel.getGlobalVisibleRect(bounds))
+                check(v.panel.height >= a.cameraRoot.height - a.cameraRoot.paddingTop - a.cameraRoot.paddingBottom)
+                if (v.items.size > 1) check(v.navigation.top >= v.media.bottom && v.footer.top >= v.navigation.bottom)
+                check(v.signal.getGlobalVisibleRect(bounds) && bounds.height() == v.signal.height)
+            }
             test.languageScreenshot("saved-signal-footer")
             test.runOnMainSync { viewer!!.signal.performClick() }
             SystemClock.sleep(500)

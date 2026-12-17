@@ -117,7 +117,7 @@ class DeviceChecks : Instrumentation() {
                     5000,
                 )
                 if (
-                    activity!!.checkSelfPermission(android.Manifest.permission.CAMERA) ===
+                    activity!!.checkSelfPermission(android.Manifest.permission.CAMERA) ==
                         android.content.pm.PackageManager.PERMISSION_GRANTED
                 )
                     throw AssertionError("Test requires denied camera permission")
@@ -787,6 +787,10 @@ class DeviceChecks : Instrumentation() {
                 it !in previous && it.findViewWithTag<View>("choice-0") != null
             }
         }
+        fun tab(q: QualityDialog, name: String) {
+            val button = q.sheet!!.window!!.decorView.findViewWithTag<View>("settings-tab-$name")
+            check(button.performClick() && button.isSelected)
+        }
         val beforeAdvanced = activity!!.advancedMode
         val beforeAudio = activity!!.settings.resolutionAudio
         val beforeSound = activity!!.sound
@@ -799,15 +803,21 @@ class DeviceChecks : Instrumentation() {
                 q.content!!.findViewWithTag<View>("advanced-mode").performClick()
                 if (activity!!.advancedMode == beforeAdvanced)
                     throw AssertionError("Advanced not immediate")
+                tab(q, "app")
                 q.content!!.findViewWithTag<View>("resolution-audio").performClick()
                 check(activity!!.settings.resolutionAudio != beforeAudio && activity!!.sound == beforeSound)
                 check(CaptureSettings.load(activity!!.getSharedPreferences("signal", 0)).resolutionAudio != beforeAudio)
+                tab(q, "video")
+                check(q.codec!!.isShown && !q.format!!.isShown)
+                tab(q, "photo")
+                check(q.format!!.isShown && !q.codec!!.isShown)
                 // A previous RAW test may have left JPEG quality inactive.
                 openPicker(requireNotNull(q.format)).findViewWithTag<View>("choice-0").performClick()
                 check(q.draft.photoFormat == 0)
                 openPicker(requireNotNull(q.jpeg)).findViewWithTag<View>("choice-0").performClick()
                 if (activity!!.settings.jpegQuality != 85 || CaptureSettings.load(activity!!.getSharedPreferences("signal", 0)).jpegQuality != 85)
                     throw AssertionError("JPEG selection not saved immediately")
+                tab(q, "modes")
                 // Several changes within one UI turn must converge on the latest request.
                 repeat(4) { q.content!!.findViewWithTag<View>("expert-mode").performClick() }
                 q.content!!.findViewWithTag<View>("load-recommend").performClick()
@@ -828,20 +838,24 @@ class DeviceChecks : Instrumentation() {
             }
             saveUi("settings-immediate.png")
             waitForIdleSync()
+            fun navigate(label: Int) {
+                runOnMainSync {
+                    val jump = reopened.sheet!!.window!!.decorView.findViewWithTag<View>("settings-jump")
+                    val picker = openPicker(jump)
+                    requireNotNull(findText(picker, activity!!.getString(label))).performClick()
+                }
+                waitForIdleSync()
+            }
+            navigate(R.string.settings_app)
+            runOnMainSync {
+                val link = reopened.content!!.findViewWithTag<View>("settings-tutorial")
+                check(link.isShown && link.getGlobalVisibleRect(android.graphics.Rect()))
+            }
+            navigate(R.string.settings_modes)
             runOnMainSync {
                 val body = requireNotNull(reopened.content)
-                val scroll = body.parent as android.widget.ScrollView
-                val jump = reopened.sheet!!.window!!.decorView.findViewWithTag<View>("settings-jump")
-                fun navigate(label: Int) {
-                    val picker = openPicker(jump)
-                    val entry = requireNotNull(findText(picker, activity!!.getString(label)))
-                    entry.performClick()
-                }
-                navigate(R.string.settings_app)
-                val bounds = android.graphics.Rect()
-                check(scroll.scrollY > 0 && body.findViewWithTag<View>("settings-tutorial").getGlobalVisibleRect(bounds))
-                navigate(R.string.settings_modes)
-                check(scroll.scrollY == 0)
+                check(body.findViewWithTag<View>("advanced-mode").isShown)
+                check((body.parent as android.widget.ScrollView).scrollY == 0)
                 reopened.sheet!!.dismiss()
             }
         } finally {
@@ -2025,7 +2039,7 @@ class DeviceChecks : Instrumentation() {
             catalog.encoders.clear()
             if (catalog.photo(defaults) != tiny || catalog.video(defaults) != null)
                 throw AssertionError("Low-resolution photo must not require video")
-            if (catalog.previewFor(tiny) == null) throw AssertionError("No preview for VGA photo")
+            check(CameraOptions.area(catalog.previewFor(tiny)) > 0) { "Invalid preview for VGA photo" }
         }
         // Exercise the actual photo startup path when no video encoder is available.
         val live = activity!!.cameraOptions
@@ -3340,11 +3354,9 @@ class DeviceChecks : Instrumentation() {
             })
             saveUi("live-direction.png")
             runOnMainSync({
-                findText(
-                        dialog[0]!!.getWindow()!!.getDecorView(),
-                        activity!!.getString(R.string.ui_apply),
-                    )!!
-                    .performClick()
+                val done = dialog[0]!!.window!!.decorView.findViewWithTag<View>("live-apply")
+                check(done.isShown && done.contentDescription == activity!!.getString(R.string.ui_apply))
+                check(done.performClick())
             })
             await(
                 "performance commit",
@@ -3511,10 +3523,9 @@ class DeviceChecks : Instrumentation() {
             val replacement = activity!!.effectEditorOwner as EffectDialog
             dialog[0] = replacement
             if (
-                replacement == null ||
-                    !replacement!!.sheet!!.isShowing() ||
-                    replacement!!.focused != Effects.CRT ||
-                    replacement!!.state().mask != (selected.mask or (1 shl Effects.EXPOSURE))
+                !replacement.sheet!!.isShowing() ||
+                    replacement.focused != Effects.CRT ||
+                    replacement.state().mask != (selected.mask or (1 shl Effects.EXPOSURE))
             )
                 throw AssertionError("Conversion lost draft")
             if (activity!!.effectState.mask != selected.mask)

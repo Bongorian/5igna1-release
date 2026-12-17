@@ -1,8 +1,8 @@
 package com.bongorian.signa1
 
+import androidx.core.net.toUri
 import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.view.View
 import com.google.android.play.core.appupdate.AppUpdateManagerFactory
 import com.google.android.play.core.install.model.UpdateAvailability
@@ -35,13 +35,13 @@ internal object DistributionUpdates {
         }
         row.setText(R.string.play_update_checking)
         row.setOnClickListener {
-            val uri = Uri.parse("market://details?id=" + activity.packageName)
+            val uri = ("market://details?id=" + activity.packageName).toUri()
             try {
                 activity.startActivity(Intent(Intent.ACTION_VIEW, uri).setPackage("com.android.vending"))
             } catch (_: ActivityNotFoundException) {
                 try {
                     activity.startActivity(Intent(Intent.ACTION_VIEW,
-                        Uri.parse("https://play.google.com/store/apps/details?id=" + activity.packageName)))
+                        ("https://play.google.com/store/apps/details?id=" + activity.packageName).toUri()))
                 } catch (_: ActivityNotFoundException) {
                     row.setText(R.string.play_update_store_unavailable)
                 }

@@ -1,10 +1,10 @@
 package com.bongorian.signa1
 
+import androidx.core.graphics.drawable.toDrawable
 import android.app.Dialog
 import android.content.DialogInterface
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
 import android.view.View
@@ -38,7 +38,11 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
     var advancedGroup: FaultParameters.Group = FaultParameters.Group.SIGNAL
     var sheet: Dialog? = null
     var auxiliary: Dialog? = null
-    private var selectionSummary: TextView? = null
+    private lateinit var heading: TextView
+    private lateinit var selectionSummary: TextView
+    private lateinit var routeRow: LinearLayout
+    private lateinit var catalog: TextView
+    private var selectedOnly = false
     var route: LinearLayout? = null
     var body: LinearLayout? = null
     var scroll: ScrollView? = null
@@ -66,12 +70,6 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         a.previewEffectEdit(edit, state())
     }
 
-    private fun chainIcon(resource: Int, label: String) = a.iconButton(resource, label).apply {
-        setPadding(a.dp(10f), a.dp(10f), a.dp(10f), a.dp(10f))
-        setColorFilter(MainActivity.WHITE)
-        background = a.detailBg(MainActivity.PANEL, 0)
-    }
-
     fun action(text: Int): TextView {
         val view = a.button(a.getString(text))
         view.setTextSize(11f)
@@ -87,19 +85,29 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         root.setBackground(a.bg(MainActivity.BG, MainActivity.OUTLINE))
         val toolbar = a.row()
         root.addView(toolbar, LinearLayout.LayoutParams(-1, a.dp(ControlSize.PRIMARY)))
-        val cancel = chainIcon(R.drawable.ic_close, a.getString(R.string.ui_close))
+        val cancel = SignalSheet.editorIcon(a, R.drawable.ic_close, R.string.ui_close)
         cancel.tag = "chain-close"
         toolbar.addView(cancel, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)))
         cancel.setOnClickListener(OnClickListener@{ v: View? -> sheet!!.dismiss() })
-        val title = a.getString(R.string.fault_chain_editor)
-        val heading = a.title(if (a.cameraRoot.wide) title.replace(" · ", "\n") else title)
-        heading.setGravity(Gravity.CENTER)
-        heading.textSize = 15f
-        heading.maxLines = 2
-        heading.setAutoSizeTextTypeUniformWithConfiguration(11, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-        heading.setPadding(a.dp(8f), 0, a.dp(8f), 0)
-        toolbar.addView(heading, LinearLayout.LayoutParams(0, -1, 1f))
-        val random = chainIcon(R.drawable.ic_shuffle, a.getString(R.string.ui_random_chain))
+        val info = LinearLayout(a).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = Gravity.CENTER
+            setPadding(a.dp(4f), 0, a.dp(4f), 0)
+        }
+        toolbar.addView(info, LinearLayout.LayoutParams(0, -1, 1f))
+        heading = a.title("").apply {
+            gravity = Gravity.CENTER
+            isAccessibilityHeading = true
+            textSize = 15f
+        }
+        selectionSummary = a.text("", 12, MainActivity.LIME).apply {
+            gravity = Gravity.CENTER
+            isSingleLine = true
+            setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        }
+        info.addView(heading, LinearLayout.LayoutParams(-1, a.dp(22f)))
+        info.addView(selectionSummary, LinearLayout.LayoutParams(-1, a.dp(18f)))
+        val random = SignalSheet.editorIcon(a, R.drawable.ic_shuffle, R.string.ui_random_chain)
         random.setTag("random-chain")
         toolbar.addView(random, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)))
         random.setOnClickListener(
@@ -117,10 +125,8 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         )
         random.setEnabled(!a.rawOriginal())
         random.setAlpha(if (a.rawOriginal()) .35f else 1f)
-        val apply = chainIcon(R.drawable.ic_check, a.getString(R.string.ui_apply))
+        val apply = SignalSheet.editorIcon(a, R.drawable.ic_check, R.string.ui_apply, primary = true)
         apply.setTag("apply")
-        apply.setColorFilter(MainActivity.BG)
-        apply.setBackground(a.detailBg(MainActivity.LIME, 0))
         toolbar.addView(apply, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)).apply { leftMargin = a.dp(8f) })
         apply.setOnClickListener(
             OnClickListener@{ v: View? ->
@@ -128,26 +134,26 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                 sheet!!.dismiss()
             }
         )
-        selectionSummary = a.text("", 12, MainActivity.LIME).apply { gravity = Gravity.CENTER }
-        root.addView(selectionSummary, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = a.dp(4f) })
-        val routeRow = a.row()
-        root.addView(routeRow, LinearLayout.LayoutParams(-1, a.dp(50f)))
+        routeRow = a.row()
+        root.addView(routeRow, LinearLayout.LayoutParams(-1, a.dp(ControlSize.STANDARD)))
         val path = HorizontalScrollView(a)
         path.setHorizontalScrollBarEnabled(false)
         route = a.row()
         path.addView(route)
         routeRow.addView(path, LinearLayout.LayoutParams(0, -1, 1f))
-        val add = chainIcon(R.drawable.ic_add, a.getString(R.string.fault_add_remove))
-        add.tag = "chain-choose"
-        add.setContentDescription(a.getString(R.string.fault_add_remove))
-        routeRow.addView(add, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)))
-        add.setOnClickListener(
-            OnClickListener@{ v: View? ->
+        catalog = a.button("").apply {
+            tag = "chain-choose"
+            setPadding(a.dp(10f), 0, a.dp(10f), 0)
+            textSize = 12f
+            setTextColor(MainActivity.LIME)
+            setOnClickListener {
+                selectedOnly = !tuning && !selectedOnly
                 tuning = false
                 renderRoute()
                 renderBody()
             }
-        )
+        }
+        routeRow.addView(catalog, LinearLayout.LayoutParams(-2, a.dp(ControlSize.TOOLBAR)))
         scroll = ScrollView(a)
         scroll!!.setFillViewport(false)
         scroll!!.scrollBarSize = a.dp(2f)
@@ -160,7 +166,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         sheet!!.setContentView(root)
         sheet!!.setCanceledOnTouchOutside(true)
         val window = sheet!!.window
-        window!!.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window!!.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
         window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
         window.setGravity(Gravity.BOTTOM)
         sheet!!.setOnDismissListener(
@@ -193,7 +199,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
 
     private fun refreshSeedControls() {
         body?.findViewWithTag<TextView>("identity-seed")?.apply {
-            text = "SEED\n" + draft.identity(focused)
+            text = a.getString(R.string.seed_value, draft.identity(focused))
             contentDescription = "SEED " + draft.identity(focused)
         }
         preview()
@@ -296,19 +302,33 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         val fps = node.mechanism["networkFps"] ?: 0f
         val rate = if (fps <= 0) a.getString(R.string.network_source_rate) else a.getString(R.string.network_actual_fps, fps)
         val current = node.inspect()
-        summary.text = (if ((current["eventPeriod"] ?: 0f) <= 0f) a.getString(R.string.network_effective_off, rate,
+        val delivery = if ((current["eventPeriod"] ?: 0f) <= 0f) a.getString(R.string.network_effective_off, rate,
             Math.round((1 - node.get("transportLoss") * .8f) * 100)) else a.getString(R.string.network_effective, rate,
             Math.round((1 - node.get("transportLoss") * .8f) * 100),
             current["eventPeriod"] ?: 0f,
             minOf(current["eventDuration"] ?: 0f, current["eventPeriod"] ?: 0f),
-            Math.round((current["eventProbability"] ?: 0f) * 100))) +
-            if (draft.manual(Effects.CRT, "networkStall")) a.getString(R.string.network_manual_stall)
+            Math.round((current["eventProbability"] ?: 0f) * 100))
+        val note = if (draft.manual(Effects.CRT, "networkStall")) a.getString(R.string.network_manual_stall)
             else if (!a.faultConfig.enabled) a.getString(R.string.network_live_required) else ""
+        summary.text = a.getString(R.string.network_with_note, delivery, note)
     }
 
     fun renderRoute() {
         val selectedIds = Effects.ordered(mask, false)
-        selectionSummary?.text = a.getString(R.string.chain_counts, selectedIds.size, selectedIds.count { a.effectAvailable(it) })
+        val hasChoices = ids.any { mask and (1 shl it) != 0 }
+        if (!hasChoices) selectedOnly = false
+        heading.setText(when {
+            tuning -> R.string.chain_tune
+            selectedOnly -> R.string.chain_active_only
+            else -> R.string.chain_catalog
+        })
+        routeRow.visibility = if (tuning || hasChoices) View.VISIBLE else View.GONE
+        catalog.setText(when {
+            tuning -> R.string.chain_catalog
+            selectedOnly -> R.string.chain_all
+            else -> R.string.chain_active_only
+        })
+        selectionSummary.text = a.getString(R.string.chain_counts, selectedIds.size, selectedIds.count { a.effectAvailable(it) })
         route!!.removeAllViews()
         for (id in selectedIds.filter { a.settings.experimentalSignals || !Effects.physical(it) }) {
             val chip = a.button(Effects.label(id))
@@ -441,6 +461,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
             body!!.addView(hint)
             var previous: Effects.Point? = null
             for (id in ids) {
+                if (selectedOnly && mask and (1 shl id) == 0) continue
                 val point = Effects.point(id)
                 if (point != previous) {
                     body!!.addView(a.section(Effects.stage(id)).apply {
@@ -457,7 +478,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                 choice.setLineSpacing(a.dp(3f).toFloat(), 1f)
                 choices[id] = choice
                 row.addView(choice, LinearLayout.LayoutParams(0, -2, 1f))
-                val detail = chainIcon(R.drawable.ic_tune, a.getString(R.string.chain_details))
+                val detail = SignalSheet.editorIcon(a, R.drawable.ic_tune, R.string.chain_details)
                 detail.tag = "chain-detail:$id"
                 detail.contentDescription = Effects.label(id) + " · " + a.getString(R.string.chain_details)
                 row.addView(detail, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)).apply { leftMargin = a.dp(6f) })
@@ -478,10 +499,11 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                         renderBody()
                     } else {
                         mask = mask xor (1 shl id)
-                        paintChoice(id)
-                        renderRoute()
-                        preview()
                         a.confirmHaptic(choice, HapticFeedbackConstants.CLOCK_TICK)
+                        val filtering = selectedOnly
+                        renderRoute()
+                        if (filtering) renderBody() else paintChoice(id)
+                        preview()
                     }
                 }
             }

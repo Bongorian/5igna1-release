@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import androidx.core.content.edit
 import android.widget.LinearLayout
 
 internal fun MainActivity.renderCameraLens() {
@@ -30,8 +31,9 @@ internal fun MainActivity.renderCameraLens() {
                             engine.setOpticalFocal(focal)
                             handler.postDelayed({ renderCameraLens() }, 100)
                         } else {
-                            if (lens.opticalFocals.size > 1) getSharedPreferences("signal", 0).edit()
-                                .putFloat("opticalFocal:" + lens.key, focal).apply()
+                            if (lens.opticalFocals.size > 1) getSharedPreferences("signal", 0).edit {
+                                putFloat("opticalFocal:" + lens.key, focal)
+                            }
                             engine.selectCamera(lens.key)
                         }
                     }

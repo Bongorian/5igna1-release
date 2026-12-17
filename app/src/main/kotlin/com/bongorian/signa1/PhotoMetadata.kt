@@ -3,7 +3,7 @@ package com.bongorian.signa1
 import android.hardware.camera2.CaptureResult
 import android.hardware.camera2.TotalCaptureResult
 import android.location.Location
-import android.media.ExifInterface
+import androidx.exifinterface.media.ExifInterface
 import android.os.Build
 import java.io.ByteArrayInputStream
 import java.io.File

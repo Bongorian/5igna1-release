@@ -1,5 +1,7 @@
 package com.bongorian.signa1
 
+import androidx.core.view.isVisible
+import androidx.core.view.doOnLayout
 import android.app.Dialog
 import android.view.View
 import android.widget.CompoundButton
@@ -41,13 +43,27 @@ internal class QualityDialog(a: MainActivity) {
     private val sections = mutableListOf<TextView>()
     private var sectionPicker: Dialog? = null
 
+    private val pages = linkedMapOf<Int, LinearLayout>()
+    private lateinit var page: LinearLayout
+
+    private fun group(label: Int) {
+        page = pages.getOrPut(label) {
+            LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                visibility = if (pages.isEmpty()) View.VISIBLE else View.GONE
+                requireNotNull(content).addView(this, LinearLayout.LayoutParams(-1, -2))
+            }
+        }
+    }
+
     private fun heading(label: String) {
         val t = activity.section(label)
+        t.isAccessibilityHeading = true
         sections.add(t)
         val p = LinearLayout.LayoutParams(-1, activity.dp(32f))
-        p.topMargin = if (content!!.childCount == 0) 0 else activity.dp(20f)
+        p.topMargin = if (sections.none { it.parent === page }) 0 else activity.dp(20f)
         p.bottomMargin = activity.dp(6f)
-        content!!.addView(t, p)
+        page.addView(t, p)
     }
 
     fun field(): TextView {
@@ -58,7 +74,7 @@ internal class QualityDialog(a: MainActivity) {
         t.setMinHeight(activity.dp(ControlSize.STANDARD))
         val p = LinearLayout.LayoutParams(-1, -2)
         p.bottomMargin = activity.dp(7f)
-        content!!.addView(t, p)
+        page.addView(t, p)
         return t
     }
 
@@ -77,33 +93,62 @@ internal class QualityDialog(a: MainActivity) {
 
     private fun showSheet() {
         val body = requireNotNull(content)
+        val tabs = activity.row().apply { background = activity.bg(MainActivity.PANEL, 0) }
+        val buttons = linkedMapOf<LinearLayout, TextView>()
+        fun select(destination: LinearLayout, target: TextView? = null) {
+            for ((panel, button) in buttons) {
+                val current = panel === destination
+                panel.visibility = if (current) View.VISIBLE else View.GONE
+                SignalSheet.markTab(activity, button, current)
+            }
+            val scroll = body.parent as? ScrollView ?: return
+            scroll.scrollTo(0, 0)
+            if (target != null) destination.doOnLayout {
+                if (destination.isVisible) {
+                    target.isFocusableInTouchMode = true
+                    target.requestFocus()
+                    scroll.scrollTo(0, if (target === sections.first()) 0 else target.top)
+                }
+            }
+        }
+        for ((label, panel) in pages) {
+            val id = activity.resources.getResourceEntryName(label).removePrefix("settings_tab_")
+            val tab = SignalSheet.tab(activity, label, "settings-tab-$id").apply {
+                setOnClickListener { select(panel) }
+            }
+            buttons[panel] = tab
+            tabs.addView(tab, LinearLayout.LayoutParams(0, -1, 1f))
+        }
+        select(pages.values.first())
         val jump = activity.button(activity.getString(R.string.settings_jump)).apply {
             tag = "settings-jump"
             setTextColor(MainActivity.LIME)
             setOnClickListener {
                 val scroll = body.parent as ScrollView
                 val labels = sections.map { it.text.toString() }.toTypedArray()
-                val current = sections.indexOfLast { it.top <= scroll.scrollY }.coerceAtLeast(0)
+                val visible = pages.values.first { it.isVisible }
+                val current = sections.indexOfLast { it.parent === visible && it.top <= scroll.scrollY }
+                    .takeIf { it >= 0 } ?: sections.indexOfFirst { it.parent === visible }
                 sectionPicker = SignalSheet.pick(activity, text.toString(), labels, current) { index ->
                     val target = sections[index]
-                    target.isFocusableInTouchMode = true
-                    target.requestFocus()
-                    scroll.scrollTo(0, if (index == 0) 0 else target.top)
+                    select(target.parent as LinearLayout, target)
                 }
             }
         }
         sheet = SignalSheet.content(activity, activity.getString(R.string.ui_settings),
-            body, 0, null, .87f, headerAction = jump).apply {
+            body, 0, null, .87f, headerAction = jump, tabs = tabs).apply {
             setOnDismissListener { sectionPicker?.dismiss() }
         }
     }
 
     fun show() {
         sections.clear()
+        pages.clear()
         content = LinearLayout(activity)
         content!!.setOrientation(LinearLayout.VERTICAL)
         content!!.setPadding(0, 0, 0, activity!!.dp(8f))
         content!!.setBackgroundColor(MainActivity.BG)
+        group(R.string.settings_tab_modes)
         note(activity.getString(R.string.settings_saved_immediately))
         heading(activity.getString(R.string.settings_modes))
         if (!activity.tapMode && activity.externalCapture == null) {
@@ -166,6 +211,7 @@ internal class QualityDialog(a: MainActivity) {
                 persist()
             }
         )
+        group(R.string.settings_tab_photo)
         heading(activity.getString(R.string.settings_photo))
         note(activity.getString(R.string.fault_signal_photo_note))
         format = field()
@@ -244,6 +290,7 @@ internal class QualityDialog(a: MainActivity) {
                 )
             }
         )
+        group(R.string.settings_tab_video)
         heading(activity.getString(R.string.settings_video))
         codec = field()
         codec!!.setOnClickListener(
@@ -333,7 +380,7 @@ internal class QualityDialog(a: MainActivity) {
             )
         rawMode!!.tag = "raw-video-enable"
         rawMode!!.setEnabled(options.rawVideoAvailable())
-        content!!.addView(rawMode, LinearLayout.LayoutParams(-1, -2))
+        page.addView(rawMode, LinearLayout.LayoutParams(-1, -2))
         rawMode!!.setOnCheckedChangeListener(
             OnCheckedChangeListener@{ button: CompoundButton?, checked: Boolean ->
                 draft.rawVideoEnabled = checked
@@ -381,6 +428,7 @@ internal class QualityDialog(a: MainActivity) {
                 )
             }
         )
+        group(R.string.settings_tab_photo)
         heading(activity.getString(R.string.settings_metadata))
         val gps =
             SignalToggle(
@@ -394,7 +442,7 @@ internal class QualityDialog(a: MainActivity) {
                 persist()
             }
         )
-        content!!.addView(gps, LinearLayout.LayoutParams(-1, -2))
+        page.addView(gps, LinearLayout.LayoutParams(-1, -2))
         note(activity.getString(R.string.settings_metadata_hint))
         experimentalSection()
         appSection()
@@ -408,14 +456,14 @@ internal class QualityDialog(a: MainActivity) {
         val p = LinearLayout.LayoutParams(-1, -2)
         p.topMargin = activity.dp(5f)
         p.bottomMargin = activity.dp(12f)
-        content!!.addView(note, p)
+        page.addView(note, p)
         return note
     }
 
     fun mode(label: Int, hint: Int, value: Boolean, tag: String?, changed: (Boolean) -> Unit) {
         val toggle = SignalToggle(activity, activity!!.getString(label), value)
         toggle.setTag(tag)
-        content!!.addView(toggle, LinearLayout.LayoutParams(-1, -2))
+        page.addView(toggle, LinearLayout.LayoutParams(-1, -2))
         note(activity.getString(hint))
         toggle.setOnCheckedChangeListener(
             OnCheckedChangeListener@{ view: CompoundButton?, checked: Boolean ->
@@ -425,6 +473,7 @@ internal class QualityDialog(a: MainActivity) {
     }
 
     fun experimentalSection() {
+        group(R.string.settings_tab_app)
         heading(activity.getString(R.string.settings_experiments))
         mode(R.string.experimental_signals, R.string.experimental_signals_hint,
             draft.experimentalSignals, "experimental-signals") { checked ->
@@ -466,13 +515,8 @@ internal class QualityDialog(a: MainActivity) {
         feedback.setOnClickListener { FeedbackDialog.show(activity) }
         DistributionUpdates.addTo(this)
         val privacy = field()
-        privacy.setText(
-            BuildConfig.APP_NAME +
-                " " +
-                BuildConfig.VERSION_NAME +
-                "\n" +
-                activity.getString(R.string.ui_privacy_policy_support)
-        )
+        privacy.text = activity.getString(R.string.settings_version, BuildConfig.APP_NAME,
+            BuildConfig.VERSION_NAME, activity.getString(R.string.ui_privacy_policy_support))
         privacy.setOnClickListener(OnClickListener@{ v: View? -> AboutDialog.show(activity) })
     }
 
@@ -496,6 +540,9 @@ internal class QualityDialog(a: MainActivity) {
         syncing = false
     }
 
+    private fun labelValue(label: Int, value: String) =
+        activity.getString(R.string.settings_label_value, activity.getString(label).trim(), value)
+
     fun refresh() {
         if (loadNote != null)
             loadNote!!.setText(
@@ -503,12 +550,7 @@ internal class QualityDialog(a: MainActivity) {
                     if (draft.lightMode) R.string.light_load_hint else if (draft.expertMode) R.string.expert_load_hint else R.string.load_hint
                 )
             )
-        if (languageField != null)
-            languageField!!.setText(
-                activity!!.getString(R.string.language_summary) +
-                    "\n" +
-                    AppLanguage.labels(activity)[AppLanguage.index(language)]
-            )
+        languageField?.text = labelValue(R.string.language_summary, AppLanguage.labels(activity)[AppLanguage.index(language)])
         if (options == null) return
         val raw = options.rawVideo(draft)
         val active = draft.rawVideoEnabled && options.rawVideoAvailable()
@@ -522,7 +564,7 @@ internal class QualityDialog(a: MainActivity) {
         if (raw != null) {
             val fps = min(draft.rawVideoFps, raw.maxFps)
             rawSize!!.setText(
-                activity!!.getString(R.string.ui_raw_video_resolution_39) + raw.label(activity)
+                labelValue(R.string.ui_raw_video_resolution_39, raw.label(activity))
             )
             rawRate!!.setText(
                 String.format(
@@ -535,34 +577,20 @@ internal class QualityDialog(a: MainActivity) {
         }
         val p = options.photo(draft)
         val v = options.video(draft)
-        format!!.setText(
-            activity!!.getString(R.string.ui_photo_format) +
-                (if (draft.photoFormat == 0) activity.getString(R.string.ui_processed_jpeg)
-                else activity.getString(R.string.ui_raw_dng_sensor_processing))
-        )
-        size!!.setText(
-            activity.getString(R.string.ui_photo_resolution_42) +
-                (if ("recommended" == draft.photoSize) activity.getString(R.string.load_auto_prefix)
-                else "") +
-                (if (p == null) activity.getString(R.string.ui_unavailable_on_this_camera)
-                else p.label(activity))
-        )
-        jpeg!!.setText(
-            if (draft.photoFormat == 0)
-                activity.getString(R.string.ui_jpeg_quality_44) + draft.jpegQuality + " / 100"
-            else activity.getString(R.string.ui_raw_quality_uncompressed_sensor_data)
-        )
-        jpeg!!.setAlpha(if (draft.photoFormat == 0) 1f else .55f)
-        codec!!.setText(
-            activity.getString(R.string.ui_video_codec_46) +
-                (if (draft.codec == "video/hevc") "HEVC / H.265" else "AVC / H.264")
-        )
-        video!!.setText(
-            activity.getString(R.string.ui_video_resolution_fps_47) +
-                (if ("recommended" == draft.videoKey) activity.getString(R.string.load_auto_prefix)
-                else "") +
-                (if (v == null) activity.getString(R.string.ui_unavailable) else v.label(activity))
-        )
+        format!!.text = labelValue(R.string.ui_photo_format, activity.getString(
+            if (draft.photoFormat == 0) R.string.ui_processed_jpeg else R.string.ui_raw_dng_sensor_processing))
+        size!!.text = labelValue(R.string.ui_photo_resolution_42,
+            (if (draft.photoSize == "recommended") activity.getString(R.string.load_auto_prefix) else "") +
+                (p?.label(activity) ?: activity.getString(R.string.ui_unavailable_on_this_camera)))
+        jpeg!!.text = if (draft.photoFormat == 0)
+            labelValue(R.string.ui_jpeg_quality_44, activity.getString(R.string.quality_of_100, draft.jpegQuality))
+        else activity.getString(R.string.ui_raw_quality_uncompressed_sensor_data)
+        jpeg!!.alpha = if (draft.photoFormat == 0) 1f else .55f
+        codec!!.text = labelValue(R.string.ui_video_codec_46,
+            if (draft.codec == "video/hevc") "HEVC / H.265" else "AVC / H.264")
+        video!!.text = labelValue(R.string.ui_video_resolution_fps_47,
+            (if (draft.videoKey == "recommended") activity.getString(R.string.load_auto_prefix) else "") +
+                (v?.label(activity) ?: activity.getString(R.string.ui_unavailable)))
         codec!!.setEnabled(v != null && !active)
         video!!.setEnabled(v != null && !active)
         bitrate!!.setEnabled(v != null && !active)

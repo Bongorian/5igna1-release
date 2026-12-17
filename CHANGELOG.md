@@ -2,6 +2,10 @@
 
 ## [1.7.6] - Unreleased
 
+- Open effects directly from the camera, filter the catalog to selected effects, and use matching confirm and cancel buttons in both editors.
+- Group Settings into Modes, Photo, Video and App. Move media navigation below the image and ignore multi-finger or vertical gestures when switching capture modes.
+- Use AndroidX for EXIF metadata and a shared Camera2 session configuration. Keep update messages in the Play edition.
+
 - Highlight the selected capture mode and LIVE page, improve contrast in the editors and viewer, and add a section picker to Settings.
 - Keep the active chain in place while dragging LEVEL. Share immutable controls across edits and avoid writing every intermediate slider value.
 - Skip upstream GPU passes during Network frame holds and transfer pixel rows in batches for image export.

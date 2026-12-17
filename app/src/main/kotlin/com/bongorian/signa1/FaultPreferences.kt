@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import androidx.core.content.edit
 import android.content.SharedPreferences
 
 internal object FaultPreferences {
@@ -39,27 +40,27 @@ internal object FaultPreferences {
 
     fun save(p: SharedPreferences, c: FaultConfig) {
         val a = c.performance
-        p.edit()
-            .putBoolean("live.echo", c.echo.enabled)
-            .putFloat("live.echo.probability", c.echo.chance)
-            .putFloat("live.periodSeconds", a.periodSeconds)
-            .putFloat("live.stepSeconds", a.stepSeconds)
-            .putInt("live.style", a.style)
-            .putInt("live.clock", a.clock)
-            .putFloat("live.speed", a.speed)
-            .putFloat("live.tempo", a.tempo)
-            .putFloat("live.depth", a.depth)
-            .putFloat("live.beats", a.beats)
-            .putFloat("live.division", a.division)
-            .putFloat("live.width", a.width)
-            .putFloat("live.chance", a.chance)
-            .putBoolean("fault.v3.motion", c.motion)
-            .putBoolean("fault.v3.audio", c.audio)
-            .putBoolean("fault.v3.timing", c.timing)
-            .putBoolean("fault.v3.thermal", c.thermal)
-            .putBoolean("fault.v3.cpu", c.cpu)
-            .putFloat("fault.v3.sensitivity", c.sensitivity)
-            .putInt("fault.v3.mains", c.mains)
-            .apply()
+        p.edit {
+            putBoolean("live.echo", c.echo.enabled)
+            putFloat("live.echo.probability", c.echo.chance)
+            putFloat("live.periodSeconds", a.periodSeconds)
+            putFloat("live.stepSeconds", a.stepSeconds)
+            putInt("live.style", a.style)
+            putInt("live.clock", a.clock)
+            putFloat("live.speed", a.speed)
+            putFloat("live.tempo", a.tempo)
+            putFloat("live.depth", a.depth)
+            putFloat("live.beats", a.beats)
+            putFloat("live.division", a.division)
+            putFloat("live.width", a.width)
+            putFloat("live.chance", a.chance)
+            putBoolean("fault.v3.motion", c.motion)
+            putBoolean("fault.v3.audio", c.audio)
+            putBoolean("fault.v3.timing", c.timing)
+            putBoolean("fault.v3.thermal", c.thermal)
+            putBoolean("fault.v3.cpu", c.cpu)
+            putFloat("fault.v3.sensitivity", c.sensitivity)
+            putInt("fault.v3.mains", c.mains)
+        }
     }
 }

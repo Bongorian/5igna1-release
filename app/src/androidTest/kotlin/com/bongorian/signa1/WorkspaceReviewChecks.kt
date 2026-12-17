@@ -102,7 +102,19 @@ internal object WorkspaceReviewChecks {
                 a.engine.setProMode(false)
             }
             snapshot("01-portrait-auto")
-            test.runOnMainSync { host().faultDeckButton.performClick() }
+            test.runOnMainSync {
+                val a = host()
+                val add = a.cameraRoot.findViewWithTag<View>("guide-add")
+                check(add.isShown && !a.faultDeckExpanded && add.performClick())
+                val editor = a.effectEditorOwner as EffectDialog
+                check(!editor.tuning && editor.sheet!!.isShowing)
+                editor.sheet!!.dismiss()
+            }
+            settle()
+            test.runOnMainSync {
+                check(!host().faultDeckExpanded)
+                host().faultDeckButton.performClick()
+            }
             snapshot("02-portrait-fault")
             test.runOnMainSync {
                 val a = host()
@@ -142,7 +154,25 @@ internal object WorkspaceReviewChecks {
             test.runOnMainSync { host().cameraRoot.findViewWithTag<TextView>("workspace-toggle").performClick() }
             snapshot("06-landscape-collapsed")
             check(host().capture === shutter)
-            test.runOnMainSync { host().cameraRoot.findViewWithTag<TextView>("workspace-toggle").performClick(); host().setVideo(true) }
+            test.runOnMainSync {
+                val a = host()
+                a.cameraRoot.findViewWithTag<TextView>("workspace-toggle").performClick()
+                val down = SystemClock.uptimeMillis()
+                fun touch(action: Int, x: Float, y: Float) {
+                    val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                        a.dp(x).toFloat(), a.dp(y).toFloat(), 0)
+                    try { a.preview.dispatchTouchEvent(event) } finally { event.recycle() }
+                }
+                touch(MotionEvent.ACTION_DOWN, 120f, 20f)
+                touch(MotionEvent.ACTION_UP, 45f, 120f)
+                check(!a.videoMode) { "Vertical drag changed mode" }
+                touch(MotionEvent.ACTION_DOWN, 120f, 20f)
+                touch(MotionEvent.ACTION_CANCEL, 45f, 20f)
+                check(!a.videoMode) { "Cancelled swipe changed mode" }
+                touch(MotionEvent.ACTION_DOWN, 120f, 20f)
+                touch(MotionEvent.ACTION_UP, 45f, 20f)
+                check(a.videoMode) { "Horizontal swipe did not select VIDEO" }
+            }
             snapshot("07-landscape-video")
             test.runOnMainSync { host().capture.performClick() }
             test.await("recording", { host().recording }, 15000)
@@ -154,17 +184,27 @@ internal object WorkspaceReviewChecks {
                 val clock = host().cameraRoot.findViewWithTag<TextView>("workspace-recording-clock")
                 check(clock.visibility == View.VISIBLE && clock.text.contains(":"))
             }
-            test.runOnMainSync { host().capture.performClick() }
+            test.runOnMainSync { host().onBackPressedDispatcher.onBackPressed() }
             test.await("recording stopped", { !host().recording && !host().engine.recording }, 20000)
             test.runOnMainSync { host().cameraRoot.findViewWithTag<TextView>("workspace-toggle").performClick() }
             settle()
             test.runOnMainSync { host().setVideo(false) }
             settle()
             orient(false)
-            test.runOnMainSync { host().showSettings() }
+            lateinit var settings: QualityDialog
+            test.runOnMainSync { settings = QualityDialog(host()).also { it.show() } }
             SystemClock.sleep(1000)
             test.languageScreenshot("workspace-$locale-09-settings")
-            return "PASS $locale: 9 screenshots; status outside preview, 80 dp unclipped shutter, same capture instance across landscape collapse and recording/stop"
+            for (tab in listOf("photo", "video", "app")) {
+                test.runOnMainSync {
+                    val button = settings.sheet!!.window!!.decorView.findViewWithTag<View>("settings-tab-$tab")
+                    check(button.isShown && button.performClick() && button.isSelected)
+                }
+                test.waitForIdleSync()
+                test.languageScreenshot("workspace-$locale-settings-$tab")
+            }
+            test.runOnMainSync { settings.sheet!!.dismiss() }
+            return "PASS $locale: 12 screenshots; direct effects, all settings tabs, Back stops recording; status outside preview, 80 dp unclipped shutter, same capture instance across landscape collapse and recording/stop"
         } finally {
             test.runOnMainSync {
                 host().proCameraDialog?.dialog?.dismiss()

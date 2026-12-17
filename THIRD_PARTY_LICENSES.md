@@ -1,18 +1,18 @@
 # Third-party licenses
 
-監査日: 2026-09-15。対象はPlay更新確認機能を含むPlay / F-Droid構成です。
+監査日: 2026-12-17。対象はPlay更新確認機能を含むPlay / F-Droid構成です。
 
 アプリ本体は[Apache-2.0](LICENSE)。第三者の著作権・ライセンスはそのまま維持します。依存コードを本プロジェクトの著作物として再ライセンスするものではありません。
 
 ## Runtime and compile dependencies
 
-`implementation` はAndroidX AppCompat 1.7.1、Startup 1.1.1（manifestで参照）、Kotlin標準ライブラリ 2.2.20です。F-Droid版はFOSS依存のみです。Play版には下記の更新確認SDKを追加しています。解決済み座標、POMライセンス宣言とアーティファクトSHA-256は[依存一覧](docs/audit/dependencies.json)に記録しています。
+`implementation` はAndroidX AppCompat 1.7.1、Core KTX 1.13.0、ExifInterface 1.4.2、Startup 1.1.1（manifestで参照）、Kotlin標準ライブラリ 2.2.20です。F-Droid版はFOSS依存のみです。Play版には下記の更新確認SDKを追加しています。解決済み座標、POMライセンス宣言とアーティファクトSHA-256は[依存一覧](docs/audit/dependencies.json)に記録しています。
 
 | Component | Version | Declared license |
 |---|---|---|
 | [androidx.activity:activity](https://dl.google.com/dl/android/maven2/androidx/activity/activity/1.8.0/activity-1.8.0.pom) | 1.8.0 | Apache-2.0 |
 | [androidx.annotation:annotation-experimental](https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-experimental/1.4.0/annotation-experimental-1.4.0.pom) | 1.4.0 | Apache-2.0 |
-| [androidx.annotation:annotation-jvm](https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.6.0/annotation-jvm-1.6.0.pom) | 1.6.0 | Apache-2.0 |
+| [androidx.annotation:annotation-jvm](https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.8.1/annotation-jvm-1.8.1.pom) | 1.8.1 | Apache-2.0 |
 | [androidx.appcompat:appcompat-resources](https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat-resources/1.7.1/appcompat-resources-1.7.1.pom) | 1.7.1 | Apache-2.0 |
 | [androidx.appcompat:appcompat](https://dl.google.com/dl/android/maven2/androidx/appcompat/appcompat/1.7.1/appcompat-1.7.1.pom) | 1.7.1 | Apache-2.0 |
 | [androidx.arch.core:core-common](https://dl.google.com/dl/android/maven2/androidx/arch/core/core-common/2.2.0/core-common-2.2.0.pom) | 2.2.0 | Apache-2.0 |
@@ -26,6 +26,7 @@
 | [androidx.drawerlayout:drawerlayout](https://dl.google.com/dl/android/maven2/androidx/drawerlayout/drawerlayout/1.0.0/drawerlayout-1.0.0.pom) | 1.0.0 | Apache-2.0 |
 | [androidx.emoji2:emoji2-views-helper](https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2-views-helper/1.3.0/emoji2-views-helper-1.3.0.pom) | 1.3.0 | Apache-2.0 |
 | [androidx.emoji2:emoji2](https://dl.google.com/dl/android/maven2/androidx/emoji2/emoji2/1.3.0/emoji2-1.3.0.pom) | 1.3.0 | Apache-2.0 |
+| [androidx.exifinterface:exifinterface](https://dl.google.com/dl/android/maven2/androidx/exifinterface/exifinterface/1.4.2/exifinterface-1.4.2.pom) | 1.4.2 | Apache-2.0 |
 | [androidx.fragment:fragment](https://dl.google.com/dl/android/maven2/androidx/fragment/fragment/1.5.4/fragment-1.5.4.pom) | 1.5.4 | Apache-2.0 |
 | [androidx.interpolator:interpolator](https://dl.google.com/dl/android/maven2/androidx/interpolator/interpolator/1.0.0/interpolator-1.0.0.pom) | 1.0.0 | Apache-2.0 |
 | [androidx.lifecycle:lifecycle-common](https://dl.google.com/dl/android/maven2/androidx/lifecycle/lifecycle-common/2.6.2/lifecycle-common-2.6.2.pom) | 2.6.2 | Apache-2.0 |
@@ -48,6 +49,7 @@
 | [com.google.guava:listenablefuture](https://repo.maven.apache.org/maven2/com/google/guava/listenablefuture/1.0/listenablefuture-1.0.pom) | 1.0 | Apache-2.0 |
 | [org.jetbrains.kotlin:kotlin-stdlib-jdk7](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk7/1.8.0/kotlin-stdlib-jdk7-1.8.0.pom) | 1.8.0 | Apache-2.0 |
 | [org.jetbrains.kotlin:kotlin-stdlib-jdk8](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib-jdk8/1.8.0/kotlin-stdlib-jdk8-1.8.0.pom) | 1.8.0 | Apache-2.0 |
+| [org.jspecify:jspecify](https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom) | 1.0.0 | Apache-2.0 |
 | [org.jetbrains.kotlin:kotlin-stdlib](https://repo.maven.apache.org/maven2/org/jetbrains/kotlin/kotlin-stdlib/2.2.20/kotlin-stdlib-2.2.20.pom) | 2.2.20 | Apache-2.0 |
 | [org.jetbrains.kotlinx:kotlinx-coroutines-android](https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-android/1.6.4/kotlinx-coroutines-android-1.6.4.pom) | 1.6.4 | Apache-2.0 |
 | [org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm](https://repo.maven.apache.org/maven2/org/jetbrains/kotlinx/kotlinx-coroutines-core-jvm/1.6.4/kotlinx-coroutines-core-jvm-1.6.4.pom) | 1.6.4 | Apache-2.0 |

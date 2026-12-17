@@ -32,7 +32,9 @@ android {
     compileSdk 36
     buildToolsVersion '35.0.0'
     buildFeatures { buildConfig true }
+    androidResources { generateLocaleConfig = true }
     defaultConfig {
+        resourceConfigurations += ['en', 'ja', 'zh']
         applicationId 'com.bongorian.signa1'
         minSdk 31
         targetSdk 36
@@ -95,6 +97,8 @@ android {
 
 dependencies {
     implementation 'androidx.appcompat:appcompat:1.7.1'
+    implementation 'androidx.core:core-ktx:1.13.0'
+    implementation 'androidx.exifinterface:exifinterface:1.4.2'
     // Referenced by the manifest's initializer opt-out; already a runtime dependency of AppCompat.
     implementation 'androidx.startup:startup-runtime:1.1.1'
     implementation 'org.jetbrains.kotlin:kotlin-stdlib:2.2.20'

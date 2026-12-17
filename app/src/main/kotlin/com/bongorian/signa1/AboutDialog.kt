@@ -1,7 +1,7 @@
 package com.bongorian.signa1
 
+import androidx.core.net.toUri
 import android.content.Intent
-import android.net.Uri
 import android.text.util.Linkify
 import android.view.View
 import android.widget.LinearLayout
@@ -47,7 +47,7 @@ internal object AboutDialog {
             R.string.ui_contact,
             Runnable {
                 val intent =
-                    Intent(Intent.ACTION_SENDTO, Uri.parse("mailto:dennosamurai@gmail.com"))
+                    Intent(Intent.ACTION_SENDTO, "mailto:dennosamurai@gmail.com".toUri())
                 intent.putExtra(Intent.EXTRA_SUBJECT, "5igna1 support")
                 try {
                     activity.startActivity(intent)

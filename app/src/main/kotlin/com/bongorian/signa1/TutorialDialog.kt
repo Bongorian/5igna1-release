@@ -1,5 +1,7 @@
 package com.bongorian.signa1
 
+import androidx.core.view.WindowCompat
+import androidx.core.graphics.drawable.toDrawable
 import android.app.Dialog
 import android.graphics.Canvas
 import android.graphics.Color
@@ -7,7 +9,6 @@ import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
-import android.graphics.drawable.ColorDrawable
 import android.view.Gravity
 import android.view.View
 import android.view.Window
@@ -158,15 +159,15 @@ internal class TutorialDialog(val activity: MainActivity, page: Int, private val
             a.tutorialClosed()
         }
         dialog.window!!.apply {
-            setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
             clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
-            setDecorFitsSystemWindows(false)
+            WindowCompat.setDecorFitsSystemWindows(this, false)
             addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
             attributes = attributes.apply {
                 fitInsetsTypes = 0
                 layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
             }
-            setGravity(Gravity.TOP or Gravity.LEFT)
+            setGravity(Gravity.TOP or Gravity.START)
         }
         dialog.show()
         dialog.window!!.setLayout(-1, -1)
@@ -250,7 +251,8 @@ internal class TutorialDialog(val activity: MainActivity, page: Int, private val
     private fun render() {
         changed = false
         progress.text = activity.getString(R.string.tutorial_progress, page + 1, PAGE_COUNT)
-        heading.setText(HEADINGS[topic])
+        heading.text = if (topic == 0) activity.getString(HEADINGS[topic], BuildConfig.APP_NAME)
+            else activity.getString(HEADINGS[topic])
         body.setText(BODIES[topic])
         back.isEnabled = page > 0
         back.alpha = if (page > 0) 1f else .3f

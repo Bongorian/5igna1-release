@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import androidx.core.graphics.createBitmap
 import android.graphics.Bitmap
 import android.opengl.GLES20
 import java.nio.ByteBuffer
@@ -85,7 +86,7 @@ internal class SignalBuffer {
 
     companion object {
         fun readPixels(width: Int, height: Int): Bitmap {
-            val output = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+            val output = createBitmap(width, height)
             try {
                 val stripe = 32
                 val bytes =

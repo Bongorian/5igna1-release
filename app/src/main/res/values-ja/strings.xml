@@ -44,7 +44,7 @@
     <string name="ui_required_raw_metadata_for_dng_is_unavailable" formatted="false">"DNG保存に必要なRAW情報を取得できません"</string>
     <string name="ui_raw_recording_stopped_previously_saved_segments_are_kept" formatted="false">"RAW動画の保存を中断しました。保存済みの区間は残ります"</string>
     <string name="ui_raw_output_and_dng_encoding_verified" formatted="false">"RAW連続出力・DNG保存を確認 · "</string>
-    <string name="ui_5igna1_raw_video_dng_sequence_extract_the_zip" formatted="false">"5igna1 RAW動画 / DNG連番\nZIPを展開し、RAW対応ソフトへ連番として読み込んでください。無音・原本です。プレビューはカメラの現像済み表示です。撮影間隔はtimestamps.csv、実測fpsはmanifest.jsonを参照してください。負荷によりフレームが欠落する場合があります。\n"</string>
+    <string name="ui_5igna1_raw_video_dng_sequence_extract_the_zip">"%1$s RAW動画 / DNG連番\nZIPを展開し、RAW対応ソフトへ連番として読み込んでください。無音・原本です。プレビューはカメラの現像済み表示です。撮影間隔はtimestamps.csv、実測fpsはmanifest.jsonを参照してください。負荷によりフレームが欠落する場合があります。\n"</string>
     <string name="ui_could_not_save_raw_video" formatted="false">"RAW動画を保存できませんでした"</string>
     <string name="ui_no_raw_frames_were_captured" formatted="false">"RAWフレームを取得できませんでした"</string>
     <string name="ui_raw_saved" formatted="false">"RAW保存 · "</string>
@@ -84,9 +84,9 @@
     <string name="ui_could_not" formatted="false">"できません"</string>
     <string name="ui_error" formatted="false">"エラー"</string>
     <string name="ui_stop_recording" formatted="false">"録画を停止"</string>
-    <string name="ui_raw_video_saved_to_download_5igna1" formatted="false">"RAW動画を Download / 5igna1 に保存しました"</string>
-    <string name="ui_video_saved_to_movies_5igna1" formatted="false">"動画を DCIM / 5igna1 に保存しました"</string>
-    <string name="ui_photo_saved_to_pictures_5igna1" formatted="false">"写真を DCIM / 5igna1 に保存しました"</string>
+    <string name="ui_raw_video_saved_to_download_5igna1">"RAW動画を Download / %1$s に保存しました"</string>
+    <string name="ui_video_saved_to_movies_5igna1">"動画を DCIM / %1$s に保存しました"</string>
+    <string name="ui_photo_saved_to_pictures_5igna1">"写真を DCIM / %1$s に保存しました"</string>
     <string name="ui_audio_reaction_is_off_live_fault_can_use" formatted="false">"音反応はOFFです。他の入力でLIVE FAULTを使用できます"</string>
     <string name="ui_tap_capture_to_allow_camera_access" formatted="false">"撮影ボタンからカメラを許可してください"</string>
     <string name="ui_camera_access_is_required_to_capture_if_the" formatted="false">"撮影にはカメラの許可が必要です。許可画面が出ない場合は設定から許可できます。"</string>
@@ -259,14 +259,12 @@
     <string name="fault_description_12">テープ・DVD・アナログ・デジタル媒体の応答と故障。</string>
     <string name="fault_description_13">CRT・LCD・Network・LED表示の応答と故障。</string>
     <string name="ui_random_chain" formatted="false">"ランダムチェーン"</string>
-    <string name="fault_chain_editor" formatted="false">"チェーン · ライブプレビュー"</string>
-    <string name="fault_add_remove" formatted="false">"追加・削除"</string>
     <string name="fault_remove" formatted="false">"外す"</string>
     <string name="fault_chain_empty" formatted="false">"下から効果を選んで追加"</string>
     <string name="fault_requires_rgb">この効果には現像後の画像が必要です。撮影形式を切り替えると使えます。RAWのチェーン設定は保持されます。</string>
     <string name="fault_switch_mp4">MP4に切り替えて使う</string>
     <string name="fault_switch_jpeg">JPGに切り替えて使う</string>
-    <string name="fault_catalog_hint">行をタップして選択・解除。右のスライダーアイコンで内容とパラメータを確認できます。処理順は固定です。</string>
+    <string name="fault_catalog_hint">名前で追加・解除、右のスライダーで調整します。処理順は固定です。</string>
     <string name="ui_invalid_number">表示範囲内の数値を入力してください。</string>
     <string name="ui_advanced_mode">ADVANCED MODE</string>
     <string name="ui_advanced_hint">AUTOはモデルによる更新、FIXは手動固定。数値をタップして直接入力します。</string>
@@ -287,7 +285,7 @@
     <string name="live_loop">ループ</string>
     <string name="live_ping_pong">往復</string>
     <string name="live_step">一定間隔で更新</string>
-    <string name="live_editor_hint">上の映像で変更を確認し、✓で確定、×で取り消します。LIVE OFFでも固有に動く効果があります。一時停止は映像ではなく故障の状態を保持します。</string>
+    <string name="live_editor_hint">✓で確定、×で取り消します。一時停止中も映像は動きます。LIVE OFFでも動く効果があります。</string>
     <string name="live_enabled">LIVE</string>
     <string name="live_style">変化の形</string>
     <string name="live_clock">時間の進み方</string>
@@ -302,7 +300,7 @@
     <string name="live_reset_hint">FAULTの時間を先頭に戻す</string>
     <string name="live_mains">照明の電源周波数</string>
     <string name="ui_event_seed_hint">固定すると同じFAULT時間・入力・設定で事故の系列を再現します。AUTOは起動ごとに変化します。</string>
-    <string name="ui_advanced_settings_hint">内部パラメータを表示し、表示済みRGBフレームを厳密な撮影用に保持します。OFFでもFAULTの値と処理は維持し、出力バッファを1枚にしてメモリを節約します。表示フレームと撮影フレームは一致しない場合があります。</string>
+    <string name="ui_advanced_settings_hint">詳細設定を表示し、撮影用に表示フレームを保持します。OFFでは効果を維持してメモリを節約しますが、保存する瞬間がずれる場合があります。</string>
     <string name="live_pause">一時停止</string>
     <string name="live_resume">再開</string>
     <string name="live_trigger">故障を発生</string>
@@ -346,7 +344,7 @@
     <string name="tutorial_next">次へ</string>
     <string name="tutorial_done">撮影を始める</string>
     <string name="tutorial_progress">%1$d / %2$d</string>
-    <string name="guide_heading_0" formatted="false">このアプリでできること</string>
+    <string name="guide_heading_0">%1$sでできること</string>
     <string name="guide_heading_1" formatted="false">映像に加える効果を選ぶ</string>
     <string name="guide_heading_2" formatted="false">映像に加える効果を弱める・強める</string>
     <string name="guide_heading_3" formatted="false">映像の乱れの動きを止める・変える</string>
@@ -355,7 +353,7 @@
     <string name="guide_heading_6" formatted="false">撮影済みの写真・動画を見る</string>
     <string name="guide_heading_7" formatted="false">撮影の設定を変える・不具合を報告する</string>
     <string name="guide_body_0" formatted="false">5igna1は、カメラの映像に乱れや色の変化を加えて、写真や動画を撮るアプリです。画面では、この効果を「FAULT」と呼びます。\n\nこのガイドでは、撮影、効果の調整、撮影済みの写真を見る操作を案内します。練習用の操作で撮影設定や保存済みの写真が変わることはありません。</string>
-    <string name="guide_body_1" formatted="false">撮影画面のFAULTバーを開き、＋を押します。効果の一覧で名前の行を押すと、その効果を追加・解除できます。組み合わせた効果を「チェーン」と呼びます。\n\n効果の横のスライダーアイコンを押すと、説明と調整画面が開きます。画面上部の映像で変更を確かめてください。✓で変更を保存し、×で変更前に戻します。効果がかかる順番は固定です。</string>
+    <string name="guide_body_1" formatted="false">撮影画面のFAULTの横にある＋を押します。効果の一覧で名前の行を押すと、その効果を追加・解除できます。組み合わせた効果を「チェーン」と呼びます。\n\n効果の横のスライダーアイコンを押すと、説明と調整画面が開きます。画面上部の映像で変更を確かめてください。✓で変更を保存し、×で変更前に戻します。効果がかかる順番は固定です。</string>
     <string name="guide_body_2" formatted="false">撮影画面のFAULTバーを開き、LEVELスライダーを動かします。選んだ効果全体が、その場で弱くなったり強くなったりします。0%にすると効果がかからなくなります。\n\n一つの効果だけを調整したい場合は、その効果の名前を押して調整画面を開きます。調整画面の変更は✓を押すまで保存されません。\n\n下のスライダーは練習用です。実際の撮影設定は変わりません。</string>
     <string name="guide_body_3" formatted="false">撮影画面で効果を選び、FAULTバーのLIVEをONにします。バーを開いて「一時停止」を押すと、映像に加えている乱れの動きが止まります。被写体の動きは止まりません。「再開」で乱れが再び動きます。\n\n「故障を発生」は一時的な乱れを加え、「時間リセット」は効果の時間を最初に戻します。速さや周期を変えるには、LIVE横の調整アイコンを押し、映像を見ながら調整して✓で保存します。\n\nLIVEをOFFにしても動く効果があります。効果をすべて外すにはLEVELを0%にします。</string>
     <string name="guide_body_4" formatted="false">撮影画面の上部にあるJPGなどの表示を押すと、保存形式を切り替えられます。写真はJPGまたは対応カメラのRAW、動画は通常MP4です。\n\n解像度を変えるには、上部のサイズ表示を押すか、PHOTO／VIDEOを長押しします。\n\nRAW写真は保存結果と画面の見え方が異なります。設定で有効にできるRAW動画は、効果や音声を含まないDNG画像の連番です。下の形式ボタンは練習用です。</string>
@@ -445,7 +443,7 @@
     <string name="format_cycle_hint">%1$s · タップで保存形式を切り替え</string>
     <string name="guide_format_sample">練習：%1$s · タップで切り替え</string>
     <string name="light_mode">LIGHT MODE</string>
-    <string name="light_hint">プレビューを画面内の表示サイズまで小さく処理します。写真は選んだ保存解像度を維持するため、細部がプレビューと異なる場合があります。ADVANCEDとEXPERTをOFFにし、どちらかをONにするとLIGHTを解除します。</string>
+    <string name="light_hint">プレビューを表示サイズで処理します。保存解像度は変わらず、細部に差が出ることがあります。ADVANCED・EXPERTとは併用できません。</string>
     <string name="light_load_hint">LIGHTはプレビューを表示領域に合わせます。RGB録画中とNETWORKの保持画像は元の処理解像度を維持します。写真・動画の保存サイズは変えません。</string>
     <string name="saved_signal_loading">シグナルチェーンを読込中…</string>
     <string name="saved_signal_label">SIGNAL · %1$s</string>
@@ -513,7 +511,7 @@
     <string name="chain_selected">選択中</string>
     <string name="chain_unselected">未選択</string>
     <string name="pro_mode">PRO撮影モード</string>
-    <string name="pro_mode_hint">対応する露出・ホワイトバランス・フォーカス・レンズの操作を表示します。OFFにするとカメラを自動制御に戻します。</string>
+    <string name="pro_mode_hint">対応する露出・ホワイトバランス・ピント・レンズを調整できます。OFFで自動に戻ります。</string>
     <string name="pro_exposure">露出</string>
     <string name="pro_white_balance">ホワイトバランス</string>
     <string name="pro_focus">フォーカス</string>
@@ -568,12 +566,6 @@
     <string name="workspace_collapse">撮影操作を折りたたむ</string>
     <string name="disclosure_expanded">展開中</string>
     <string name="disclosure_collapsed">折りたたみ中</string>
-    <string name="play_update_checking">アップデートを確認中…\nGoogle Playで開く</string>
-    <string name="play_update_available">アップデートがあります\nGoogle Playで開く</string>
-    <string name="play_update_none">現在利用できるアップデートはありません\nGoogle Playで開く</string>
-    <string name="play_update_unknown">アップデートを確認できませんでした\nGoogle Playで開く</string>
-    <string name="play_update_dev">更新確認はGoogle Playのリリース版で利用できます</string>
-    <string name="play_update_store_unavailable">Google Playを開けませんでした</string>
     <string name="fault_control_fpvQuality">受信品質</string>
     <string name="fault_control_fpvInterference">干渉の強さ</string>
     <string name="fault_control_fpvBand">干渉帯の幅</string>
@@ -600,5 +592,26 @@
     <string name="guide_heading_10" formatted="false">受け取った写真と同じ設定で撮る</string>
     <string name="guide_body_10" formatted="false">撮影画面の左下から写真を見る画面を開き、上部の「写真を開く」で受け取った写真を選びます。まだ撮影していない場合も使えます。\n\n写真の下のSIGNALを押して、写真に記録された効果の設定を確認します。「この写真の設定で撮る」を押すと、その設定が撮影画面に適用されます。写真を開くだけでは設定は変わりません。\n\n設定情報のない写真からは読み込めません。写真は元のファイルでやりとりしてください。同じ設定を使っても、被写体や時間の変化まで同じにはなりません。</string>
     <string name="guide_heading_11" formatted="false">手元の写真・動画そのものを加工する</string>
-    <string name="guide_body_11" formatted="false">撮影画面の歯車から実験機能をONにし、TAPを選ぶと、手元の写真や動画を加工用の素材として選べます。効果を調整してシャッターを押すと、加工結果を別のファイルに保存します。元の写真や動画は変わりません。\n\nTAPではカメラのセンサーに関する効果は使わず、DATA以降の効果を加えます。\n\n動画素材の再生ボタンは素材を動かす操作、シャッターは加工結果を録画する操作です。</string>
+    <string name="guide_body_11" formatted="false">撮影画面の歯車を押し、「アプリ」タブで実験機能をONにします。TAPを選ぶと、手元の写真や動画を加工用の素材として選べます。効果を調整してシャッターを押すと、加工結果を別のファイルに保存します。元の写真や動画は変わりません。\n\nTAPではカメラのセンサーに関する効果は使わず、DATA以降の効果を加えます。\n\n動画素材の再生ボタンは素材を動かす操作、シャッターは加工結果を録画する操作です。</string>
+    <string name="settings_tab_modes">モード</string>
+    <string name="settings_tab_photo">写真</string>
+    <string name="settings_tab_video">動画</string>
+    <string name="settings_tab_app">アプリ</string>
+    <string name="chain_catalog">効果一覧</string>
+    <string name="chain_tune">調整</string>
+    <string name="chain_empty_action">効果を選ぶ</string>
+    <string name="chain_active_only">選択中</string>
+    <string name="chain_all">すべて</string>
+    <string name="level_value">%1$d%%</string>
+    <string name="value_unit">%1$s%2$s</string>
+    <string name="media_position_pair">%1$s / %2$s</string>
+    <string name="media_counter">%1$d / %2$d</string>
+    <string name="media_date_format">%1$s · %2$s</string>
+    <string name="seed_value">SEED\n%1$d</string>
+    <string name="network_with_note">%1$s%2$s</string>
+    <string name="settings_version">%1$s %2$s\n%3$s</string>
+    <string name="settings_label_value">%1$s\n%2$s</string>
+    <string name="quality_of_100">%1$d / 100</string>
+    <string name="fault_summary">FAULT %1$s · %2$d%%</string>
+    <string name="fault_direct">効果を編集</string>
 </resources>

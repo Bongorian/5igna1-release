@@ -37,7 +37,7 @@ internal object AdaptiveUiChecks {
                 check(modes.count { it.isChecked() } == 1)
                 check(modes.all { it.width >= a.dp(48f) && it.height >= a.dp(ControlSize.TOOLBAR) })
                 val selected = modes.single { it.isChecked() }
-                check(selected.createAccessibilityNodeInfo().isChecked)
+                check(androidx.core.view.accessibility.AccessibilityNodeInfoCompat.wrap(selected.createAccessibilityNodeInfo()).isChecked)
             }
             a.tapMode = false; a.videoMode = false; a.renderCaptureMode()
         }

@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import androidx.core.content.edit
 import android.content.Context
 import android.content.SharedPreferences
 import android.opengl.GLES20
@@ -72,8 +73,11 @@ internal object GpuCalibration {
             monitor.sample(SystemClock.elapsedRealtime())
             if (!value.valid() || monitor.status >= 2 || monitor.batteryC >= 40f)
                 return Result(vendor,renderer,driver,key,null,"unstable-fallback")
-            prefs.edit().putString("key",key).putString("overhead",value.overheadMs.toString())
-                .putString("perMp",value.millisecondsPerMegapixel.toString()).apply()
+            prefs.edit {
+                putString("key", key)
+                putString("overhead", value.overheadMs.toString())
+                putString("perMp", value.millisecondsPerMegapixel.toString())
+            }
             return Result(vendor,renderer,driver,key,value,"measured")
         } catch (failure: RuntimeException) {
             return Result(vendor,renderer,driver,key,null,"unavailable")

@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import android.content.Context
 import android.graphics.Bitmap
 import android.net.Uri
 import android.os.CancellationSignal
@@ -12,7 +13,8 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 
 /** Loads only the app's last saved URI. No photo-library permission or main-thread decoding. */
-internal class MediaThumbnail(val activity: MainActivity) : FrameLayout(activity) {
+internal class MediaThumbnail(context: Context) : FrameLayout(context) {
+    private val activity = context as? MainActivity
     val image: ImageView
     val badge: TextView
     val worker: ExecutorService = Executors.newSingleThreadExecutor()
@@ -25,20 +27,25 @@ internal class MediaThumbnail(val activity: MainActivity) : FrameLayout(activity
     @Volatile var hasThumbnail: Boolean = false
 
     init {
-        setBackground(activity.bg(MainActivity.PANEL, -0xc6bfc7))
-        setClipToOutline(true)
-        setClickable(true)
-        image = ImageView(activity)
+        clipToOutline = true
+        isClickable = true
+        image = ImageView(context)
         image.setScaleType(ImageView.ScaleType.CENTER_CROP)
         addView(image, LayoutParams(-1, -1))
-        badge = activity.text("", 8, MainActivity.WHITE)
+        badge = activity?.text("", 8, MainActivity.WHITE) ?: TextView(context)
+        addView(badge)
+        placeholder()
+        if (activity != null) style(activity)
+    }
+
+    private fun style(activity: MainActivity) {
+        background = activity.bg(MainActivity.PANEL, -0xc6bfc7)
         badge.setGravity(Gravity.CENTER)
         badge.setBackground(activity.detailBg(-0x33f5f3f3, 0))
         val bp = LayoutParams(-2, activity.dp(17f), Gravity.BOTTOM or Gravity.END)
         bp.setMargins(0, 0, activity.dp(3f), activity.dp(3f))
         badge.setPadding(activity.dp(4f), 0, activity.dp(4f), 0)
-        addView(badge, bp)
-        placeholder()
+        badge.layoutParams = bp
     }
 
     fun placeholder() {
@@ -46,10 +53,11 @@ internal class MediaThumbnail(val activity: MainActivity) : FrameLayout(activity
         image.setScaleType(ImageView.ScaleType.CENTER)
         image.setImageResource(R.drawable.ic_gallery)
         badge.setVisibility(GONE)
-        setContentDescription(activity.getString(R.string.ui_open_saved_photos_and_videos))
+        setContentDescription(context.getString(R.string.ui_open_saved_photos_and_videos))
     }
 
     fun load(uri: Uri?, video: Boolean) {
+        val activity = activity ?: return
         if (disposed || !activity.resumed) return
         if (uri != null && uri == requested && (loading || hasThumbnail)) return
         requested = uri

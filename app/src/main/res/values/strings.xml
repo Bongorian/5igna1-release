@@ -44,7 +44,7 @@
     <string name="ui_required_raw_metadata_for_dng_is_unavailable" formatted="false">"Required RAW metadata for DNG is unavailable"</string>
     <string name="ui_raw_recording_stopped_previously_saved_segments_are_kept" formatted="false">"RAW recording stopped. Previously saved segments are kept."</string>
     <string name="ui_raw_output_and_dng_encoding_verified" formatted="false">"RAW output and DNG encoding verified · "</string>
-    <string name="ui_5igna1_raw_video_dng_sequence_extract_the_zip" formatted="false">"5igna1 RAW video / DNG sequence\nExtract the ZIP and import the DNG sequence into RAW-compatible software. These are original, silent frames. The preview is developed by the camera. See timestamps.csv for capture timing and manifest.json for measured fps. Frames may be dropped under load.\n"</string>
+    <string name="ui_5igna1_raw_video_dng_sequence_extract_the_zip">"%1$s RAW video / DNG sequence\nExtract the ZIP and import the DNG sequence into RAW-compatible software. These are original, silent frames. The preview is developed by the camera. See timestamps.csv for capture timing and manifest.json for measured fps. Frames may be dropped under load.\n"</string>
     <string name="ui_could_not_save_raw_video" formatted="false">"Could not save RAW video"</string>
     <string name="ui_no_raw_frames_were_captured" formatted="false">"No RAW frames were captured"</string>
     <string name="ui_raw_saved" formatted="false">"RAW saved · "</string>
@@ -84,9 +84,9 @@
     <string name="ui_could_not" formatted="false">"Could not"</string>
     <string name="ui_error" formatted="false">"error"</string>
     <string name="ui_stop_recording" formatted="false">"Stop recording"</string>
-    <string name="ui_raw_video_saved_to_download_5igna1" formatted="false">"RAW video saved to Download / 5igna1"</string>
-    <string name="ui_video_saved_to_movies_5igna1" formatted="false">"Video saved to DCIM / 5igna1"</string>
-    <string name="ui_photo_saved_to_pictures_5igna1" formatted="false">"Photo saved to DCIM / 5igna1"</string>
+    <string name="ui_raw_video_saved_to_download_5igna1">"RAW video saved to Download / %1$s"</string>
+    <string name="ui_video_saved_to_movies_5igna1">"Video saved to DCIM / %1$s"</string>
+    <string name="ui_photo_saved_to_pictures_5igna1">"Photo saved to DCIM / %1$s"</string>
     <string name="ui_audio_reaction_is_off_live_fault_can_use" formatted="false">"Audio reaction is off. LIVE FAULT can use other inputs."</string>
     <string name="ui_tap_capture_to_allow_camera_access" formatted="false">"Tap capture to allow camera access"</string>
     <string name="ui_camera_access_is_required_to_capture_if_the" formatted="false">"Camera access is required to capture. If the permission prompt does not appear, allow access in Settings."</string>
@@ -259,14 +259,12 @@
     <string name="fault_description_12">Tape, DVD, analog or digital media response and faults.</string>
     <string name="fault_description_13">CRT, LCD, Network or LED display response and faults.</string>
     <string name="ui_random_chain" formatted="false">"RANDOM CHAIN"</string>
-    <string name="fault_chain_editor" formatted="false">"Chain · live preview"</string>
-    <string name="fault_add_remove" formatted="false">"Add / remove"</string>
     <string name="fault_remove" formatted="false">"Remove"</string>
     <string name="fault_chain_empty" formatted="false">"Choose faults below"</string>
     <string name="fault_requires_rgb">This effect needs a processed image. Switch the capture format to use it. Your RAW chain is kept.</string>
     <string name="fault_switch_mp4">Switch to MP4 and use</string>
     <string name="fault_switch_jpeg">Switch to JPG and use</string>
-    <string name="fault_catalog_hint">Tap a row to select or remove a stage. Use its sliders icon for details and controls. Processing order is fixed.</string>
+    <string name="fault_catalog_hint">Tap a name to add or remove an effect. Tap the sliders to adjust it. Order is fixed.</string>
     <string name="ui_invalid_number">Enter a finite number within the shown range.</string>
     <string name="ui_advanced_mode">ADVANCED MODE</string>
     <string name="ui_advanced_hint">AUTO follows the model; FIX holds a value. Tap a number for exact entry.</string>
@@ -287,7 +285,7 @@
     <string name="live_loop">Loop</string>
     <string name="live_ping_pong">Ping-pong</string>
     <string name="live_step">Fixed update interval</string>
-    <string name="live_editor_hint">Review changes in the image above; ✓ keeps them, × discards them. Some faults move with LIVE OFF. Pause holds faults, not the camera image.</string>
+    <string name="live_editor_hint">✓ saves changes. × cancels. Pause holds the effects while the camera keeps running. Some effects move with LIVE off.</string>
     <string name="live_enabled">LIVE</string>
     <string name="live_style">Variation pattern</string>
     <string name="live_clock">Time progression</string>
@@ -302,7 +300,7 @@
     <string name="live_reset_hint">Restart the fault timeline</string>
     <string name="live_mains">Lighting frequency</string>
     <string name="ui_event_seed_hint">A fixed seed repeats incidents with the same fault time, inputs and settings. AUTO changes each session.</string>
-    <string name="ui_advanced_settings_hint">Show internal parameters and retain the displayed RGB frame for precise capture. OFF keeps fault values and processing, while reusing a single output buffer to reduce memory. The captured frame may differ from the displayed frame.</string>
+    <string name="ui_advanced_settings_hint">Show internal controls and keep the displayed frame for capture. Turning this off saves memory and keeps effect settings. The saved frame may then differ from the preview.</string>
     <string name="live_pause">PAUSE</string>
     <string name="live_resume">RESUME</string>
     <string name="live_trigger">TRIGGER</string>
@@ -346,7 +344,7 @@
     <string name="tutorial_next">Next</string>
     <string name="tutorial_done">Start shooting</string>
     <string name="tutorial_progress">%1$d of %2$d</string>
-    <string name="guide_heading_0" formatted="false">What you can do with 5igna1</string>
+    <string name="guide_heading_0">What you can do with %1$s</string>
     <string name="guide_heading_1" formatted="false">Choose effects for your image</string>
     <string name="guide_heading_2" formatted="false">Make the effects weaker or stronger</string>
     <string name="guide_heading_3" formatted="false">Pause or change the moving faults</string>
@@ -355,7 +353,7 @@
     <string name="guide_heading_6" formatted="false">View photos and videos you saved</string>
     <string name="guide_heading_7" formatted="false">Change settings or report a problem</string>
     <string name="guide_body_0" formatted="false">5igna1 adds visual faults and color changes to camera images so you can capture them as photos or videos. The app calls these effects FAULTs.\n\nThis guide explains capture, effect adjustment and viewing saved work. Practice controls never change your capture settings or saved photos.</string>
-    <string name="guide_body_1" formatted="false">On the capture screen, expand FAULT and press +. Press a name in the list to add or remove that effect. The combination of effects is called a chain.\n\nPress the sliders icon beside an effect for its explanation and controls. Review your changes in the image above. Press ✓ to save them or × to restore the previous settings. The processing order is fixed.</string>
+    <string name="guide_body_1" formatted="false">Tap + next to FAULT on the capture screen. Press a name in the list to add or remove that effect. The combination of effects is called a chain.\n\nPress the sliders icon beside an effect for its explanation and controls. Review your changes in the image above. Press ✓ to save them or × to restore the previous settings. The processing order is fixed.</string>
     <string name="guide_body_2" formatted="false">On the capture screen, expand FAULT and move LEVEL. It immediately changes the overall amount of your selected effects. At 0%, no effects are applied.\n\nTo adjust just one effect, press its name to open its controls. Changes in that editor are not saved until you press ✓.\n\nThe slider below is for practice; your capture settings stay unchanged.</string>
     <string name="guide_body_3" formatted="false">On the capture screen, choose an effect and turn LIVE ON in the FAULT bar. Expand the bar and press Pause: the added fault pattern stops moving, but your subject keeps moving. Press Resume to continue the pattern.\n\nTrigger adds a temporary disturbance. Reset time returns the effect clock to its start. For speed or cycle changes, press the sliders icon beside LIVE, watch the image while adjusting and save with ✓.\n\nSome effects move with LIVE OFF. Set LEVEL to 0% to remove all effects.</string>
     <string name="guide_body_4" formatted="false">Press JPG or the other format label at the top of the capture screen to change the saved format. Photos use JPG or RAW on supported cameras; video normally uses MP4.\n\nFor resolution, press the size at the top or hold PHOTO/VIDEO.\n\nRAW photos differ from their screen preview. RAW video, enabled in Settings, saves a sequence of DNG images without effects or audio. The format button below is practice only.</string>
@@ -445,7 +443,7 @@
     <string name="format_cycle_hint">%1$s · Tap to switch save format</string>
     <string name="guide_format_sample">Practice: %1$s · tap to switch</string>
     <string name="light_mode">LIGHT MODE</string>
-    <string name="light_hint">Limits preview processing to its on-screen size. Photos keep the selected save resolution, so fine detail may differ from the preview. Turns ADVANCED and EXPERT off; enabling either turns LIGHT off.</string>
+    <string name="light_hint">Preview at screen size. Saved resolution stays the same, so details may differ. LIGHT cannot be used with ADVANCED or EXPERT.</string>
     <string name="light_load_hint">LIGHT reduces preview resolution to fit its view. RGB recording and retained NETWORK frames keep full processing resolution. Saved photo and video sizes stay as selected.</string>
     <string name="saved_signal_loading">Reading signal chain…</string>
     <string name="saved_signal_label">SIGNAL · %1$s</string>
@@ -501,7 +499,7 @@
     <string name="network_manual_stall"> · Freeze FIX overrides schedule.</string>
     <string name="network_live_required"> · Automatic freezes need LIVE.</string>
     <string name="clock_contract_hint">Time and event seconds follow FAULT speed. HOLD also freezes input response; speed 0 and fixed time do not. Duration is capped at its period. Final FIX values override generators.</string>
-    <string name="inactive_overrides_hint">%1$d saved FIX values are inactive in this model. They are retained; AUTO ALL clears them.</string>
+    <string name="inactive_overrides_hint">Inactive FIX values in this model: %1$d. Saved values are kept until you use AUTO ALL.</string>
     <string name="network_effective_off">Effective: %1$s · %2$d%% per side\nAutomatic freeze opportunities: OFF</string>
     <string name="exposure_clock_label">Exposure clock</string>
     <string name="exposure_clock_fault">0 · FAULT time only</string>
@@ -513,7 +511,7 @@
     <string name="chain_selected">Selected</string>
     <string name="chain_unselected">Not selected</string>
     <string name="pro_mode">PRO shooting mode</string>
-    <string name="pro_mode_hint">Show supported camera controls for exposure, white balance, focus and lens settings. Turning this off restores automatic camera control.</string>
+    <string name="pro_mode_hint">Control exposure, white balance, focus and lenses where supported. Turn off to return to auto.</string>
     <string name="pro_exposure">Exposure</string>
     <string name="pro_white_balance">White balance</string>
     <string name="pro_focus">Focus</string>
@@ -568,12 +566,6 @@
     <string name="workspace_collapse">Collapse camera controls</string>
     <string name="disclosure_expanded">Expanded</string>
     <string name="disclosure_collapsed">Collapsed</string>
-    <string name="play_update_checking">Checking for updates…\nOpen Google Play</string>
-    <string name="play_update_available">An update is available\nOpen Google Play</string>
-    <string name="play_update_none">No update is currently available\nOpen Google Play</string>
-    <string name="play_update_unknown">Could not check for updates\nOpen Google Play</string>
-    <string name="play_update_dev">Update checks are available in the Google Play release</string>
-    <string name="play_update_store_unavailable">Could not open Google Play</string>
     <string name="fault_control_fpvQuality">Reception quality</string>
     <string name="fault_control_fpvInterference">Interference</string>
     <string name="fault_control_fpvBand">Interference band width</string>
@@ -600,5 +592,26 @@
     <string name="guide_heading_10" formatted="false">Shoot using settings from a received photo</string>
     <string name="guide_body_10" formatted="false">Open the viewer from the bottom left of the capture screen, then choose Open photo at the top to select a received photo. This works before your first capture too.\n\nPress SIGNAL below the photo to review its recorded effect settings. Press Shoot with this photo’s settings to apply them to the capture screen. Opening a photo alone changes nothing.\n\nA photo without settings cannot supply them. Exchange original files. Matching settings do not recreate the subject or all time variation.</string>
     <string name="guide_heading_11" formatted="false">Process an existing photo or video</string>
-    <string name="guide_body_11" formatted="false">Open Settings from the capture-screen gear and enable Experimental features. Choose TAP to select an existing photo/video as a source. Adjust effects and press the shutter to save a new processed file. The original is unchanged.\n\nTAP bypasses camera-sensor effects and applies effects from DATA onward.\n\nFor video sources, playback controls move the source; the shutter records the processed output.</string>
+    <string name="guide_body_11" formatted="false">Tap the gear, open the App tab and enable Experimental features. Choose TAP to select an existing photo/video as a source. Adjust effects and press the shutter to save a new processed file. The original is unchanged.\n\nTAP bypasses camera-sensor effects and applies effects from DATA onward.\n\nFor video sources, playback controls move the source; the shutter records the processed output.</string>
+    <string name="settings_tab_modes">Modes</string>
+    <string name="settings_tab_photo">Photo</string>
+    <string name="settings_tab_video">Video</string>
+    <string name="settings_tab_app">App</string>
+    <string name="chain_catalog">Effects</string>
+    <string name="chain_tune">Adjust</string>
+    <string name="chain_empty_action">Choose effects</string>
+    <string name="chain_active_only">Selected</string>
+    <string name="chain_all">All</string>
+    <string name="level_value">%1$d%%</string>
+    <string name="value_unit">%1$s%2$s</string>
+    <string name="media_position_pair">%1$s / %2$s</string>
+    <string name="media_counter">%1$d / %2$d</string>
+    <string name="media_date_format">%1$s · %2$s</string>
+    <string name="seed_value">SEED\n%1$d</string>
+    <string name="network_with_note">%1$s%2$s</string>
+    <string name="settings_version">%1$s %2$s\n%3$s</string>
+    <string name="settings_label_value">%1$s\n%2$s</string>
+    <string name="quality_of_100">%1$d / 100</string>
+    <string name="fault_summary">FAULT %1$s · %2$d%%</string>
+    <string name="fault_direct">Edit effects</string>
 </resources>

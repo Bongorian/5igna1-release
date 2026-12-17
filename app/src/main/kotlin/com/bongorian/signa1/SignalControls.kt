@@ -60,7 +60,7 @@ internal object SignalControls {
         slider.setProgressTintList(ColorStateList.valueOf(MainActivity.LIME))
         slider.setThumbTintList(ColorStateList.valueOf(MainActivity.LIME))
         body.addView(slider, LinearLayout.LayoutParams(-1, a.dp(42f)))
-        number.setText(value(value) + suffix)
+        number.text = a.getString(R.string.value_unit, value(value), suffix.orEmpty())
         slider.setOnSeekBarChangeListener(
             object : OnSeekBarChangeListener {
                 override fun onProgressChanged(view: SeekBar?, p: Int, user: Boolean) {
@@ -75,7 +75,7 @@ internal object SignalControls {
                                             step,
                                 ),
                             )
-                        number.setText(value(next) + suffix)
+                        number.text = a.getString(R.string.value_unit, value(next), suffix.orEmpty())
                         changed(next)
                     }
                 }
@@ -98,7 +98,7 @@ internal object SignalControls {
                         if (!java.lang.Float.isFinite(next) || next < min || next > max)
                             return@Predicate false
                         slider.setProgress(Math.round((next - min) / (max - min) * count))
-                        number.setText(value(next) + suffix)
+                        number.text = a.getString(R.string.value_unit, value(next), suffix.orEmpty())
                         changed(next)
                         true
                     },

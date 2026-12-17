@@ -20,6 +20,18 @@ for directory, strings in translations.items():
     for key, value in strings.items():
         assert placeholder.findall(value) == placeholder.findall(base[key]), (directory, key)
 
+# Play-only update status belongs to the Play resource overlay.
+play = res.parents[1] / "play/res"
+for directory, shared in translations.items():
+    entries = ET.parse(play / directory / "strings.xml").getroot()
+    overlay = {entry.attrib["name"]: entry.text for entry in entries}
+    assert len(entries) == len(overlay) and not shared.keys() & overlay.keys()
+    if directory == "values":
+        play_base = overlay
+    assert overlay.keys() == play_base.keys()
+    for key, value in overlay.items():
+        assert value and placeholder.findall(value) == placeholder.findall(play_base[key]), (directory, key)
+
 # Check the exact lookup order used by the app, including CLEAN at index zero.
 presentation = res.parent / "kotlin/com/bongorian/signa1/FaultPresentation.kt"
 descriptions = re.findall(r'R\.string\.(fault_description_\d+)', presentation.read_text())

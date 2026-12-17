@@ -1,5 +1,7 @@
 package com.bongorian.signa1
 
+import androidx.core.view.WindowCompat
+import androidx.core.graphics.drawable.toDrawable
 import android.app.Dialog
 import android.content.ContentUris
 import android.content.Context
@@ -11,7 +13,6 @@ import android.graphics.ImageDecoder
 import android.graphics.ImageDecoder.ImageInfo
 import android.graphics.ImageDecoder.OnHeaderDecodedListener
 import android.graphics.SurfaceTexture
-import android.graphics.drawable.ColorDrawable
 import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
@@ -33,7 +34,6 @@ import android.view.Surface
 import android.view.TextureView
 import android.view.TextureView.SurfaceTextureListener
 import android.view.View
-import android.view.View.OnTouchListener
 import android.view.Window
 import android.view.WindowInsets
 import android.widget.FrameLayout
@@ -265,8 +265,8 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
                 " · " +
                 DateFormat.getTimeFormat(a).format(Date(item.taken))
         val format = if (item.video) "MP4" else if (item.raw) "RAW" else if (imported) "PHOTO" else "JPG"
-        title.text = (if (imported) a.getString(R.string.photo_imported) else date) + " · " + format
-        page.text = "${index + 1} / ${items.size}"
+        title.text = a.getString(R.string.media_date_format, if (imported) a.getString(R.string.photo_imported) else date, format)
+        page.text = a.getString(R.string.media_counter, index + 1, items.size)
         navigation.visibility = if (items.size > 1) View.VISIBLE else View.GONE
         previous.setEnabled(index > 0)
         previous.setAlpha(if (index > 0) 1f else .25f)
@@ -285,9 +285,9 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
             val metadata = runCatching {
                 if (item.video) VideoMetadata.read(a,item.uri)
                 else a.contentResolver.openInputStream(item.uri)?.use { input ->
-                    val exif = android.media.ExifInterface(input)
-                    val candidates = listOf(android.media.ExifInterface.TAG_USER_COMMENT,
-                        android.media.ExifInterface.TAG_IMAGE_DESCRIPTION).mapNotNull { SavedSignal.read(exif.getAttribute(it)) }
+                    val exif = androidx.exifinterface.media.ExifInterface(input)
+                    val candidates = listOf(androidx.exifinterface.media.ExifInterface.TAG_USER_COMMENT,
+                        androidx.exifinterface.media.ExifInterface.TAG_IMAGE_DESCRIPTION).mapNotNull { SavedSignal.read(exif.getAttribute(it)) }
                     candidates.firstOrNull { it.state != null } ?: candidates.firstOrNull()
                 }
             }.getOrNull()
@@ -546,7 +546,7 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
                 try {
                     val current = player!!.currentPosition
                     val duration = player!!.duration
-                    time.setText(clock(current) + " / " + clock(duration))
+                    time.text = a.getString(R.string.media_position_pair, clock(current), clock(duration))
                     if (!seeking)
                         seek.setProgress(
                             if (duration <= 0) 0 else (current * 1000L / duration).toInt()
@@ -566,7 +566,8 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
 
     init {
         audio = a.getSystemService(Context.AUDIO_SERVICE) as AudioManager?
-        dialog = Dialog(a)
+        // A floating dialog can leave a strip of the camera visible beneath the system bars.
+        dialog = Dialog(a, R.style.Theme_Signa1)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         panel = LinearLayout(a)
         panel.setOrientation(LinearLayout.VERTICAL)
@@ -601,7 +602,7 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
             }
         )
         panel.addView(header)
-        media = FrameLayout(a)
+        media = MediaSurface(a)
         media.setClipChildren(true)
         media.setContentDescription(a.getString(R.string.media_gestures))
         panel.addView(media, LinearLayout.LayoutParams(-1, 0, 1f))
@@ -685,7 +686,7 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
 
         controls.addView(next, np)
         next.setOnClickListener(OnClickListener@{ v: View? -> move(1) })
-        panel.addView(controls, 1, LinearLayout.LayoutParams(-1, -2).apply {
+        panel.addView(controls, LinearLayout.LayoutParams(-1, -2).apply {
             topMargin = a.dp(8f)
             bottomMargin = a.dp(8f)
         })
@@ -698,10 +699,9 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
         })
         footer.addView(actions, LinearLayout.LayoutParams(-1, -2).apply { topMargin = a.dp(8f) })
         panel.addView(footer)
-        bindGestures()
         dialog.setContentView(panel)
-        dialog.window!!.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
-        dialog.window!!.setDecorFitsSystemWindows(false)
+        dialog.window!!.setBackgroundDrawable(MainActivity.BG.toDrawable())
+        WindowCompat.setDecorFitsSystemWindows(dialog.window!!, false)
         panel.setOnApplyWindowInsetsListener(
             OnApplyWindowInsetsListener@{ v: View?, insets: WindowInsets? ->
                 val safe =
@@ -784,8 +784,26 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
         }
     }
 
-    fun bindGestures() {
-        val scale =
+    private inner class MediaSurface(context: Context) : FrameLayout(context) {
+        init {
+            isClickable = true
+            isFocusable = true
+        }
+
+        override fun performClick(): Boolean {
+            super.performClick()
+            val photo = image
+            if (photo != null && zoom > 1f) {
+                zoom = 1f
+                photo.scaleX = 1f
+                photo.scaleY = 1f
+                photo.translationX = 0f
+                photo.translationY = 0f
+            } else togglePlayback()
+            return true
+        }
+
+        private val scale =
             ScaleGestureDetector(
                 a,
                 object : SimpleOnScaleGestureListener() {
@@ -799,92 +817,73 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
                     }
                 },
             )
-        media.setOnClickListener(
-            OnClickListener@{ v: View? ->
-                if (image != null && zoom > 1) {
-                    zoom = 1f
-                    image!!.setScaleX(1f)
-                    image!!.setScaleY(1f)
-                    image!!.setTranslationX(0f)
-                    image!!.setTranslationY(0f)
-                } else togglePlayback()
-            }
-        )
-        media.setOnTouchListener(
-            object : OnTouchListener {
-                var x: Float = 0f
-                var y: Float = 0f
-                var lastX: Float = 0f
-                var lastY: Float = 0f
-                var multiple: Boolean = false
+        private var startX: Float = 0f
+        private var startY: Float = 0f
+        private var lastX: Float = 0f
+        private var lastY: Float = 0f
+        private var multiple: Boolean = false
 
-                override fun onTouch(v: View, event: MotionEvent): Boolean {
-                    scale.onTouchEvent(event)
-                    val rawX = event.rawX
-                    val rawY = event.rawY
-                    when (event.actionMasked) {
-                        MotionEvent.ACTION_DOWN -> {
-                            run {
-                                lastX = rawX
-                                x = lastX
-                            }
-                            run {
-                                lastY = rawY
-                                y = lastY
-                            }
-                            multiple = false
-                            panel.animate().cancel()
-                            return true
-                        }
+        override fun onTouchEvent(event: MotionEvent): Boolean {
+            scale.onTouchEvent(event)
+            val rawX = event.rawX
+            val rawY = event.rawY
+            when (event.actionMasked) {
+                MotionEvent.ACTION_DOWN -> {
+                    lastX = rawX
+                    startX = rawX
+                    lastY = rawY
+                    startY = rawY
+                    multiple = false
+                    panel.animate().cancel()
+                    return true
+                }
 
-                        MotionEvent.ACTION_POINTER_DOWN -> {
-                            multiple = true
-                            panel.setTranslationY(0f)
-                            return true
-                        }
+                MotionEvent.ACTION_POINTER_DOWN -> {
+                    multiple = true
+                    panel.setTranslationY(0f)
+                    return true
+                }
 
-                        MotionEvent.ACTION_MOVE -> {
-                            if (scale.isInProgress()) return true
-                            if (image != null && zoom > 1) {
-                                image!!.setTranslationX(image!!.translationX + rawX - lastX)
-                                image!!.setTranslationY(image!!.translationY + rawY - lastY)
-                                clampImage()
-                            } else if (!multiple && rawY - y > 0 && rawY - y > abs(rawX - x) * 1.2f)
-                                panel.setTranslationY((rawY - y) * .75f)
-                            lastX = rawX
-                            lastY = rawY
-                            return true
-                        }
+                MotionEvent.ACTION_MOVE -> {
+                    if (scale.isInProgress()) return true
+                    if (image != null && zoom > 1) {
+                        image!!.setTranslationX(image!!.translationX + rawX - lastX)
+                        image!!.setTranslationY(image!!.translationY + rawY - lastY)
+                        clampImage()
+                    } else if (!multiple && rawY - startY > 0 && rawY - startY > abs(rawX - startX) * 1.2f)
+                        panel.setTranslationY((rawY - startY) * .75f)
+                    lastX = rawX
+                    lastY = rawY
+                    return true
+                }
 
-                        MotionEvent.ACTION_UP -> {
-                            val dx = rawX - x
-                            val dy = rawY - y
-                            if (!multiple && zoom <= 1 && dy > a.dp(80f) && dy > abs(dx) * 1.2f) {
-                                dismiss()
-                                return true
-                            }
-                            if (
-                                !multiple &&
-                                    zoom <= 1 &&
-                                    abs(dx) > a.dp(64f) &&
-                                    abs(dx) > abs(dy) * 1.2f
-                            )
-                                move(if (dx < 0) 1 else -1)
-                            else if (!multiple && abs(dx) < a.dp(8f) && abs(dy) < a.dp(8f))
-                                v.performClick()
-                            panel.animate().translationY(0f).setDuration(140).start()
-                            return true
-                        }
-
-                        MotionEvent.ACTION_CANCEL -> {
-                            panel.animate().translationY(0f).setDuration(140).start()
-                            return true
-                        }
+                MotionEvent.ACTION_UP -> {
+                    val dx = rawX - startX
+                    val dy = rawY - startY
+                    if (!multiple && zoom <= 1 && dy > a.dp(80f) && dy > abs(dx) * 1.2f) {
+                        this@MediaPreview.dismiss()
+                        return true
                     }
+                    if (
+                        !multiple &&
+                            zoom <= 1 &&
+                            abs(dx) > a.dp(64f) &&
+                            abs(dx) > abs(dy) * 1.2f
+                    )
+                        move(if (dx < 0) 1 else -1)
+                    else if (!multiple && abs(dx) < a.dp(8f) && abs(dy) < a.dp(8f))
+                        performClick()
+                    panel.animate().translationY(0f).setDuration(140).start()
+                    return true
+                }
+
+                MotionEvent.ACTION_CANCEL -> {
+                    panel.animate().translationY(0f).setDuration(140).start()
                     return true
                 }
             }
-        )
+            return true
+        }
     }
 
     fun clampImage() {

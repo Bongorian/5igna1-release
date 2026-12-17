@@ -6,8 +6,8 @@
       "modules": [
         "androidx.activity:activity:1.8.0",
         "androidx.annotation:annotation-experimental:1.4.0",
-        "androidx.annotation:annotation-jvm:1.6.0",
-        "androidx.annotation:annotation:1.6.0",
+        "androidx.annotation:annotation-jvm:1.8.1",
+        "androidx.annotation:annotation:1.8.1",
         "androidx.appcompat:appcompat-resources:1.7.1",
         "androidx.appcompat:appcompat:1.7.1",
         "androidx.arch.core:core-common:2.2.0",
@@ -21,6 +21,7 @@
         "androidx.drawerlayout:drawerlayout:1.0.0",
         "androidx.emoji2:emoji2-views-helper:1.3.0",
         "androidx.emoji2:emoji2:1.3.0",
+        "androidx.exifinterface:exifinterface:1.4.2",
         "androidx.fragment:fragment:1.5.4",
         "androidx.interpolator:interpolator:1.0.0",
         "androidx.lifecycle:lifecycle-common:2.6.2",
@@ -49,7 +50,8 @@
         "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4",
-        "org.jetbrains:annotations:13.0"
+        "org.jetbrains:annotations:13.0",
+        "org.jspecify:jspecify:1.0.0"
       ],
       "artifacts": [
         {
@@ -63,9 +65,9 @@
           "sha256": "c6eb7e676011ec65b32428373d450debdfc45179c4f8b3a752174fb87c17b08a"
         },
         {
-          "module": "androidx.annotation:annotation-jvm:1.6.0",
-          "file": "annotation-jvm-1.6.0.jar",
-          "sha256": "60b10b5ef5769b79570172e015b8159405c92f034ba88b9391a977589c9deb4e"
+          "module": "androidx.annotation:annotation-jvm:1.8.1",
+          "file": "annotation-jvm-1.8.1.jar",
+          "sha256": "9aab326d9492800991854360ac248f493ce7f7c3183519309b78ace9e240f6f6"
         },
         {
           "module": "androidx.appcompat:appcompat-resources:1.7.1",
@@ -136,6 +138,11 @@
           "module": "androidx.emoji2:emoji2:1.3.0",
           "file": "emoji2-1.3.0.aar",
           "sha256": "2bf23818b23a996ddaa1b5fd5bb32129daff6bbb2dce15166e2fccdd2010b1a5"
+        },
+        {
+          "module": "androidx.exifinterface:exifinterface:1.4.2",
+          "file": "exifinterface-1.4.2.aar",
+          "sha256": "6bb2b68682a2023c55f35f941444ffea0157947b061e4fd7606ba935e2e77425"
         },
         {
           "module": "androidx.fragment:fragment:1.5.4",
@@ -271,6 +278,11 @@
           "module": "org.jetbrains:annotations:13.0",
           "file": "annotations-13.0.jar",
           "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+        },
+        {
+          "module": "org.jspecify:jspecify:1.0.0",
+          "file": "jspecify-1.0.0.jar",
+          "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
         }
       ]
     },
@@ -278,8 +290,8 @@
       "modules": [
         "androidx.activity:activity:1.8.0",
         "androidx.annotation:annotation-experimental:1.4.0",
-        "androidx.annotation:annotation-jvm:1.6.0",
-        "androidx.annotation:annotation:1.6.0",
+        "androidx.annotation:annotation-jvm:1.8.1",
+        "androidx.annotation:annotation:1.8.1",
         "androidx.appcompat:appcompat-resources:1.7.1",
         "androidx.appcompat:appcompat:1.7.1",
         "androidx.arch.core:core-common:2.2.0",
@@ -290,6 +302,7 @@
         "androidx.cursoradapter:cursoradapter:1.0.0",
         "androidx.customview:customview:1.0.0",
         "androidx.drawerlayout:drawerlayout:1.0.0",
+        "androidx.exifinterface:exifinterface:1.4.2",
         "androidx.fragment:fragment:1.5.4",
         "androidx.interpolator:interpolator:1.0.0",
         "androidx.lifecycle:lifecycle-common:2.6.2",
@@ -313,7 +326,8 @@
         "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4",
-        "org.jetbrains:annotations:13.0"
+        "org.jetbrains:annotations:13.0",
+        "org.jspecify:jspecify:1.0.0"
       ],
       "artifacts": [
         {
@@ -327,9 +341,9 @@
           "sha256": "c6eb7e676011ec65b32428373d450debdfc45179c4f8b3a752174fb87c17b08a"
         },
         {
-          "module": "androidx.annotation:annotation-jvm:1.6.0",
-          "file": "annotation-jvm-1.6.0.jar",
-          "sha256": "60b10b5ef5769b79570172e015b8159405c92f034ba88b9391a977589c9deb4e"
+          "module": "androidx.annotation:annotation-jvm:1.8.1",
+          "file": "annotation-jvm-1.8.1.jar",
+          "sha256": "9aab326d9492800991854360ac248f493ce7f7c3183519309b78ace9e240f6f6"
         },
         {
           "module": "androidx.appcompat:appcompat-resources:1.7.1",
@@ -385,6 +399,11 @@
           "module": "androidx.drawerlayout:drawerlayout:1.0.0",
           "file": "drawerlayout-1.0.0.aar",
           "sha256": "9402442cdc5a43cf62fb14f8cf98c63342d4d9d9b805c8033c6cf7e802749ac1"
+        },
+        {
+          "module": "androidx.exifinterface:exifinterface:1.4.2",
+          "file": "exifinterface-1.4.2.aar",
+          "sha256": "6bb2b68682a2023c55f35f941444ffea0157947b061e4fd7606ba935e2e77425"
         },
         {
           "module": "androidx.fragment:fragment:1.5.4",
@@ -495,6 +514,11 @@
           "module": "org.jetbrains:annotations:13.0",
           "file": "annotations-13.0.jar",
           "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+        },
+        {
+          "module": "org.jspecify:jspecify:1.0.0",
+          "file": "jspecify-1.0.0.jar",
+          "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
         }
       ]
     },
@@ -502,8 +526,8 @@
       "modules": [
         "androidx.activity:activity:1.8.0",
         "androidx.annotation:annotation-experimental:1.4.0",
-        "androidx.annotation:annotation-jvm:1.6.0",
-        "androidx.annotation:annotation:1.6.0",
+        "androidx.annotation:annotation-jvm:1.8.1",
+        "androidx.annotation:annotation:1.8.1",
         "androidx.appcompat:appcompat-resources:1.7.1",
         "androidx.appcompat:appcompat:1.7.1",
         "androidx.arch.core:core-common:2.2.0",
@@ -517,6 +541,7 @@
         "androidx.drawerlayout:drawerlayout:1.0.0",
         "androidx.emoji2:emoji2-views-helper:1.3.0",
         "androidx.emoji2:emoji2:1.3.0",
+        "androidx.exifinterface:exifinterface:1.4.2",
         "androidx.fragment:fragment:1.5.4",
         "androidx.interpolator:interpolator:1.0.0",
         "androidx.lifecycle:lifecycle-common:2.6.2",
@@ -549,7 +574,8 @@
         "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4",
-        "org.jetbrains:annotations:13.0"
+        "org.jetbrains:annotations:13.0",
+        "org.jspecify:jspecify:1.0.0"
       ],
       "artifacts": [
         {
@@ -563,9 +589,9 @@
           "sha256": "c6eb7e676011ec65b32428373d450debdfc45179c4f8b3a752174fb87c17b08a"
         },
         {
-          "module": "androidx.annotation:annotation-jvm:1.6.0",
-          "file": "annotation-jvm-1.6.0.jar",
-          "sha256": "60b10b5ef5769b79570172e015b8159405c92f034ba88b9391a977589c9deb4e"
+          "module": "androidx.annotation:annotation-jvm:1.8.1",
+          "file": "annotation-jvm-1.8.1.jar",
+          "sha256": "9aab326d9492800991854360ac248f493ce7f7c3183519309b78ace9e240f6f6"
         },
         {
           "module": "androidx.appcompat:appcompat-resources:1.7.1",
@@ -636,6 +662,11 @@
           "module": "androidx.emoji2:emoji2:1.3.0",
           "file": "emoji2-1.3.0.aar",
           "sha256": "2bf23818b23a996ddaa1b5fd5bb32129daff6bbb2dce15166e2fccdd2010b1a5"
+        },
+        {
+          "module": "androidx.exifinterface:exifinterface:1.4.2",
+          "file": "exifinterface-1.4.2.aar",
+          "sha256": "6bb2b68682a2023c55f35f941444ffea0157947b061e4fd7606ba935e2e77425"
         },
         {
           "module": "androidx.fragment:fragment:1.5.4",
@@ -796,6 +827,11 @@
           "module": "org.jetbrains:annotations:13.0",
           "file": "annotations-13.0.jar",
           "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+        },
+        {
+          "module": "org.jspecify:jspecify:1.0.0",
+          "file": "jspecify-1.0.0.jar",
+          "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
         }
       ]
     },
@@ -803,8 +839,8 @@
       "modules": [
         "androidx.activity:activity:1.8.0",
         "androidx.annotation:annotation-experimental:1.4.0",
-        "androidx.annotation:annotation-jvm:1.6.0",
-        "androidx.annotation:annotation:1.6.0",
+        "androidx.annotation:annotation-jvm:1.8.1",
+        "androidx.annotation:annotation:1.8.1",
         "androidx.appcompat:appcompat-resources:1.7.1",
         "androidx.appcompat:appcompat:1.7.1",
         "androidx.arch.core:core-common:2.2.0",
@@ -815,6 +851,7 @@
         "androidx.cursoradapter:cursoradapter:1.0.0",
         "androidx.customview:customview:1.0.0",
         "androidx.drawerlayout:drawerlayout:1.0.0",
+        "androidx.exifinterface:exifinterface:1.4.2",
         "androidx.fragment:fragment:1.5.4",
         "androidx.interpolator:interpolator:1.0.0",
         "androidx.lifecycle:lifecycle-common:2.6.2",
@@ -842,7 +879,8 @@
         "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4",
-        "org.jetbrains:annotations:13.0"
+        "org.jetbrains:annotations:13.0",
+        "org.jspecify:jspecify:1.0.0"
       ],
       "artifacts": [
         {
@@ -856,9 +894,9 @@
           "sha256": "c6eb7e676011ec65b32428373d450debdfc45179c4f8b3a752174fb87c17b08a"
         },
         {
-          "module": "androidx.annotation:annotation-jvm:1.6.0",
-          "file": "annotation-jvm-1.6.0.jar",
-          "sha256": "60b10b5ef5769b79570172e015b8159405c92f034ba88b9391a977589c9deb4e"
+          "module": "androidx.annotation:annotation-jvm:1.8.1",
+          "file": "annotation-jvm-1.8.1.jar",
+          "sha256": "9aab326d9492800991854360ac248f493ce7f7c3183519309b78ace9e240f6f6"
         },
         {
           "module": "androidx.appcompat:appcompat-resources:1.7.1",
@@ -914,6 +952,11 @@
           "module": "androidx.drawerlayout:drawerlayout:1.0.0",
           "file": "drawerlayout-1.0.0.aar",
           "sha256": "9402442cdc5a43cf62fb14f8cf98c63342d4d9d9b805c8033c6cf7e802749ac1"
+        },
+        {
+          "module": "androidx.exifinterface:exifinterface:1.4.2",
+          "file": "exifinterface-1.4.2.aar",
+          "sha256": "6bb2b68682a2023c55f35f941444ffea0157947b061e4fd7606ba935e2e77425"
         },
         {
           "module": "androidx.fragment:fragment:1.5.4",
@@ -1049,6 +1092,11 @@
           "module": "org.jetbrains:annotations:13.0",
           "file": "annotations-13.0.jar",
           "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+        },
+        {
+          "module": "org.jspecify:jspecify:1.0.0",
+          "file": "jspecify-1.0.0.jar",
+          "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
         }
       ]
     },
@@ -1056,8 +1104,8 @@
       "modules": [
         "androidx.activity:activity:1.8.0",
         "androidx.annotation:annotation-experimental:1.4.0",
-        "androidx.annotation:annotation-jvm:1.6.0",
-        "androidx.annotation:annotation:1.6.0",
+        "androidx.annotation:annotation-jvm:1.8.1",
+        "androidx.annotation:annotation:1.8.1",
         "androidx.appcompat:appcompat-resources:1.7.1",
         "androidx.appcompat:appcompat:1.7.1",
         "androidx.arch.core:core-common:2.2.0",
@@ -1071,6 +1119,7 @@
         "androidx.drawerlayout:drawerlayout:1.0.0",
         "androidx.emoji2:emoji2-views-helper:1.3.0",
         "androidx.emoji2:emoji2:1.3.0",
+        "androidx.exifinterface:exifinterface:1.4.2",
         "androidx.fragment:fragment:1.5.4",
         "androidx.interpolator:interpolator:1.0.0",
         "androidx.lifecycle:lifecycle-common:2.6.2",
@@ -1101,7 +1150,8 @@
         "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4",
-        "org.jetbrains:annotations:13.0"
+        "org.jetbrains:annotations:13.0",
+        "org.jspecify:jspecify:1.0.0"
       ],
       "artifacts": [
         {
@@ -1115,9 +1165,9 @@
           "sha256": "c6eb7e676011ec65b32428373d450debdfc45179c4f8b3a752174fb87c17b08a"
         },
         {
-          "module": "androidx.annotation:annotation-jvm:1.6.0",
-          "file": "annotation-jvm-1.6.0.jar",
-          "sha256": "60b10b5ef5769b79570172e015b8159405c92f034ba88b9391a977589c9deb4e"
+          "module": "androidx.annotation:annotation-jvm:1.8.1",
+          "file": "annotation-jvm-1.8.1.jar",
+          "sha256": "9aab326d9492800991854360ac248f493ce7f7c3183519309b78ace9e240f6f6"
         },
         {
           "module": "androidx.appcompat:appcompat-resources:1.7.1",
@@ -1188,6 +1238,11 @@
           "module": "androidx.emoji2:emoji2:1.3.0",
           "file": "emoji2-1.3.0.aar",
           "sha256": "2bf23818b23a996ddaa1b5fd5bb32129daff6bbb2dce15166e2fccdd2010b1a5"
+        },
+        {
+          "module": "androidx.exifinterface:exifinterface:1.4.2",
+          "file": "exifinterface-1.4.2.aar",
+          "sha256": "6bb2b68682a2023c55f35f941444ffea0157947b061e4fd7606ba935e2e77425"
         },
         {
           "module": "androidx.fragment:fragment:1.5.4",
@@ -1333,6 +1388,11 @@
           "module": "org.jetbrains:annotations:13.0",
           "file": "annotations-13.0.jar",
           "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+        },
+        {
+          "module": "org.jspecify:jspecify:1.0.0",
+          "file": "jspecify-1.0.0.jar",
+          "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
         }
       ]
     },
@@ -1340,8 +1400,8 @@
       "modules": [
         "androidx.activity:activity:1.8.0",
         "androidx.annotation:annotation-experimental:1.4.0",
-        "androidx.annotation:annotation-jvm:1.6.0",
-        "androidx.annotation:annotation:1.6.0",
+        "androidx.annotation:annotation-jvm:1.8.1",
+        "androidx.annotation:annotation:1.8.1",
         "androidx.appcompat:appcompat-resources:1.7.1",
         "androidx.appcompat:appcompat:1.7.1",
         "androidx.arch.core:core-common:2.2.0",
@@ -1355,6 +1415,7 @@
         "androidx.drawerlayout:drawerlayout:1.0.0",
         "androidx.emoji2:emoji2-views-helper:1.3.0",
         "androidx.emoji2:emoji2:1.3.0",
+        "androidx.exifinterface:exifinterface:1.4.2",
         "androidx.fragment:fragment:1.5.4",
         "androidx.interpolator:interpolator:1.0.0",
         "androidx.lifecycle:lifecycle-common:2.6.2",
@@ -1389,7 +1450,8 @@
         "org.jetbrains.kotlinx:kotlinx-coroutines-bom:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core-jvm:1.6.4",
         "org.jetbrains.kotlinx:kotlinx-coroutines-core:1.6.4",
-        "org.jetbrains:annotations:13.0"
+        "org.jetbrains:annotations:13.0",
+        "org.jspecify:jspecify:1.0.0"
       ],
       "artifacts": [
         {
@@ -1403,9 +1465,9 @@
           "sha256": "c6eb7e676011ec65b32428373d450debdfc45179c4f8b3a752174fb87c17b08a"
         },
         {
-          "module": "androidx.annotation:annotation-jvm:1.6.0",
-          "file": "annotation-jvm-1.6.0.jar",
-          "sha256": "60b10b5ef5769b79570172e015b8159405c92f034ba88b9391a977589c9deb4e"
+          "module": "androidx.annotation:annotation-jvm:1.8.1",
+          "file": "annotation-jvm-1.8.1.jar",
+          "sha256": "9aab326d9492800991854360ac248f493ce7f7c3183519309b78ace9e240f6f6"
         },
         {
           "module": "androidx.appcompat:appcompat-resources:1.7.1",
@@ -1476,6 +1538,11 @@
           "module": "androidx.emoji2:emoji2:1.3.0",
           "file": "emoji2-1.3.0.aar",
           "sha256": "2bf23818b23a996ddaa1b5fd5bb32129daff6bbb2dce15166e2fccdd2010b1a5"
+        },
+        {
+          "module": "androidx.exifinterface:exifinterface:1.4.2",
+          "file": "exifinterface-1.4.2.aar",
+          "sha256": "6bb2b68682a2023c55f35f941444ffea0157947b061e4fd7606ba935e2e77425"
         },
         {
           "module": "androidx.fragment:fragment:1.5.4",
@@ -1646,6 +1713,11 @@
           "module": "org.jetbrains:annotations:13.0",
           "file": "annotations-13.0.jar",
           "sha256": "ace2a10dc8e2d5fd34925ecac03e4988b2c0f851650c94b8cef49ba1bd111478"
+        },
+        {
+          "module": "org.jspecify:jspecify:1.0.0",
+          "file": "jspecify-1.0.0.jar",
+          "sha256": "1fad6e6be7557781e4d33729d49ae1cdc8fdda6fe477bb0cc68ce351eafdfbab"
         }
       ]
     },
@@ -2574,7 +2646,7 @@
       "packaged_runtime": true
     },
     {
-      "coordinate": "androidx.annotation:annotation-jvm:1.6.0",
+      "coordinate": "androidx.annotation:annotation-jvm:1.8.1",
       "licenses": [
         {
           "name": "The Apache Software License, Version 2.0",
@@ -2582,11 +2654,11 @@
         }
       ],
       "license_declaration": {
-        "coordinate": "androidx.annotation:annotation-jvm:1.6.0",
-        "url": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.6.0/annotation-jvm-1.6.0.pom",
-        "sha256": "2be665ba7cdb046b41b409c79a3de0c6d9e1255242c087f6b94b2c7493be08f4"
+        "coordinate": "androidx.annotation:annotation-jvm:1.8.1",
+        "url": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.8.1/annotation-jvm-1.8.1.pom",
+        "sha256": "d49203733aa6fae046c3a3de4e796eed347595755486a64273989844759750b4"
       },
-      "pom": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.6.0/annotation-jvm-1.6.0.pom",
+      "pom": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation-jvm/1.8.1/annotation-jvm-1.8.1.pom",
       "scm": "https://cs.android.com/androidx/platform/frameworks/support",
       "scopes": [
         "fdroidReleaseRuntimeClasspath",
@@ -2599,7 +2671,7 @@
       "packaged_runtime": true
     },
     {
-      "coordinate": "androidx.annotation:annotation:1.6.0",
+      "coordinate": "androidx.annotation:annotation:1.8.1",
       "licenses": [
         {
           "name": "The Apache Software License, Version 2.0",
@@ -2607,11 +2679,11 @@
         }
       ],
       "license_declaration": {
-        "coordinate": "androidx.annotation:annotation:1.6.0",
-        "url": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.6.0/annotation-1.6.0.pom",
-        "sha256": "dd882b4c1945ad13121ecdf651eba664a9b226b55db84fa755392de5e10d1e5b"
+        "coordinate": "androidx.annotation:annotation:1.8.1",
+        "url": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.8.1/annotation-1.8.1.pom",
+        "sha256": "b71225974ec087eb96c25ef6819f55b1c22f530e85ca446ba735fb66ed04ff5c"
       },
-      "pom": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.6.0/annotation-1.6.0.pom",
+      "pom": "https://dl.google.com/dl/android/maven2/androidx/annotation/annotation/1.8.1/annotation-1.8.1.pom",
       "scm": "https://cs.android.com/androidx/platform/frameworks/support",
       "scopes": [
         "fdroidReleaseRuntimeClasspath",
@@ -2977,6 +3049,31 @@
       "scopes": [
         "fdroidReleaseRuntimeClasspath",
         "playReleaseRuntimeClasspath",
+        "fdroidDebugUnitTestRuntimeClasspath",
+        "playDebugUnitTestRuntimeClasspath"
+      ],
+      "packaged_runtime": true
+    },
+    {
+      "coordinate": "androidx.exifinterface:exifinterface:1.4.2",
+      "licenses": [
+        {
+          "name": "The Apache Software License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "license_declaration": {
+        "coordinate": "androidx.exifinterface:exifinterface:1.4.2",
+        "url": "https://dl.google.com/dl/android/maven2/androidx/exifinterface/exifinterface/1.4.2/exifinterface-1.4.2.pom",
+        "sha256": "b11c0763f3094d28664412b7d3316bb5d1a785810fb7b4fe5f356cd5cbcd1725"
+      },
+      "pom": "https://dl.google.com/dl/android/maven2/androidx/exifinterface/exifinterface/1.4.2/exifinterface-1.4.2.pom",
+      "scm": "https://cs.android.com/androidx/platform/frameworks/support",
+      "scopes": [
+        "fdroidReleaseRuntimeClasspath",
+        "fdroidReleaseCompileClasspath",
+        "playReleaseRuntimeClasspath",
+        "playReleaseCompileClasspath",
         "fdroidDebugUnitTestRuntimeClasspath",
         "playDebugUnitTestRuntimeClasspath"
       ],
@@ -6562,6 +6659,31 @@
         "buildTools"
       ],
       "packaged_runtime": false
+    },
+    {
+      "coordinate": "org.jspecify:jspecify:1.0.0",
+      "licenses": [
+        {
+          "name": "The Apache License, Version 2.0",
+          "url": "http://www.apache.org/licenses/LICENSE-2.0.txt"
+        }
+      ],
+      "license_declaration": {
+        "coordinate": "org.jspecify:jspecify:1.0.0",
+        "url": "https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom",
+        "sha256": "cdab929a3b95211f43d2090c5e2d0dfe8465960e378bc32b35841dab324433a6"
+      },
+      "pom": "https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.0/jspecify-1.0.0.pom",
+      "scm": "https://github.com/jspecify/jspecify/",
+      "scopes": [
+        "fdroidReleaseRuntimeClasspath",
+        "fdroidReleaseCompileClasspath",
+        "playReleaseRuntimeClasspath",
+        "playReleaseCompileClasspath",
+        "fdroidDebugUnitTestRuntimeClasspath",
+        "playDebugUnitTestRuntimeClasspath"
+      ],
+      "packaged_runtime": true
     },
     {
       "coordinate": "org.jvnet.staxex:stax-ex:1.8.1",

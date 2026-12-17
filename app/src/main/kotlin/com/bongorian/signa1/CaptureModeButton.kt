@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import android.content.Context
 import android.view.Gravity
 import android.view.accessibility.AccessibilityNodeInfo
 import android.widget.Checkable
@@ -7,8 +8,8 @@ import android.widget.RadioButton
 import androidx.appcompat.widget.AppCompatTextView
 
 /** Labeled shooting modes share one centered rail above the shutter. */
-internal class CaptureModeButton(a: MainActivity, @Suppress("UNUSED_PARAMETER") icon: Int, label: String) : AppCompatTextView(a), Checkable {
-    init {
+internal class CaptureModeButton(context: Context) : AppCompatTextView(context), Checkable {
+    constructor(a: MainActivity, label: String) : this(a) {
         text = label
         a.typography(this, 12, true)
         gravity = Gravity.CENTER
@@ -27,7 +28,7 @@ internal class CaptureModeButton(a: MainActivity, @Suppress("UNUSED_PARAMETER") 
     override fun setChecked(checked: Boolean) {
         if (background != null && isSelected == checked) return
         isSelected = checked
-        val a = context as MainActivity
+        val a = context as? MainActivity ?: return
         background = android.graphics.drawable.InsetDrawable(
             a.bg(if (checked) MainActivity.LIME else android.graphics.Color.TRANSPARENT, 0),
             a.dp(4f), a.dp(3f), a.dp(4f), a.dp(3f))
@@ -37,6 +38,6 @@ internal class CaptureModeButton(a: MainActivity, @Suppress("UNUSED_PARAMETER") 
         super.onInitializeAccessibilityNodeInfo(info)
         info.className = RadioButton::class.java.name
         info.isCheckable = true
-        info.isChecked = isChecked()
+        androidx.core.view.accessibility.AccessibilityNodeInfoCompat.wrap(info).isChecked = isChecked()
     }
 }

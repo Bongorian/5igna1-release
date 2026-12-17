@@ -70,7 +70,19 @@ internal object ChainReviewChecks {
             verifyToolbar()
             test.languageScreenshot("$prefix-catalog")
             test.runOnMainSync {
-                editor.sheet!!.window!!.decorView.findViewWithTag<View>("chain-detail:${Effects.ROW_ERROR}").performClick()
+                val root = editor.sheet!!.window!!.decorView
+                val filter = root.findViewWithTag<View>("chain-choose")
+                filter.performClick()
+                check(editor.choices.keys == setOf(Effects.ROW_ERROR))
+                root.findViewWithTag<View>("chain-detail:${Effects.ROW_ERROR}").performClick()
+                check(editor.tuning)
+                filter.performClick()
+                check(!editor.tuning && editor.choices.size > 1)
+                filter.performClick()
+                requireNotNull(editor.choices[Effects.ROW_ERROR]).performClick()
+                check(editor.mask == 0 && editor.choices.size > 1)
+                requireNotNull(editor.choices[Effects.ROW_ERROR]).performClick()
+                root.findViewWithTag<View>("chain-detail:${Effects.ROW_ERROR}").performClick()
             }
             settle()
             verifyToolbar()

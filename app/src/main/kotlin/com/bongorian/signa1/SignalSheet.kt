@@ -1,8 +1,11 @@
 package com.bongorian.signa1
 
+import android.widget.TextView
+import android.util.TypedValue
+import androidx.core.view.WindowCompat
+import androidx.core.graphics.drawable.toDrawable
 import android.app.Dialog
 import android.graphics.Color
-import android.graphics.drawable.ColorDrawable
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -16,7 +19,26 @@ import kotlin.math.min
 
 /** Shared dark, rounded editor surface for capture and effect settings. */
 internal object SignalSheet {
-    @JvmOverloads
+    fun editorIcon(a: MainActivity, resource: Int, label: Int, primary: Boolean = false) =
+        a.iconButton(resource, a.getString(label)).apply {
+            setPadding(a.dp(10f), a.dp(10f), a.dp(10f), a.dp(10f))
+            setColorFilter(if (primary) MainActivity.BG else MainActivity.WHITE)
+            background = a.detailBg(if (primary) MainActivity.LIME else MainActivity.PANEL, 0)
+        }
+
+    fun tab(a: MainActivity, label: Int, id: String) = a.button(a.getString(label)).apply {
+        tag = id
+        setPadding(a.dp(2f), 0, a.dp(2f), 0)
+        isSingleLine = true
+        setAutoSizeTextTypeUniformWithConfiguration(10, 14, 1, TypedValue.COMPLEX_UNIT_SP)
+    }
+
+    fun markTab(a: MainActivity, button: TextView, selected: Boolean) {
+        button.isSelected = selected
+        button.setTextColor(if (selected) MainActivity.LIME else MainActivity.MUTED)
+        button.background = a.bg(if (selected) MainActivity.ACTIVE else MainActivity.PANEL, 0)
+    }
+
     fun show(
         a: MainActivity,
         title: String?,
@@ -32,11 +54,31 @@ internal object SignalSheet {
         root.setOrientation(LinearLayout.VERTICAL)
         root.setPadding(a.dp(18f), a.dp(10f), a.dp(18f), a.dp(12f))
         root.setBackground(a.bg(MainActivity.BG, MainActivity.OUTLINE))
-        val heading = a.title(title)
-        heading.setMinHeight(a.dp(34f))
-        root.addView(heading, LinearLayout.LayoutParams(-1, -2))
+        val header = a.row()
+        val size = a.dp(ControlSize.STANDARD)
+        val close = editorIcon(a, R.drawable.ic_close, R.string.ui_close).apply {
+            tag = "live-close"
+            setOnClickListener { dialog.dismiss() }
+        }
+        val heading = a.title(title).apply {
+            gravity = Gravity.CENTER
+            isAccessibilityHeading = true
+            isSingleLine = true
+            setAutoSizeTextTypeUniformWithConfiguration(11, 16, 1, TypedValue.COMPLEX_UNIT_SP)
+        }
+        val done = editorIcon(a, R.drawable.ic_check, R.string.ui_apply, primary = true).apply {
+            tag = "live-apply"
+            setOnClickListener {
+                apply.run()
+                dialog.dismiss()
+            }
+        }
+        header.addView(close, LinearLayout.LayoutParams(size, size))
+        header.addView(heading, LinearLayout.LayoutParams(0, size, 1f))
+        header.addView(done, LinearLayout.LayoutParams(size, size))
+        root.addView(header, LinearLayout.LayoutParams(-1, a.dp(ControlSize.PRIMARY)))
         val note = a.text(subtitle, MainActivity.TEXT_BODY, MainActivity.MUTED)
-        note.setPadding(0, 0, 0, a.dp(12f))
+        note.setPadding(0, a.dp(4f), 0, a.dp(8f))
         root.addView(note, LinearLayout.LayoutParams(-1, -2))
         if (toolbar != null) root.addView(toolbar, LinearLayout.LayoutParams(-1, -2))
         val scroll = ScrollView(a)
@@ -46,29 +88,11 @@ internal object SignalSheet {
         scroll.setPaddingRelative(0, 0, a.dp(5f), 0)
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
-        val actions = a.row()
-        actions.setPadding(0, a.dp(12f), 0, 0)
-        root.addView(actions, LinearLayout.LayoutParams(-1, a.dp(ControlSize.PRIMARY + 12f)))
-        val cancel = a.button(a.getString(R.string.ui_back))
-        cancel.setTextColor(MainActivity.MUTED)
-        cancel.setBackgroundColor(Color.TRANSPARENT)
-        actions.addView(cancel, LinearLayout.LayoutParams(0, a.dp(ControlSize.TOOLBAR), 1f))
-        cancel.setOnClickListener(OnClickListener@{ v: View? -> dialog.dismiss() })
-        val done = a.button(a.getString(R.string.ui_apply))
-        done.setTextColor(MainActivity.BG)
-        done.setBackground(a.bg(MainActivity.LIME, 0))
-        actions.addView(done, LinearLayout.LayoutParams(0, a.dp(ControlSize.PRIMARY), 1f))
-        done.setOnClickListener(
-            OnClickListener@{ v: View? ->
-                apply.run()
-                dialog.dismiss()
-            }
-        )
         ButtonSpacing.apply(a, root)
         dialog.setContentView(root)
         val window = dialog.window
         if (window != null) {
-            window.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+            window.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
             window.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND)
             val lp = window.attributes
             lp.dimAmount = .65f
@@ -88,6 +112,7 @@ internal object SignalSheet {
         action: Runnable?,
         fraction: Float,
         headerAction: View? = null,
+        tabs: View? = null,
     ): Dialog {
         val dialog = Dialog(a)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
@@ -102,17 +127,15 @@ internal object SignalSheet {
         heading.setAutoSizeTextTypeUniformWithConfiguration(12, MainActivity.TEXT_TITLE, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         if (headerAction != null)
             header.addView(headerAction, LinearLayout.LayoutParams(-2, a.dp(ControlSize.STANDARD)))
-        val close = a.iconButton(R.drawable.ic_close, a.getString(R.string.ui_close)).apply {
-            tag = "sheet-close"
-            setPadding(a.dp(10f), a.dp(10f), a.dp(10f), a.dp(10f))
-            setColorFilter(MainActivity.WHITE)
-            background = a.detailBg(MainActivity.PANEL, 0)
-        }
+        val close = editorIcon(a, R.drawable.ic_close, R.string.ui_close).apply { tag = "sheet-close" }
         header.addView(close, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)).apply {
             leftMargin = a.dp(8f)
         })
         close.setOnClickListener(OnClickListener@{ v: View? -> dialog.dismiss() })
         root.addView(header)
+        if (tabs != null) root.addView(tabs, LinearLayout.LayoutParams(-1, a.dp(ControlSize.STANDARD)).apply {
+            topMargin = a.dp(10f)
+        })
         val scroll = ScrollView(a)
         scroll.isVerticalScrollBarEnabled = true
         scroll.scrollBarSize = a.dp(2f)
@@ -137,7 +160,7 @@ internal object SignalSheet {
         ButtonSpacing.apply(a, root)
         dialog.setContentView(root)
         val window = dialog.window
-        window!!.setBackgroundDrawable(ColorDrawable(Color.TRANSPARENT))
+        window!!.setBackgroundDrawable(Color.TRANSPARENT.toDrawable())
         window.setGravity(Gravity.BOTTOM)
         val wp = window.attributes
         wp.dimAmount = .3f
@@ -249,7 +272,7 @@ internal object SignalSheet {
         apply.setOnClickListener(
             OnClickListener@{ v: View? ->
                 try {
-                    if (changed(input.text.toString().trim { it <= ' ' })) {
+                    if (changed(input.text.toString().trim())) {
                         dialog.dismiss()
                         return@OnClickListener
                     }
@@ -288,12 +311,12 @@ internal object SignalSheet {
             y = origin[1] + root.height - root.paddingBottom - editorHeight - bounds.top
         }
         // Coordinates already include the app's safe insets. Do not apply them a second time.
-        window.setDecorFitsSystemWindows(false)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
         window.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN)
         window.attributes = window.attributes.apply {
             fitInsetsTypes = 0
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
-            gravity = Gravity.TOP or Gravity.LEFT
+            gravity = Gravity.TOP or Gravity.START
             this.x = x; this.y = y
             this.width = width; this.height = editorHeight
         }

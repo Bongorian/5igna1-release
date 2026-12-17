@@ -38,7 +38,7 @@ internal object RecordingAudio {
             codecs.codecInfos
                 .first { it.name == name }
                 .getCapabilitiesForType(MediaFormat.MIMETYPE_AUDIO_AAC)
-                .audioCapabilities
+                .audioCapabilities ?: return Quality(48000, 192000)
         val candidates = intArrayOf(8000, 11025, 12000, 16000, 22050, 24000, 32000, 44100, 48000)
         val rate =
             candidates

@@ -16,7 +16,7 @@ internal object ResponsiveUiChecks {
                 val next = monitor.waitForActivityWithTimeout(250) as? MainActivity
                 if (next != null) test.activity = next
                 val a = test.activity!!
-                if (!a.isDestroyed && a.resumed && a.ready && a.windowManager.defaultDisplay.rotation == rotation) break
+                if (!a.isDestroyed && a.resumed && a.ready && a.display?.rotation == rotation) break
             }
             test.removeMonitor(monitor)
             val a = test.activity!!

@@ -5,7 +5,7 @@
 ## Take your first photo
 
 1. Allow camera access, choose **PHOTO** and **JPG** at the top. Start with recommended resolution; enable location/audio only when wanted.
-2. Expand **FAULT**, open **+** and select **ROW ERROR**. Open its sliders icon and try displacement, bands and loss while viewing a vertical edge or moving subject.
+2. Tap **+** beside **FAULT** and select **ROW ERROR**. Open its sliders icon and try displacement, bands and loss while viewing a vertical edge or moving subject.
 3. Review the image above and confirm with **✓**, or cancel with **×**. LEVEL on the capture screen changes overall strength immediately.
 4. Press the central shutter or a volume key. JPG saves processed output; RAW uses a separate exposure and does not exactly match the display.
 5. Open the bottom-left thumbnail to view your work. Pinch to zoom, tap to reset zoom, then swipe down or use × to return to capture.

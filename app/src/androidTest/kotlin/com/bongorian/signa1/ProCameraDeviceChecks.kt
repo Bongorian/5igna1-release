@@ -3,6 +3,7 @@ package com.bongorian.signa1
 import android.content.Context
 import android.graphics.ImageFormat
 import android.hardware.camera2.*
+import android.hardware.camera2.params.SessionConfiguration
 import android.media.ImageReader
 import android.os.Handler
 import android.os.HandlerThread
@@ -44,10 +45,13 @@ internal object ProCameraDeviceChecks {
             reader.setOnImageAvailableListener({ it.acquireLatestImage()?.close() }, handler)
             val configured = CountDownLatch(1)
             val output = android.hardware.camera2.params.OutputConfiguration(reader.surface).apply { lens.physicalId?.let { setPhysicalCameraId(it) } }
-            camera.createCaptureSessionByOutputConfigurations(listOf(output), object : CameraCaptureSession.StateCallback() {
+            val callback = object : CameraCaptureSession.StateCallback() {
                 override fun onConfigured(value: CameraCaptureSession) { session.set(value); configured.countDown() }
                 override fun onConfigureFailed(value: CameraCaptureSession) { failure.set(IllegalStateException("Session rejected")); configured.countDown() }
-            }, handler)
+            }
+            camera.createCaptureSession(SessionConfiguration(
+                SessionConfiguration.SESSION_REGULAR, listOf(output), { handler.post(it) }, callback,
+            ))
             wait(configured, "session")
             val builder = if (lens.physicalId == null) camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW)
                 else camera.createCaptureRequest(CameraDevice.TEMPLATE_PREVIEW, setOf(lens.physicalId))

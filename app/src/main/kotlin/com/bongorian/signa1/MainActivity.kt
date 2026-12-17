@@ -1,6 +1,12 @@
 package com.bongorian.signa1
 
+import androidx.activity.OnBackPressedCallback
+import androidx.core.view.WindowCompat
+import androidx.core.view.isVisible
+import androidx.core.net.toUri
+import androidx.core.content.edit
 import android.Manifest
+import android.net.Uri
 import android.app.Dialog
 import android.content.DialogInterface
 import android.content.Intent
@@ -13,7 +19,6 @@ import android.graphics.SurfaceTexture
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
-import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -217,24 +222,25 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
 
     public override fun onCreate(b: Bundle?) {
         super.onCreate(b)
-        getWindow().setDecorFitsSystemWindows(false)
+        WindowCompat.setDecorFitsSystemWindows(getWindow(), false)
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
-        getWindow().decorView.setSystemUiVisibility(0)
         if (CameraIntents.returnsCapture(intent.action))
             externalCapture = ExternalCapture(this, b?.getBundle("external.capture"))
+        captureBack.isEnabled = externalCapture != null
+        onBackPressedDispatcher.addCallback(this, captureBack)
         val prefs = getSharedPreferences("signal", 0)
         faultDeckExpanded = b?.getBoolean("workspace.faultExpanded", false) ?: false
         workspaceCollapsed = b?.getBoolean("workspace.collapsed", false) ?: false
         sound = externalCapture?.model?.sound ?: prefs.getBoolean("sound", false)
         advancedMode = prefs.getBoolean("advancedMode", false)
         val last = prefs.getString("last", null)
-        if (last != null) latest = Uri.parse(last)
+        if (last != null) latest = last.toUri()
         latestVideo = prefs.getBoolean("lastVideo", false)
         if (b != null) {
             videoMode = b.getBoolean("session.video", false)
             captureCount = b.getInt("session.count", 0)
             b.getString("session.tap.uri")?.let { uri ->
-                tapInput = TapInput(Uri.parse(uri), b.getBoolean("session.tap.video"))
+                tapInput = TapInput(uri.toUri(), b.getBoolean("session.tap.video"))
                 tapMode = b.getBoolean("session.tap", false)
                 cameraVideoBeforeTap = b.getBoolean("session.cameraVideoBeforeTap", false)
             }
@@ -484,8 +490,8 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         faultDeck.visibility = if (faultDeckExpanded) View.VISIBLE else View.GONE
         val selected = Integer.bitCount(effectState.mask)
         val applied = uiEffects().size
-        val summary = "FAULT " + selected + (if (applied != selected) "/" + applied else "") + " · " +
-            Math.round(effectState.amount * 100).toString() + "%"
+        val count = if (applied == selected) selected.toString() else "$selected/$applied"
+        val summary = getString(R.string.fault_summary, count, Math.round(effectState.amount * 100))
         DisclosureUi.bind(this, faultDeckButton, faultDeckExpanded, false, summary)
         faultDeckButton.contentDescription = getString(R.string.pro_fault_panel) + " · " + getString(R.string.chain_counts, selected, applied)
     }
@@ -594,7 +600,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             chip.setOnClickListener(OnClickListener@{ v: View? -> showEffect(id) })
         }
         if (effectState.mask == 0) {
-            val empty = button(getString(R.string.fault_chain_empty))
+            val empty = button(getString(R.string.chain_empty_action))
             empty.setTextColor(MUTED)
             empty.background = detailBg(PANEL, 0)
             selectedRoute.addView(empty, LinearLayout.LayoutParams(-2, dp(ControlSize.STANDARD)))
@@ -604,7 +610,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         val tag = viewfinder.findViewWithTag<TextView>("fx")
         tag.setText(if (original) "  RAW / ORIGINAL  " else "  FX / " + active.size + "  ")
         strength.setProgress(Math.round(effectState.amount * 100))
-        strengthValue.setText(strength.progress.toString() + "%")
+        strengthValue.text = getString(R.string.level_value, strength.progress)
         val processing = !original && active.size > 0
         strength.setEnabled(processing)
         strength.setAlpha(if (processing) 1f else .35f)
@@ -636,7 +642,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             tapPlay.showLabel(if (engine.tapSource?.playing == true) R.string.tap_pause else R.string.tap_play)
             tapPlay.isEnabled = engine.tapSource?.ready == true
         }
-        if (echoButton.visibility == View.VISIBLE) {
+        if (echoButton.isVisible) {
             val echo = engine.timeEcho
             echoButton.showLabel(if (echo.failed) R.string.echo_memory else if (echo.replaying)
                 R.string.echo_playing else if (echo.ready) R.string.echo_trigger else R.string.echo_wait)
@@ -846,9 +852,10 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
 
     fun savePrefs() {
         if (externalCapture != null) return
-        val prefs = getSharedPreferences("signal", 0).edit().putBoolean("sound", sound)
-        EffectStateStore.write(prefs, effectState)
-        prefs.apply()
+        getSharedPreferences("signal", 0).edit {
+            putBoolean("sound", sound)
+            EffectStateStore.write(this, effectState)
+        }
     }
 
     fun shoot() {
@@ -970,14 +977,14 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             )
     }
 
-    override fun status(s: String) {
-        if (!recording) status.setText(if (s.startsWith("LIVE ·")) cameraReadySummary() else s)
+    override fun status(text: String) {
+        if (!recording) status.setText(if (text.startsWith("LIVE ·")) cameraReadySummary() else text)
         if (
-            s.contains(getString(R.string.ui_failed)) ||
-                s.contains(getString(R.string.ui_could_not)) ||
-                s.contains(getString(R.string.ui_error))
+            text.contains(getString(R.string.ui_failed)) ||
+                text.contains(getString(R.string.ui_could_not)) ||
+                text.contains(getString(R.string.ui_error))
         )
-            Toast.makeText(this, s, Toast.LENGTH_LONG).show()
+            Toast.makeText(this, text, Toast.LENGTH_LONG).show()
     }
 
     override fun ready(value: Boolean) {
@@ -987,6 +994,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
 
     override fun recording(value: Boolean) {
         recording = value
+        captureBack.isEnabled = value || externalCapture != null
         cameraRoot.requestLayout()
         renderProCamera()
         renderFormat()
@@ -1026,16 +1034,15 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         latest = uri
         latestVideo = video
         captureCount++
-        getSharedPreferences("signal", 0)
-            .edit()
-            .putString("last", uri.toString())
-            .putBoolean("lastVideo", video)
-            .apply()
+        getSharedPreferences("signal", 0).edit {
+            putString("last", uri.toString())
+            putBoolean("lastVideo", video)
+        }
         Toast.makeText(
                 this,
-                if (rawSequence) getString(R.string.ui_raw_video_saved_to_download_5igna1)
-                else if (video) getString(R.string.ui_video_saved_to_movies_5igna1)
-                else getString(R.string.ui_photo_saved_to_pictures_5igna1),
+                if (rawSequence) getString(R.string.ui_raw_video_saved_to_download_5igna1, BuildConfig.APP_NAME)
+                else if (video) getString(R.string.ui_video_saved_to_movies_5igna1, BuildConfig.APP_NAME)
+                else getString(R.string.ui_photo_saved_to_pictures_5igna1, BuildConfig.APP_NAME),
                 Toast.LENGTH_SHORT,
             )
             .show()
@@ -1102,7 +1109,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             geo.start()
             resumeCameraPreview()
         }
-        getSharedPreferences("signal", 0).edit().putBoolean(TutorialDialog.SEEN, true).apply()
+        getSharedPreferences("signal", 0).edit { putBoolean(TutorialDialog.SEEN, true) }
         if (
             resumed &&
                 checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED
@@ -1221,46 +1228,40 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     }
 
     fun renderAudio() {
-        if (micButton != null) {
-            micButton.visibility = View.VISIBLE
-            val silent = videoMode && captureRawVideo
-            val sourceAudio = tapMode && engine.tapSource?.hasAudio == true
-            val enabled = sourceAudio || sound && !silent
-            micButton.setImageResource(if (enabled) R.drawable.ic_mic else R.drawable.ic_mic_off)
-            micButton.setColorFilter(if (enabled) LIME else MUTED)
-            micButton.setSelected(enabled)
-            micButton.setEnabled(!recording && !silent && !sourceAudio)
-            val label =
-                if (sourceAudio) getString(R.string.tap_source_audio)
-                else if (silent) getString(R.string.ui_raw_silent)
-                else
-                    getString(R.string.capture_record_audio) +
-                        " · " +
-                        getString(if (sound) R.string.ui_audio_on else R.string.ui_audio_off)
-            micButton.setContentDescription(label)
-            micButton.setTooltipText(label)
-        }
+        micButton.visibility = View.VISIBLE
+        val silent = videoMode && captureRawVideo
+        val sourceAudio = tapMode && engine.tapSource?.hasAudio == true
+        val enabled = sourceAudio || sound && !silent
+        micButton.setImageResource(if (enabled) R.drawable.ic_mic else R.drawable.ic_mic_off)
+        micButton.setColorFilter(if (enabled) LIME else MUTED)
+        micButton.setSelected(enabled)
+        micButton.setEnabled(!recording && !silent && !sourceAudio)
+        val label =
+            if (sourceAudio) getString(R.string.tap_source_audio)
+            else if (silent) getString(R.string.ui_raw_silent)
+            else
+                getString(R.string.capture_record_audio) +
+                    " · " +
+                    getString(if (sound) R.string.ui_audio_on else R.string.ui_audio_off)
+        micButton.setContentDescription(label)
+        micButton.setTooltipText(label)
     }
 
     fun renderTorch() {
-        if (torchButton != null) {
-            torchButton.setColorFilter(if (engine.torch) LIME else MUTED)
-            torchButton.setSelected(engine.torch)
-            val label = getString(if (engine.torch) R.string.ui_light_on else R.string.ui_light_off)
-            torchButton.setContentDescription(label)
-            torchButton.setTooltipText(label)
-        }
+        torchButton.setColorFilter(if (engine.torch) LIME else MUTED)
+        torchButton.setSelected(engine.torch)
+        val label = getString(if (engine.torch) R.string.ui_light_on else R.string.ui_light_off)
+        torchButton.setContentDescription(label)
+        torchButton.setTooltipText(label)
     }
 
     fun renderGeo() {
-        if (geoButton != null) {
-            geoButton.visibility = if (externalCapture == null) View.VISIBLE else View.GONE
-            geoButton.setColorFilter(if (geo.enabled) LIME else MUTED)
-            geoButton.setSelected(geo.enabled)
-            val label = getString(R.string.ui_capture_location_settings) + " · " + geo.label()
-            geoButton.setContentDescription(label)
-            geoButton.setTooltipText(label)
-        }
+        geoButton.visibility = if (externalCapture == null) View.VISIBLE else View.GONE
+        geoButton.setColorFilter(if (geo.enabled) LIME else MUTED)
+        geoButton.setSelected(geo.enabled)
+        val label = getString(R.string.ui_capture_location_settings) + " · " + geo.label()
+        geoButton.setContentDescription(label)
+        geoButton.setTooltipText(label)
     }
 
     fun setLocationEnabled(value: Boolean) {
@@ -1290,7 +1291,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             )
             return
         }
-        prefs.edit().putBoolean("locationPermissionAsked", true).apply()
+        prefs.edit { putBoolean("locationPermissionAsked", true) }
         requestPermissions(
             arrayOf<String>(
                 Manifest.permission.ACCESS_FINE_LOCATION,
@@ -1304,7 +1305,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         startActivity(
             Intent(
                 Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                Uri.parse("package:" + getPackageName()),
+                ("package:" + getPackageName()).toUri(),
             )
         )
     }
@@ -1433,21 +1434,21 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     }
 
     override fun configured(
-        choices: CameraOptions,
-        actual: CaptureSettings,
-        actualVideo: Boolean,
-        w: Int,
-        h: Int,
+        options: CameraOptions,
+        settings: CaptureSettings,
+        video: Boolean,
+        width: Int,
+        height: Int,
         detail: String,
     ) {
-        if (actualVideo != videoMode) return
-        if (actual.photoFormat != capturePhotoFormat) cancelEffectPreview()
-        cameraOptions = choices
+        if (video != videoMode) return
+        if (settings.photoFormat != capturePhotoFormat) cancelEffectPreview()
+        cameraOptions = options
         renderCameraLens()
-        if (!tapMode) settings = CaptureSettings(actual)
-        settings.location = geo.enabled
+        if (!tapMode) this.settings = CaptureSettings(settings)
+        this.settings.location = geo.enabled
         renderAudio()
-        displayAspect = w / h.toFloat()
+        displayAspect = width / height.toFloat()
         val aw = previewArea.width
         val ah = previewArea.height
         measuredFps = 0f
@@ -1462,10 +1463,10 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         count.setText(
             if (videoMode)
                 (if (captureRawVideo) "RAW · " else "") +
-                    (if (captureRawVideo) settings.rawVideoFps else requireNotNull(engine.videoChoice).fps) +
+                    (if (captureRawVideo) this.settings.rawVideoFps else requireNotNull(engine.videoChoice).fps) +
                     " fps"
             else
-                CameraOptions.photoSummary(w, h)
+                CameraOptions.photoSummary(width, height)
         )
         renderEffects()
         renderCaptureMode()
@@ -1473,8 +1474,8 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
 
     private fun cameraReadySummary(): String = getString(R.string.pro_ready) + " · " + engine.description()
 
-    override fun fps(value: Float) {
-        measuredFps = value
+    override fun fps(fps: Float) {
+        measuredFps = fps
         if (ready && !recording && !engine.cooling) {
             val message = if (engine.proError) getString(R.string.pro_rejected) else cameraReadySummary()
             if (status.text != message) status.text = message
@@ -1489,9 +1490,11 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         return super.onKeyDown(key, event)
     }
 
-    override fun onBackPressed() {
-        if (externalCapture != null && !recording) { externalCapture!!.cancel(); return }
-        if (recording) engine.toggleVideo(sound && !captureRawVideo) else super.onBackPressed()
+    private val captureBack = object : OnBackPressedCallback(false) {
+        override fun handleOnBackPressed() {
+            if (recording) engine.toggleVideo(sound && !captureRawVideo)
+            else externalCapture?.cancel()
+        }
     }
 
     internal inner class CaptureButton : View(this@MainActivity) {

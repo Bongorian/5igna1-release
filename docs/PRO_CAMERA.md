@@ -23,8 +23,8 @@ PRO does not enable Experimental or change FAULT parameters. PRO itself can use 
 | Preview | Native uncropped fit; portrait has a small FAULT badge and centered focal-length choices |
 | Landscape | FAULT badge hidden; focal choices centered in the controls area, outside the preview |
 | PRO strip | Measured shutter/ISO and equally sized Exposure, WB, Focus and Lens entries; unsupported entries omitted |
-| FAULT summary | Leading chevron, selected/applied counts, LEVEL, LIVE and its settings; transparent compact row |
-| Expanded FAULT | Chain, add/remove, random/reseed, LEVEL, live state/transport and optional ECHO |
+| FAULT summary | Direct + shortcut to effects, chevron, selected/applied counts, LEVEL, LIVE and its settings |
+| Expanded FAULT | Selected effects, random/reseed, LEVEL, live state/transport and optional ECHO |
 | Mode rail | PHOTO / VIDEO / optional TAP as text tabs in every language |
 | Capture row | Saved media, centered 80 dp shutter, front/rear switch |
 | Landscape disclosure | Panel icon at the upper outer edge; an 88 dp rail retains the same shutter when collapsed, plus recording time above it |

@@ -1,17 +1,17 @@
 package com.bongorian.signa1
 
+import android.content.Context
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.LayerDrawable
 import android.view.Gravity
 import androidx.appcompat.widget.AppCompatToggleButton
 
 /** The whole labelled row remains a single, checkable accessibility target. */
-internal class SignalToggle(activity: MainActivity, label: String, checked: Boolean) :
-    AppCompatToggleButton(activity) {
+internal class SignalToggle(context: Context) : AppCompatToggleButton(context) {
     // The platform constructor can call setChecked before our fields are initialized.
-    private val host: MainActivity? = activity
+    private val host = context as? MainActivity
 
-    init {
+    constructor(activity: MainActivity, label: String, checked: Boolean) : this(activity) {
         isAllCaps = false
         activity.typography(this, MainActivity.TEXT_LABEL, true)
         gravity = Gravity.CENTER_VERTICAL or Gravity.START

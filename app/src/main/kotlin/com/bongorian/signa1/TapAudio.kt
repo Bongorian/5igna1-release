@@ -100,7 +100,11 @@ internal object TapAudio {
                 RandomAccessFile(pcm,"rw").use { samples ->
                     val frames = ceil(duration*quality.sampleRate/1_000_000.0).toLong()
                     val bytes = Math.multiplyExact(frames,channels*2L)
-                    check(bytes < context.cacheDir.usableSpace-16L*1024*1024) { "Insufficient space for audio conversion" }
+                    // Keep space for the muxer. Reserve backing blocks up front where supported.
+                    val storage = context.getSystemService(android.os.storage.StorageManager::class.java)
+                    val available = android.os.StatFs(context.cacheDir.path).availableBytes
+                    check(bytes < available - 16L * 1024 * 1024) { "Insufficient space for audio conversion" }
+                    if (bytes > 0 && storage.isAllocationSupported(samples.fd)) storage.allocateBytes(samples.fd, bytes)
                     samples.setLength(bytes) // New file: unwritten playback pauses read as silence.
                     for (span in spans) decodeSpan(context,job.session.source,span,samples,quality.sampleRate,channels)
                     encode(samples,frames,quality,channels,writer,packets,duration)

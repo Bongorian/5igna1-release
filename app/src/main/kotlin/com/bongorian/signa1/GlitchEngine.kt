@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import androidx.core.content.edit
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -537,7 +538,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
             proMode = enabled
             if (!enabled) proDesired = proDesired.copy(aeLock = false, awbLock = false)
             proError = false
-            context.getSharedPreferences("signal", 0).edit().putBoolean("proCameraMode", enabled).apply()
+            context.getSharedPreferences("signal", 0).edit { putBoolean("proCameraMode", enabled) }
             updateRequest()
         }
     }
@@ -547,7 +548,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
             if (recording || photoBusy || externalRequest != null || tapInput != null || cameraKey != cameraSelection) return@post
             proDesired = value
             proError = false
-            context.getSharedPreferences("signal", 0).edit().putString("proCamera:" + cameraKey, value.copy(aeLock = false, awbLock = false).encode()).apply()
+            context.getSharedPreferences("signal", 0).edit { putString("proCamera:" + cameraKey, value.copy(aeLock = false, awbLock = false).encode()) }
             updateRequest()
         }
     }
@@ -563,7 +564,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
             if (recording || photoBusy || tapInput != null || !attached) return@post
             val selected = OpticalFocal.supported(lens.opticalFocals,value) ?: return@post
             opticalFocal = selected
-            context.getSharedPreferences("signal",0).edit().putFloat("opticalFocal:"+lens.key,selected).apply()
+            context.getSharedPreferences("signal",0).edit { putFloat("opticalFocal:"+lens.key,selected) }
             updateRequest()
         }
     }
@@ -1233,16 +1234,23 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                         if (ticket == generation) recoverSession()
                     }
                 }
-            if (rawVideoMode()) {
-                val outputs: MutableList<OutputConfiguration?> = ArrayList<OutputConfiguration?>()
-                for (surface in surfaces) outputs.add(output(surface))
-                val configuration =
-                    SessionConfiguration(
-                        SessionConfiguration.SESSION_REGULAR,
-                        outputs,
-                        Executor { r: Runnable? -> gl.post(r!!) },
-                        callback,
-                    )
+            val raw = rawVideoMode()
+            val highSpeed = !raw && videoMode && videoChoice!!.highSpeed
+            val outputs = when {
+                highSpeed -> surfaces.map { OutputConfiguration(it) }
+                !raw && !videoMode && photoChoice!!.maximumPixelMode -> listOf(
+                    output(cameraSurface!!),
+                    output(stillReader!!.surface).apply {
+                        addSensorPixelModeUsed(CameraMetadata.SENSOR_PIXEL_MODE_MAXIMUM_RESOLUTION)
+                    },
+                )
+                else -> surfaces.map { output(it) }
+            }
+            val configuration = SessionConfiguration(
+                if (highSpeed) SessionConfiguration.SESSION_HIGH_SPEED else SessionConfiguration.SESSION_REGULAR,
+                outputs, Executor { gl.post(it) }, callback,
+            )
+            if (raw) {
                 try {
                     if (!c.isSessionConfigurationSupported(configuration)) {
                         failRawSession(
@@ -1253,31 +1261,8 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                         return
                     }
                 } catch (ignored: UnsupportedOperationException) {}
-                c.createCaptureSession(configuration)
-            } else if (videoMode && videoChoice!!.highSpeed)
-                c.createConstrainedHighSpeedCaptureSession(
-                    surfaces,
-                    callback,
-                    gl,
-                )
-            else if (!videoMode && photoChoice!!.maximumPixelMode) {
-                val outputs: MutableList<OutputConfiguration?> = ArrayList<OutputConfiguration?>()
-                outputs.add(output(cameraSurface!!))
-                val still = output(stillReader!!.surface)
-                still.addSensorPixelModeUsed(CameraMetadata.SENSOR_PIXEL_MODE_MAXIMUM_RESOLUTION)
-                outputs.add(still)
-                c.createCaptureSession(
-                    SessionConfiguration(
-                        SessionConfiguration.SESSION_REGULAR,
-                        outputs,
-                        Executor { r: Runnable? -> gl.post(r!!) },
-                        callback,
-                    )
-                )
-            } else if (activeLens?.physicalId != null) {
-                c.createCaptureSession(SessionConfiguration(SessionConfiguration.SESSION_REGULAR,
-                    surfaces.map { output(it) },Executor { gl.post(it) },callback))
-            } else c.createCaptureSession(surfaces, callback, gl)
+            }
+            c.createCaptureSession(configuration)
         } catch (e: Exception) {
             Log.w("Signal", "Session configuration", e)
             if (ticket == generation) recoverSession()
@@ -1421,7 +1406,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
             if (proActive) {
                 proMode = false
                 proError = true
-                context.getSharedPreferences("signal", 0).edit().putBoolean("proCameraMode", false).apply()
+                context.getSharedPreferences("signal", 0).edit { putBoolean("proCameraMode", false) }
                 status(context.getString(R.string.pro_rejected))
                 updateRequest()
             } else error(context.getString(R.string.ui_could_not_apply_camera_settings), e)
@@ -1564,7 +1549,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                     if (lastPreviewAckMs - healthySinceMs > 2000) reconnectAttempts = 0
                     if (frameSeen && !photoBusy) {
                         if (tapInput == null && persistedCamera != cameraSelection) {
-                            context.getSharedPreferences("signal",0).edit().putString("cameraSelection",cameraSelection).apply()
+                            context.getSharedPreferences("signal",0).edit { putString("cameraSelection",cameraSelection) }
                             persistedCamera = cameraSelection
                         }
                         ready(!rawVideoMode() || rawFrameSeen)

@@ -44,7 +44,7 @@
     <string name="ui_required_raw_metadata_for_dng_is_unavailable" formatted="false">"无法获取保存 DNG 所需的 RAW 信息"</string>
     <string name="ui_raw_recording_stopped_previously_saved_segments_are_kept" formatted="false">"RAW 录制已中断，已保存的片段会保留。"</string>
     <string name="ui_raw_output_and_dng_encoding_verified" formatted="false">"已验证 RAW 输出与 DNG 编码 · "</string>
-    <string name="ui_5igna1_raw_video_dng_sequence_extract_the_zip" formatted="false">"5igna1 RAW 视频 / DNG 序列\n请解压 ZIP，并将 DNG 序列导入支持 RAW 的软件。这些是无声原片。预览由相机显影。拍摄时间见 timestamps.csv，实测帧率见 manifest.json。负载较高时可能丢帧。\n"</string>
+    <string name="ui_5igna1_raw_video_dng_sequence_extract_the_zip">"%1$s RAW 视频 / DNG 序列\n请解压 ZIP，并将 DNG 序列导入支持 RAW 的软件。这些是无声原片。预览由相机显影。拍摄时间见 timestamps.csv，实测帧率见 manifest.json。负载较高时可能丢帧。\n"</string>
     <string name="ui_could_not_save_raw_video" formatted="false">"无法保存 RAW 视频"</string>
     <string name="ui_no_raw_frames_were_captured" formatted="false">"未获取到 RAW 帧"</string>
     <string name="ui_raw_saved" formatted="false">"RAW 已保存 · "</string>
@@ -84,9 +84,9 @@
     <string name="ui_could_not" formatted="false">"无法"</string>
     <string name="ui_error" formatted="false">"错误"</string>
     <string name="ui_stop_recording" formatted="false">"停止录制"</string>
-    <string name="ui_raw_video_saved_to_download_5igna1" formatted="false">"RAW 视频已保存到 Download / 5igna1"</string>
-    <string name="ui_video_saved_to_movies_5igna1" formatted="false">"视频已保存到 DCIM / 5igna1"</string>
-    <string name="ui_photo_saved_to_pictures_5igna1" formatted="false">"照片已保存到 DCIM / 5igna1"</string>
+    <string name="ui_raw_video_saved_to_download_5igna1">"RAW 视频已保存到 Download / %1$s"</string>
+    <string name="ui_video_saved_to_movies_5igna1">"视频已保存到 DCIM / %1$s"</string>
+    <string name="ui_photo_saved_to_pictures_5igna1">"照片已保存到 DCIM / %1$s"</string>
     <string name="ui_audio_reaction_is_off_live_fault_can_use" formatted="false">"声音响应已关闭，LIVE FAULT 可使用其他输入。"</string>
     <string name="ui_tap_capture_to_allow_camera_access" formatted="false">"轻触拍摄按钮以允许访问相机"</string>
     <string name="ui_camera_access_is_required_to_capture_if_the" formatted="false">"拍摄需要相机权限。若未显示权限提示，请在设置中允许访问。"</string>
@@ -259,14 +259,12 @@
     <string name="fault_description_12">磁带、DVD、模拟或数字媒体的响应与故障。</string>
     <string name="fault_description_13">CRT、LCD、Network或LED显示的响应与故障。</string>
     <string name="ui_random_chain" formatted="false">"随机效果链"</string>
-    <string name="fault_chain_editor" formatted="false">"效果链 · 实时预览"</string>
-    <string name="fault_add_remove" formatted="false">"添加 / 移除"</string>
     <string name="fault_remove" formatted="false">"移除"</string>
     <string name="fault_chain_empty" formatted="false">"从下方选择效果"</string>
     <string name="fault_requires_rgb">此效果需要处理后的图像。切换拍摄格式即可使用，RAW 效果链设置会保留。</string>
     <string name="fault_switch_mp4">切换至 MP4 并使用</string>
     <string name="fault_switch_jpeg">切换至 JPG 并使用</string>
-    <string name="fault_catalog_hint">点击条目选择或移除。点击右侧滑块图标查看说明并调整。处理顺序固定。</string>
+    <string name="fault_catalog_hint">点击名称添加或移除，点击右侧滑块调整。处理顺序固定。</string>
     <string name="ui_invalid_number">请输入显示范围内的有限数值。</string>
     <string name="ui_advanced_mode">ADVANCED MODE</string>
     <string name="ui_advanced_hint">AUTO随模型更新，FIX固定数值。点击数字可直接输入。</string>
@@ -287,7 +285,7 @@
     <string name="live_loop">循环</string>
     <string name="live_ping_pong">往返</string>
     <string name="live_step">固定间隔更新</string>
-    <string name="live_editor_hint">在上方画面查看修改，✓确认，×取消。LIVE关闭时部分故障仍会变化。暂停保留故障状态，不暂停相机画面。</string>
+    <string name="live_editor_hint">✓保存，×取消。暂停时相机画面仍继续。关闭LIVE后部分效果仍会变化。</string>
     <string name="live_enabled">LIVE</string>
     <string name="live_style">变化形态</string>
     <string name="live_clock">时间推进方式</string>
@@ -302,7 +300,7 @@
     <string name="live_reset_hint">将故障时间轴返回起点</string>
     <string name="live_mains">照明电源频率</string>
     <string name="ui_event_seed_hint">固定后，在相同故障时间、输入和设置下重现事件序列。AUTO 每次启动变化。</string>
-    <string name="ui_advanced_settings_hint">显示内部参数并保留已显示的RGB帧以进行精确拍摄。关闭后保留故障值和处理，复用单个输出缓冲区以节省内存。拍摄帧可能与显示帧不同。</string>
+    <string name="ui_advanced_settings_hint">显示详细参数并保留当前画面用于拍摄。关闭后保留效果并节省内存，保存的帧可能与预览不同。</string>
     <string name="live_pause">暂停</string>
     <string name="live_resume">继续</string>
     <string name="live_trigger">触发故障</string>
@@ -346,7 +344,7 @@
     <string name="tutorial_next">下一步</string>
     <string name="tutorial_done">开始拍摄</string>
     <string name="tutorial_progress">%1$d / %2$d</string>
-    <string name="guide_heading_0" formatted="false">5igna1可以做什么</string>
+    <string name="guide_heading_0">%1$s可以做什么</string>
     <string name="guide_heading_1" formatted="false">选择要加到画面中的效果</string>
     <string name="guide_heading_2" formatted="false">减弱或增强画面中的效果</string>
     <string name="guide_heading_3" formatted="false">暂停或改变失真效果的运动</string>
@@ -355,7 +353,7 @@
     <string name="guide_heading_6" formatted="false">查看已保存的照片和视频</string>
     <string name="guide_heading_7" formatted="false">更改拍摄设置或报告问题</string>
     <string name="guide_body_0" formatted="false">5igna1为相机画面添加失真或颜色变化，并将效果保存为照片或视频。应用中把这些效果称为FAULT。\n\n本指南介绍拍摄、效果调整和查看已保存作品。练习操作不会更改拍摄设置或已保存照片。</string>
-    <string name="guide_body_1" formatted="false">在拍摄画面展开FAULT并按＋。点击列表中的效果名称，可添加或移除该效果。多个效果的组合称为链。\n\n点击效果旁的滑块图标，查看说明并调整。上方画面显示修改结果。✓保存修改，×恢复之前的设置。效果处理顺序固定。</string>
+    <string name="guide_body_1" formatted="false">在拍摄画面点击FAULT旁的＋。点击列表中的效果名称，可添加或移除该效果。多个效果的组合称为链。\n\n点击效果旁的滑块图标，查看说明并调整。上方画面显示修改结果。✓保存修改，×恢复之前的设置。效果处理顺序固定。</string>
     <string name="guide_body_2" formatted="false">在拍摄画面展开FAULT并移动LEVEL滑块，所选效果的整体应用量会立即改变。设为0%时不应用效果。\n\n要单独调整一个效果，请点击其名称打开调整画面。这里的修改在按✓之前不会保存。\n\n下方滑块仅供练习，不改变实际拍摄设置。</string>
     <string name="guide_body_3" formatted="false">在拍摄画面选择效果，打开FAULT栏的LIVE。展开栏并按暂停，添加到画面中的失真图案就会停止运动，被摄对象仍继续运动。按继续可恢复图案运动。\n\n触发故障会添加临时失真；重置时间会将效果时钟返回起点。要改变速度或周期，点击LIVE旁的滑块图标，边看画面边调整，再按✓保存。\n\nLIVE关闭时部分效果仍会运动。LEVEL设为0%才会移除全部效果。</string>
     <string name="guide_body_4" formatted="false">点击拍摄画面顶部的JPG等格式显示，即可更改保存格式。照片使用JPG或受支持相机的RAW，视频通常使用MP4。\n\n更改分辨率可点击顶部尺寸，或长按PHOTO／VIDEO。\n\nRAW照片与屏幕预览有所不同。设置中可启用的RAW视频保存不含效果和音频的DNG序列。下方格式按钮仅供练习。</string>
@@ -445,7 +443,7 @@
     <string name="format_cycle_hint">%1$s · 点击切换保存格式</string>
     <string name="guide_format_sample">练习：%1$s · 点击切换</string>
     <string name="light_mode">LIGHT MODE</string>
-    <string name="light_hint">将预览处理分辨率限制在屏幕中的显示尺寸。照片保持所选保存分辨率，因此细节可能与预览不同。启用后关闭ADVANCED和EXPERT；开启其中任一模式会关闭LIGHT。</string>
+    <string name="light_hint">按屏幕尺寸处理预览，保存分辨率不变，细节可能有差异。无法与ADVANCED或EXPERT同时使用。</string>
     <string name="light_load_hint">LIGHT根据显示区域缩小预览。RGB录制期间和NETWORK保留画面维持原处理分辨率。照片和视频的保存尺寸不变。</string>
     <string name="saved_signal_loading">正在读取信号链…</string>
     <string name="saved_signal_label">SIGNAL · %1$s</string>
@@ -513,7 +511,7 @@
     <string name="chain_selected">已选择</string>
     <string name="chain_unselected">未选择</string>
     <string name="pro_mode">PRO拍摄模式</string>
-    <string name="pro_mode_hint">显示支持的曝光、白平衡、对焦和镜头控制。关闭后恢复相机自动控制。</string>
+    <string name="pro_mode_hint">手动调整支持的曝光、白平衡、对焦和镜头。关闭后恢复自动控制。</string>
     <string name="pro_exposure">曝光</string>
     <string name="pro_white_balance">白平衡</string>
     <string name="pro_focus">对焦</string>
@@ -568,12 +566,6 @@
     <string name="workspace_collapse">收起拍摄控制</string>
     <string name="disclosure_expanded">已展开</string>
     <string name="disclosure_collapsed">已收起</string>
-    <string name="play_update_checking">正在检查更新…\n打开 Google Play</string>
-    <string name="play_update_available">有可用更新\n打开 Google Play</string>
-    <string name="play_update_none">目前没有可用更新\n打开 Google Play</string>
-    <string name="play_update_unknown">无法检查更新\n打开 Google Play</string>
-    <string name="play_update_dev">更新检查仅适用于 Google Play 正式版本</string>
-    <string name="play_update_store_unavailable">无法打开 Google Play</string>
     <string name="fault_control_fpvQuality">接收质量</string>
     <string name="fault_control_fpvInterference">干扰强度</string>
     <string name="fault_control_fpvBand">干扰带宽度</string>
@@ -600,5 +592,26 @@
     <string name="guide_heading_10" formatted="false">使用收到的照片设置拍摄</string>
     <string name="guide_body_10" formatted="false">从拍摄画面左下方打开查看器，再用顶部的打开照片选择收到的照片。尚未拍摄过也可以使用。\n\n点击照片下方的SIGNAL查看记录的效果设置。选择使用此照片设置拍摄，即可将设置应用到拍摄画面。仅打开照片不会改变设置。\n\n没有设置记录的照片无法提供参数。请传递原始文件。相同设置不会重现被摄对象或所有时间变化。</string>
     <string name="guide_heading_11" formatted="false">加工已有的照片或视频</string>
-    <string name="guide_body_11" formatted="false">点击拍摄画面的齿轮，在设置中启用实验功能，再选择TAP以读取照片或视频素材。调整效果并按快门，结果会保存为新文件，原件不变。\n\nTAP绕过相机传感器相关效果，从DATA开始添加效果。\n\n对于视频素材，播放按钮控制素材运动；快门控制加工结果的录像。</string>
+    <string name="guide_body_11" formatted="false">点击拍摄画面的齿轮，在“应用”选项卡中启用实验功能，再选择TAP以读取照片或视频素材。调整效果并按快门，结果会保存为新文件，原件不变。\n\nTAP绕过相机传感器相关效果，从DATA开始添加效果。\n\n对于视频素材，播放按钮控制素材运动；快门控制加工结果的录像。</string>
+    <string name="settings_tab_modes">模式</string>
+    <string name="settings_tab_photo">照片</string>
+    <string name="settings_tab_video">视频</string>
+    <string name="settings_tab_app">应用</string>
+    <string name="chain_catalog">效果列表</string>
+    <string name="chain_tune">调整</string>
+    <string name="chain_empty_action">选择效果</string>
+    <string name="chain_active_only">已选</string>
+    <string name="chain_all">全部</string>
+    <string name="level_value">%1$d%%</string>
+    <string name="value_unit">%1$s%2$s</string>
+    <string name="media_position_pair">%1$s / %2$s</string>
+    <string name="media_counter">%1$d / %2$d</string>
+    <string name="media_date_format">%1$s · %2$s</string>
+    <string name="seed_value">SEED\n%1$d</string>
+    <string name="network_with_note">%1$s%2$s</string>
+    <string name="settings_version">%1$s %2$s\n%3$s</string>
+    <string name="settings_label_value">%1$s\n%2$s</string>
+    <string name="quality_of_100">%1$d / 100</string>
+    <string name="fault_summary">FAULT %1$s · %2$d%%</string>
+    <string name="fault_direct">编辑效果</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import androidx.core.content.edit
 import android.content.SharedPreferences
 import kotlin.math.max
 import kotlin.math.min
@@ -51,25 +52,25 @@ internal class CaptureSettings {
     }
 
     fun save(p: SharedPreferences) {
-        p.edit()
-            .putBoolean("experimentalSignals", experimentalSignals)
-            .putBoolean("resolutionAudio", resolutionAudio)
-            .putBoolean("advancedMode", advancedMode)
-            .putBoolean("expertMode", expertMode)
-            .putBoolean("lightMode", lightMode)
-            .putBoolean("loadRecommendationsV1", true)
-            .putInt("photoFormat", photoFormat)
-            .putInt("jpegQuality", jpegQuality)
-            .putInt("videoQuality", videoQuality)
-            .putString("photoSize", photoSize)
-            .putString("videoKey", videoKey)
-            .putString("codec", codec)
-            .putBoolean("location", location)
-            .putBoolean("rawVideoEnabled", rawVideoEnabled)
-            .putBoolean("rawVideo", rawVideo && rawVideoEnabled)
-            .putString("rawVideoSize", rawVideoSize)
-            .putInt("rawVideoFps", rawVideoFps)
-            .apply()
+        p.edit {
+            putBoolean("experimentalSignals", experimentalSignals)
+            putBoolean("resolutionAudio", resolutionAudio)
+            putBoolean("advancedMode", advancedMode)
+            putBoolean("expertMode", expertMode)
+            putBoolean("lightMode", lightMode)
+            putBoolean("loadRecommendationsV1", true)
+            putInt("photoFormat", photoFormat)
+            putInt("jpegQuality", jpegQuality)
+            putInt("videoQuality", videoQuality)
+            putString("photoSize", photoSize)
+            putString("videoKey", videoKey)
+            putString("codec", codec)
+            putBoolean("location", location)
+            putBoolean("rawVideoEnabled", rawVideoEnabled)
+            putBoolean("rawVideo", rawVideo && rawVideoEnabled)
+            putString("rawVideoSize", rawVideoSize)
+            putInt("rawVideoFps", rawVideoFps)
+        }
     }
 
     companion object {

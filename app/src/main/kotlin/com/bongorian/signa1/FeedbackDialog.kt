@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import androidx.core.net.toUri
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -17,7 +18,7 @@ internal object FeedbackDialog {
     const val ADDRESS = "dennosamurai@gmail.com"
 
     fun intent(subject: String, body: String): Intent = Intent(Intent.ACTION_SENDTO,
-        Uri.parse("mailto:$ADDRESS?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}"))
+        "mailto:$ADDRESS?subject=${Uri.encode(subject)}&body=${Uri.encode(body)}".toUri())
         .putExtra(Intent.EXTRA_SUBJECT, subject).putExtra(Intent.EXTRA_TEXT, body)
 
     fun save(a: MainActivity): android.os.Bundle? {

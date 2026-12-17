@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import androidx.core.view.isGone
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
@@ -20,7 +21,7 @@ internal object ButtonSpacing {
         var previous: View? = null
         for (i in 0 until root.childCount) {
             val child = root.getChildAt(i)
-            if (child.visibility == View.GONE) continue
+            if (child.isGone) continue
             val before = previous
             if (before != null && controls(before) && controls(child)) {
                 val prior = before.layoutParams as? ViewGroup.MarginLayoutParams

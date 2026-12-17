@@ -296,7 +296,7 @@ constructor(
         )
         entry(
             "README.txt",
-            engine.context.getString(R.string.ui_5igna1_raw_video_dng_sequence_extract_the_zip),
+            engine.context.getString(R.string.ui_5igna1_raw_video_dng_sequence_extract_the_zip, BuildConfig.APP_NAME),
         )
         zip!!.close()
         zip = null

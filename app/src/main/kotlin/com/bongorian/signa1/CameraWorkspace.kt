@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import android.content.Context
 import android.view.Gravity
 import android.widget.FrameLayout
 import android.widget.TextView
@@ -8,24 +9,31 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 
 /** Measures against the current window, including split-screen and freeform resizing. */
-internal class CameraWorkspace(val a: MainActivity) : LinearLayout(a) {
+internal class CameraWorkspace(context: Context) : LinearLayout(context) {
+    private lateinit var a: MainActivity
     lateinit var utilityBlock: LinearLayout
     lateinit var previewColumn: LinearLayout
     lateinit var controlsColumn: LinearLayout
     lateinit var controlsScroll: ScrollView
-    private val previewTools = LinearLayout(a).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
-    private val foldRail = LinearLayout(a).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+    private val previewTools = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
+    private val foldRail = LinearLayout(context).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
     private lateinit var foldButton: TextView
     private var lastCollapsed: Boolean? = null
     lateinit var captureHome: FrameLayout
-    private val foldedCaptureHost = FrameLayout(a)
-    private val foldedClock = a.text("", 11, MainActivity.RED).apply { gravity = Gravity.CENTER; isSingleLine = true; tag = "workspace-recording-clock" }
+    private val foldedCaptureHost = FrameLayout(context)
+    private lateinit var foldedClock: TextView
 
     fun recordingClock(seconds: Long) {
         foldedClock.text = String.format(java.util.Locale.US, "● %02d:%02d", seconds / 60, seconds % 60)
     }
 
-    fun buildFoldRail() {
+    fun buildFoldRail(activity: MainActivity) {
+        a = activity
+        foldedClock = a.text("", 11, MainActivity.RED).apply {
+            gravity = Gravity.CENTER
+            isSingleLine = true
+            tag = "workspace-recording-clock"
+        }
         foldButton = a.button("").apply {
             tag = "workspace-toggle"
             textSize = 11f
@@ -87,6 +95,7 @@ internal class CameraWorkspace(val a: MainActivity) : LinearLayout(a) {
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
+        if (!::a.isInitialized) return super.onMeasure(widthMeasureSpec, heightMeasureSpec)
         val fullWidth = MeasureSpec.getSize(widthMeasureSpec)
         val margin = a.dp(if (fullWidth - safe.left - safe.right < a.dp(400f)) 12f else 18f)
         if (paddingLeft != margin + safe.left || paddingRight != margin + safe.right ||

@@ -248,15 +248,9 @@ internal object FaultDialog {
                 intArrayOf(R.string.live_page_time, R.string.live_page_inputs, R.string.echo_enabled)
                 else intArrayOf(R.string.live_page_time, R.string.live_page_inputs)
             for (index in pageLabels.indices) {
-                val button = a.button(a.getString(pageLabels[index]))
-                button.tag = "live-page-$index"
-                button.textSize = 11f
-                button.isSelected = page == index
-                button.setTextColor(if (button.isSelected) MainActivity.BG else MainActivity.WHITE)
-                button.background = a.detailBg(if (button.isSelected) MainActivity.LIME else MainActivity.PANEL, 0)
-                button.setPadding(a.dp(4f), 0, a.dp(4f), 0)
-                val layout = LinearLayout.LayoutParams(0, a.dp(ControlSize.COMPACT), 1f)
-                if (index > 0) layout.leftMargin = a.dp(6f)
+                val button = SignalSheet.tab(a, pageLabels[index], "live-page-$index")
+                SignalSheet.markTab(a, button, page == index)
+                val layout = LinearLayout.LayoutParams(0, a.dp(ControlSize.STANDARD), 1f)
                 pages.addView(button, layout)
                 button.setOnClickListener {
                     if (page != index) {

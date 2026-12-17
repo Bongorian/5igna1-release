@@ -8,7 +8,6 @@ import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
 import android.location.LocationRequest
-import android.os.Bundle
 import android.os.CancellationSignal
 import android.os.Handler
 import android.os.Looper
@@ -272,8 +271,6 @@ internal class GeoTags(val activity: Activity, val changed: Runnable) : Location
     override fun onProviderDisabled(provider: String) {
         changed.run()
     }
-
-    override fun onStatusChanged(provider: String?, status: Int, extras: Bundle?) {}
 
     companion object {
         fun fresh(value: Location?, now: Long): Boolean {
