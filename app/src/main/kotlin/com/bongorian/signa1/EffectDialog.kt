@@ -84,18 +84,19 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         val root = LinearLayout(a)
         root.setOrientation(LinearLayout.VERTICAL)
         root.setPadding(a.dp(12f), a.dp(6f), a.dp(12f), a.dp(8f))
-        root.setBackground(a.bg(MainActivity.BG, MainActivity.PANEL))
+        root.setBackground(a.bg(MainActivity.BG, MainActivity.OUTLINE))
         val toolbar = a.row()
         root.addView(toolbar, LinearLayout.LayoutParams(-1, a.dp(ControlSize.PRIMARY)))
         val cancel = chainIcon(R.drawable.ic_close, a.getString(R.string.ui_close))
         cancel.tag = "chain-close"
         toolbar.addView(cancel, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)))
         cancel.setOnClickListener(OnClickListener@{ v: View? -> sheet!!.dismiss() })
-        val heading = a.title(a.getString(R.string.fault_chain_editor).replace(" · ", "\n"))
+        val title = a.getString(R.string.fault_chain_editor)
+        val heading = a.title(if (a.cameraRoot.wide) title.replace(" · ", "\n") else title)
         heading.setGravity(Gravity.CENTER)
-        heading.textSize = 14f
+        heading.textSize = 15f
         heading.maxLines = 2
-        heading.setAutoSizeTextTypeUniformWithConfiguration(11, 14, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        heading.setAutoSizeTextTypeUniformWithConfiguration(11, 15, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         heading.setPadding(a.dp(8f), 0, a.dp(8f), 0)
         toolbar.addView(heading, LinearLayout.LayoutParams(0, -1, 1f))
         val random = chainIcon(R.drawable.ic_shuffle, a.getString(R.string.ui_random_chain))
@@ -127,8 +128,8 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                 sheet!!.dismiss()
             }
         )
-        selectionSummary = a.text("", 12, MainActivity.LIME)
-        root.addView(selectionSummary, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = a.dp(6f) })
+        selectionSummary = a.text("", 12, MainActivity.LIME).apply { gravity = Gravity.CENTER }
+        root.addView(selectionSummary, LinearLayout.LayoutParams(-1, -2).apply { bottomMargin = a.dp(4f) })
         val routeRow = a.row()
         root.addView(routeRow, LinearLayout.LayoutParams(-1, a.dp(50f)))
         val path = HorizontalScrollView(a)
@@ -149,6 +150,8 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         )
         scroll = ScrollView(a)
         scroll!!.setFillViewport(false)
+        scroll!!.scrollBarSize = a.dp(2f)
+        scroll!!.setPaddingRelative(0, 0, a.dp(5f), 0)
         body = LinearLayout(a)
         body!!.setOrientation(LinearLayout.VERTICAL)
         scroll!!.addView(body)
@@ -307,7 +310,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         val selectedIds = Effects.ordered(mask, false)
         selectionSummary?.text = a.getString(R.string.chain_counts, selectedIds.size, selectedIds.count { a.effectAvailable(it) })
         route!!.removeAllViews()
-        for (id in Effects.ordered(mask, false).filter { a.settings.experimentalSignals || !Effects.physical(it) }) {
+        for (id in selectedIds.filter { a.settings.experimentalSignals || !Effects.physical(it) }) {
             val chip = a.button(Effects.label(id))
             chip.setTextSize(12f)
             val focus = tuning && id == focused
@@ -346,8 +349,8 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
             val name =
                 a.text(
                     Effects.label(id) + " · " + (if (Effects.physical(id)) a.getString(R.string.physical_artifact) else Effects.stage(id)),
-                    10,
-                    MainActivity.MUTED,
+                    12,
+                    MainActivity.WHITE,
                 )
             title.addView(name, LinearLayout.LayoutParams(0, a.dp(40f), 1f))
             if ((mask and (1 shl id)) == 0 && a.effectAvailable(id)) {
@@ -440,7 +443,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
             for (id in ids) {
                 val point = Effects.point(id)
                 if (point != previous) {
-                    body!!.addView(a.text(Effects.stage(id), 11, MainActivity.MUTED).apply {
+                    body!!.addView(a.section(Effects.stage(id)).apply {
                         setPadding(a.dp(4f), a.dp(14f), 0, a.dp(6f))
                     })
                     previous = point
@@ -451,6 +454,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                 choice.gravity = Gravity.CENTER_VERTICAL or Gravity.START
                 choice.setPadding(a.dp(12f), a.dp(12f), a.dp(12f), a.dp(12f))
                 choice.minHeight = a.dp(80f)
+                choice.setLineSpacing(a.dp(3f).toFloat(), 1f)
                 choices[id] = choice
                 row.addView(choice, LinearLayout.LayoutParams(0, -2, 1f))
                 val detail = chainIcon(R.drawable.ic_tune, a.getString(R.string.chain_details))
@@ -535,7 +539,9 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         val copy = label + "\n" + FaultPresentation.description(a, id) +
             (if (available) "" else "\n" + a.getString(if (a.tapBypasses(id)) R.string.tap_bypassed else R.string.fault_requires_rgb))
         view!!.text = android.text.SpannableString(copy).apply {
-            setSpan(android.text.style.RelativeSizeSpan(.86f), label.length + 1, length, 0)
+            setSpan(android.text.style.RelativeSizeSpan(.93f), label.length + 1, length, 0)
+            if (!selected) setSpan(android.text.style.ForegroundColorSpan(MainActivity.MUTED),
+                label.length + 1, length, 0)
             setSpan(android.text.style.StyleSpan(android.graphics.Typeface.NORMAL), label.length + 1, length, 0)
         }
         view.setTextColor(
@@ -587,7 +593,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
 
     fun slider(id: Int, control: Effects.Control) {
         val row = a.row()
-        val name = a.text(a.getString(transportControlLabel(id, control.key)), 12, MainActivity.MUTED)
+        val name = a.text(a.getString(transportControlLabel(id, control.key)), 13, MainActivity.WHITE)
         val value = a.text("", 12, MainActivity.LIME)
         row.addView(name, LinearLayout.LayoutParams(0, a.dp(24f), 1f))
         row.addView(value)

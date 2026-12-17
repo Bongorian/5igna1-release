@@ -2,6 +2,9 @@
 
 ## [1.7.6] - Unreleased
 
+- Highlight the selected capture mode and LIVE page, improve contrast in the editors and viewer, and add a section picker to Settings.
+- Keep the active chain in place while dragging LEVEL. Share immutable controls across edits and avoid writing every intermediate slider value.
+- Skip upstream GPU passes during Network frame holds and transfer pixel rows in batches for image export.
 - Keep Network display freezes and delivery timing intact when TIME ECHO samples the incoming image.
 - Reuse GPU scratch textures and RAW video buffers. Copy packed RAW rows in bulk and release completed still captures promptly.
 - Decode photo reviews off the UI thread when another app requests a picture. Bound thumbnail decoding for odd image dimensions.

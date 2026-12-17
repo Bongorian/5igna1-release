@@ -148,7 +148,23 @@ internal class EffectChain(private val source: String, private val supportsExter
         var analog = false
         var nearest = false
         var used = 0
-        var networkUsed = false
+        // Upstream passes are stateless. On a held delivery only the retained image is visible.
+        // Leave its dimensions and snapshot untouched even if the draft resolution changes.
+        val display = frame.networkDisplay
+        if (display == null) {
+            if (networkFrame.texture != 0) resetNetwork()
+        } else {
+            val valid = networkValid && networkOutputW == w && networkOutputH == h &&
+                networkIdentity == display.identity.seed && networkEpoch == frame.sourceEpoch
+            if (!networkDelivery.update(frame.deliveryNs, display.mechanism["networkFps"] ?: 0f,
+                    display.get("networkStall") >= .5f, valid)) {
+                drawStage(networkFrame.texture, false, IDENTITY, null, networkFrame.width,
+                    networkFrame.height, target, w, h)
+                check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "Network presentation failed" }
+                return
+            }
+            networkValid = false
+        }
         var finalWritten = false
         for (node in frame.nodes) {
             val kind = Math.round(node.profile["transportKind"] ?: 0f)
@@ -166,18 +182,20 @@ internal class EffectChain(private val source: String, private val supportsExter
                     ow = minOf(w, capW); oh = minOf(h, 480)
                 }
             }
-            val network = node.id == Effects.CRT && kind == 2
+            val network = node === display
             if (network) {
-                networkUsed = true
                 val factor = 1f - node.get("transportLoss") * .8f
                 ow = max(16, (w * factor).toInt()); oh = max(16, (h * factor).toInt())
             }
-            // A standalone LED pass already produces w × h RGBA. An owned, unpublished target
-            // needs no extra resampling copy. Unknown/aliased targets keep the original path.
-            if (frame.nodes.size == 1 && node.id == Effects.CRT && kind == 3 &&
+            // Keep the final sampling pass for compound transport chains. Even at 1:1,
+            // shader coordinate precision can affect the final RGBA values.
+            val led = node.id == Effects.CRT && kind == 3
+            val sw = if (led) ow else iw
+            val sh = if (led) oh else ih
+            if (frame.nodes.size == 1 && led &&
                 target != 0 && targetTexture != 0 && targetTexture != texture && targetTexture != input) {
                 drawStage(input, first && oes, if (first) requireNotNull(transform) else IDENTITY,
-                    node, ow, oh, target, ow, oh)
+                    node, sw, sh, target, w, h)
                 finalWritten = true
                 break
             }
@@ -186,20 +204,19 @@ internal class EffectChain(private val source: String, private val supportsExter
                 used = max(used, index + 1)
                 scratch[index]
             }
-            if (network && (networkOutputW != w || networkOutputH != h || networkIdentity != node.identity.seed || networkEpoch != frame.sourceEpoch)) networkValid = false
-            val now = frame.deliveryNs
-            if (!network || networkDelivery.update(now, node.mechanism["networkFps"] ?: 0f,
-                    node.get("networkStall") >= .5f, networkValid)) {
-                // Allocate only when a frame arrives: resolution edits must not discard a held frame.
-                buffer.allocate(ow, oh)
-                drawStage(input, first && oes, if (first) requireNotNull(transform) else IDENTITY,
-                    node, if (node.id == Effects.CRT && kind == 3) ow else iw,
-                    if (node.id == Effects.CRT && kind == 3) oh else ih, buffer.fbo, ow, oh)
-                if (network) { networkValid = true; networkIdentity = node.identity.seed; networkOutputW = w; networkOutputH = h; networkEpoch = frame.sourceEpoch; networkSnapshot = frame }
+            buffer.allocate(ow, oh)
+            drawStage(input, first && oes, if (first) requireNotNull(transform) else IDENTITY,
+                node, sw, sh, buffer.fbo, ow, oh)
+            if (network) {
+                networkValid = true
+                networkIdentity = node.identity.seed
+                networkOutputW = w
+                networkOutputH = h
+                networkEpoch = frame.sourceEpoch
+                networkSnapshot = frame
             }
             input = buffer.texture; iw = buffer.width; ih = buffer.height; first = false
         }
-        if (!networkUsed) resetNetwork()
         trimScratch(used)
         if (nearest && !first) {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, input)

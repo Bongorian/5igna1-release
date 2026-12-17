@@ -149,7 +149,7 @@ internal object FaultDialog {
             object : Runnable {
                 override fun run() {
                     if (finished) return
-                    if (status != null) status!!.setText(a.engine.faultStatus)
+                    status?.let { if (it.text != a.engine.faultStatus) it.text = a.engine.faultStatus }
                     a.handler.postDelayed(this, 500)
                 }
             }
@@ -251,11 +251,20 @@ internal object FaultDialog {
                 val button = a.button(a.getString(pageLabels[index]))
                 button.tag = "live-page-$index"
                 button.textSize = 11f
-                button.setTextColor(if (page == index) MainActivity.LIME else MainActivity.MUTED)
+                button.isSelected = page == index
+                button.setTextColor(if (button.isSelected) MainActivity.BG else MainActivity.WHITE)
+                button.background = a.detailBg(if (button.isSelected) MainActivity.LIME else MainActivity.PANEL, 0)
+                button.setPadding(a.dp(4f), 0, a.dp(4f), 0)
                 val layout = LinearLayout.LayoutParams(0, a.dp(ControlSize.COMPACT), 1f)
                 if (index > 0) layout.leftMargin = a.dp(6f)
                 pages.addView(button, layout)
-                button.setOnClickListener { page = index; render() }
+                button.setOnClickListener {
+                    if (page != index) {
+                        page = index
+                        render()
+                        (body?.parent as? android.widget.ScrollView)?.scrollTo(0, 0)
+                    }
+                }
             }
             pages.setPadding(0, 0, 0, a.dp(8f))
             ButtonSpacing.apply(a, pages)

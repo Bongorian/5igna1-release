@@ -315,6 +315,7 @@
     <string name="load_resumed">温度が下がったためカメラを再開しました</string>
     <string name="load_preview_rate">表示 最大%d fps</string>
     <string name="load_auto_prefix">自動 · </string>
+    <string name="settings_jump">項目へ移動</string>
     <string name="settings_modes">処理モード</string>
     <string name="settings_photo">写真</string>
     <string name="settings_video">通常動画</string>

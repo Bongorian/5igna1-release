@@ -49,7 +49,9 @@ internal class CameraWorkspace(val a: MainActivity) : LinearLayout(a) {
         val view = a.lensScroll
         if (view.parent !== target) {
             (view.parent as? android.view.ViewGroup)?.removeView(view)
-            if (wide) previewTools.addView(view, LayoutParams(-1, a.dp(ControlSize.COMPACT)))
+            if (wide) previewTools.addView(view, LayoutParams(-1, a.dp(ControlSize.COMPACT)).apply {
+                bottomMargin = a.dp(6f)
+            })
             else a.viewfinder.addView(view, FrameLayout.LayoutParams(-2,
                 a.dp(ControlSize.COMPACT), Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL).apply {
                 bottomMargin = a.dp(12f)

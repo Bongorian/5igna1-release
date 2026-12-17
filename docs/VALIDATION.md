@@ -4,9 +4,11 @@
 
 ## 1.7.6 candidate · 2026-12-17
 
-- A clean source export built without release credentials on JDK 17. All four variants passed 89 JVM tests each (356 executions). Both debug flavors and the unsigned FOSS release built. Debug lint reported zero errors and 96 FOSS / 92 Play warnings. The FOSS dependency check and reviewed inventory passed.
-- The unsigned FOSS APK measured 1,660,983 bytes with shrinking, compared with 7,444,386 bytes from the 1.7.5 code on the same machine. This measures APK size only.
+- A clean source export built without release credentials on JDK 17. All four variants passed 91 JVM tests each (364 executions). Both debug flavors and the unsigned FOSS release built. Debug lint reported zero errors and 90 FOSS / 86 Play warnings. The FOSS dependency check and reviewed inventory passed.
+- The unsigned FOSS APK measured 1,663,991 bytes with shrinking, compared with 7,444,386 bytes from the 1.7.5 code on the same machine. This measures APK size only.
 - On an Android 15 emulator, 621 GPU cases matched the reference byte for byte. The frozen reference predates Analog FPV, so the test recreates only that reference after FPV and keeps the current renderer running across the switch to Digital. Network tests include a pre-effect source copy during a freeze. Normal and ADVANCED JPEG checks, the RAW sequence ZIP, camera result contracts and MP4 recording-start metadata reuse passed. LibRaw opened, unpacked and developed the original and processed DNG samples.
+- A 960 × 720 check compared every exported pixel with the GL readback, including the final 16-row stripe. Tests verified that a held Network frame needs no new upstream textures and resumes processing on delivery. The editor checks covered 80 model selections, preview and commit, and snapshot isolation.
+- UI checks covered the section picker in Settings, LEVEL drags and keyboard changes, and all 12 tutorial pages in English, Japanese and Chinese.
 - The same emulator exercised portrait, landscape, collapsed recording controls and the external photo review on an optimized APK copy signed with a debug key. Physical cameras, long recordings, temperature, power consumption and distribution signing remain unverified for this candidate.
 
 ## Prior releases

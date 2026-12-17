@@ -18,15 +18,20 @@ internal class CaptureModeButton(a: MainActivity, @Suppress("UNUSED_PARAMETER") 
         tooltipText = label
         isClickable = true
         isFocusable = true
+        letterSpacing = .065f
+        a.pressFeedback(this)
         setChecked(false)
     }
     override fun isChecked() = isSelected
     override fun toggle() { performClick() }
     override fun setChecked(checked: Boolean) {
+        if (background != null && isSelected == checked) return
         isSelected = checked
         val a = context as MainActivity
-        setBackgroundColor(android.graphics.Color.TRANSPARENT)
-        setTextColor(if (checked) MainActivity.LIME else MainActivity.MUTED)
+        background = android.graphics.drawable.InsetDrawable(
+            a.bg(if (checked) MainActivity.LIME else android.graphics.Color.TRANSPARENT, 0),
+            a.dp(4f), a.dp(3f), a.dp(4f), a.dp(3f))
+        setTextColor(if (checked) MainActivity.BG else MainActivity.MUTED)
     }
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)

@@ -57,8 +57,10 @@ internal object ResponsiveUiChecks {
             }
             test.languageScreenshot("responsive-$rotation-chain")
             test.runOnMainSync { editor.sheet!!.dismiss(); a.showTutorial() }
+            var formatPage = -1
             for(page in 0 until TutorialDialog.PAGE_COUNT) {
                 SystemClock.sleep(150)
+                test.waitForIdleSync()
                 test.runOnMainSync {
                     val guide=a.tutorial!!
                     val decor=guide.dialog.window!!.decorView
@@ -66,7 +68,10 @@ internal object ResponsiveUiChecks {
                     check(card.width>0 && card.height>0)
                     val rect=Rect(); card.getHitRect(rect)
                     if(!guide.targetBounds.isEmpty) check(!RectF.intersects(RectF(rect),guide.targetBounds)) { "Guide overlaps highlighted control on page $page" }
-                    if(page==4) {
+                    val heading = decor.findViewWithTag<TextView>("tutorial-heading")
+                    if (heading.text.toString() == a.getString(R.string.guide_heading_4)) {
+                        check(formatPage == -1)
+                        formatPage = page
                         val expected=Rect(); check(a.formatButton.getGlobalVisibleRect(expected)) { "Format control hidden during guide" }
                         val actual=Rect(); check(decor.findViewWithTag<View>("tutorial-target").getGlobalVisibleRect(actual)) { "Format highlight hidden during guide" }
                         check(kotlin.math.abs(expected.exactCenterX()-actual.exactCenterX())<=1f &&
@@ -78,9 +83,10 @@ internal object ResponsiveUiChecks {
                     }
                 }
                 SystemClock.sleep(100)
-                if(page==4 || page==7) test.languageScreenshot("responsive-$rotation-guide-$page")
+                if(page == formatPage || page == 7) test.languageScreenshot("responsive-$rotation-guide-$page")
                 test.tutorialClick("tutorial-next")
             }
+            check(formatPage >= 0) { "Format practice was never shown" }
             test.await("camera after responsive guide", { a.ready },20000)
         }
         return "PASS three orientations, icon-relative sizing, single-line portrait LIVE, right-edge editor alignment, non-overlapping guide highlights and isolated format practice"

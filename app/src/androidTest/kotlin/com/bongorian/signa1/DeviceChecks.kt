@@ -779,6 +779,14 @@ class DeviceChecks : Instrumentation() {
     }
 
     internal fun checkImmediateSettings() {
+        fun openPicker(field: View): View {
+            // A dismissed dialog may still be attached during rapid actions in one UI turn.
+            val previous = android.view.inspector.WindowInspector.getGlobalWindowViews().toSet()
+            field.performClick()
+            return android.view.inspector.WindowInspector.getGlobalWindowViews().single {
+                it !in previous && it.findViewWithTag<View>("choice-0") != null
+            }
+        }
         val beforeAdvanced = activity!!.advancedMode
         val beforeAudio = activity!!.settings.resolutionAudio
         val beforeSound = activity!!.sound
@@ -794,10 +802,10 @@ class DeviceChecks : Instrumentation() {
                 q.content!!.findViewWithTag<View>("resolution-audio").performClick()
                 check(activity!!.settings.resolutionAudio != beforeAudio && activity!!.sound == beforeSound)
                 check(CaptureSettings.load(activity!!.getSharedPreferences("signal", 0)).resolutionAudio != beforeAudio)
-                q.jpeg!!.performClick()
-                val choices = android.view.inspector.WindowInspector.getGlobalWindowViews()
-                    .first { it.findViewWithTag<View>("choice-0") != null }
-                choices.findViewWithTag<View>("choice-0").performClick()
+                // A previous RAW test may have left JPEG quality inactive.
+                openPicker(requireNotNull(q.format)).findViewWithTag<View>("choice-0").performClick()
+                check(q.draft.photoFormat == 0)
+                openPicker(requireNotNull(q.jpeg)).findViewWithTag<View>("choice-0").performClick()
                 if (activity!!.settings.jpegQuality != 85 || CaptureSettings.load(activity!!.getSharedPreferences("signal", 0)).jpegQuality != 85)
                     throw AssertionError("JPEG selection not saved immediately")
                 // Several changes within one UI turn must converge on the latest request.
@@ -819,7 +827,23 @@ class DeviceChecks : Instrumentation() {
                     throw AssertionError("Settings lost on recreation")
             }
             saveUi("settings-immediate.png")
-            runOnMainSync { reopened.sheet!!.dismiss() }
+            waitForIdleSync()
+            runOnMainSync {
+                val body = requireNotNull(reopened.content)
+                val scroll = body.parent as android.widget.ScrollView
+                val jump = reopened.sheet!!.window!!.decorView.findViewWithTag<View>("settings-jump")
+                fun navigate(label: Int) {
+                    val picker = openPicker(jump)
+                    val entry = requireNotNull(findText(picker, activity!!.getString(label)))
+                    entry.performClick()
+                }
+                navigate(R.string.settings_app)
+                val bounds = android.graphics.Rect()
+                check(scroll.scrollY > 0 && body.findViewWithTag<View>("settings-tutorial").getGlobalVisibleRect(bounds))
+                navigate(R.string.settings_modes)
+                check(scroll.scrollY == 0)
+                reopened.sheet!!.dismiss()
+            }
         } finally {
             runOnMainSync { activity!!.advancedMode = beforeAdvanced; activity!!.savePrefs() }
         }

@@ -5,12 +5,14 @@ import android.app.Dialog
 import android.content.DialogInterface
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.SurfaceTexture
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
@@ -355,6 +357,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     fun title(label: String?): TextView {
         val view = text(label, TEXT_TITLE, WHITE)
         typography(view, TEXT_TITLE, true)
+        view.isAccessibilityHeading = true
         return view
     }
 
@@ -367,13 +370,24 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         return t
     }
 
+    // A foreground survives the selected/disabled background changes in the editors.
+    fun pressFeedback(view: View) {
+        view.foreground = RippleDrawable(ColorStateList.valueOf(0x38B9C7B5), null, bg(Color.WHITE, 0))
+    }
+
+    fun section(label: String?): TextView = text(label, TEXT_LABEL, LIME).apply {
+        typography(this, TEXT_LABEL, true)
+        isAccessibilityHeading = true
+        letterSpacing = .035f
+    }
+
     fun button(label: String?): TextView {
         val t = text(label, 12, WHITE)
         t.setGravity(Gravity.CENTER)
         typography(t, TEXT_BODY, true)
         t.setBackground(bg(PANEL, 0))
         t.setPadding(dp(12f), 0, dp(12f), 0)
-        t.setContentDescription(label)
+        pressFeedback(t)
         return t
     }
 
@@ -384,6 +398,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         icon.setPadding(dp(14f), dp(14f), dp(14f), dp(14f))
         icon.setContentDescription(description)
         icon.setTooltipText(description)
+        pressFeedback(icon)
         icon.setFocusable(true)
         icon.setClickable(true)
         return icon
@@ -467,7 +482,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
 
     fun renderFaultDeck() {
         faultDeck.visibility = if (faultDeckExpanded) View.VISIBLE else View.GONE
-        val selected = effectState.ids().size
+        val selected = Integer.bitCount(effectState.mask)
         val applied = uiEffects().size
         val summary = "FAULT " + selected + (if (applied != selected) "/" + applied else "") + " · " +
             Math.round(effectState.amount * 100).toString() + "%"
@@ -609,16 +624,21 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         return text.toString()
     }
 
+    private fun TextView.showLabel(id: Int) {
+        val label = resources.getText(id)
+        if (text != label) text = label
+    }
+
     override fun liveFrame(frame: EffectState.Frame) {
         renderProCamera()
         proCameraDialog?.update()
         if (tapMode) {
-            tapPlay.setText(if (engine.tapSource?.playing == true) R.string.tap_pause else R.string.tap_play)
+            tapPlay.showLabel(if (engine.tapSource?.playing == true) R.string.tap_pause else R.string.tap_play)
             tapPlay.isEnabled = engine.tapSource?.ready == true
         }
         if (echoButton.visibility == View.VISIBLE) {
             val echo = engine.timeEcho
-            echoButton.setText(if (echo.failed) R.string.echo_memory else if (echo.replaying)
+            echoButton.showLabel(if (echo.failed) R.string.echo_memory else if (echo.replaying)
                 R.string.echo_playing else if (echo.ready) R.string.echo_trigger else R.string.echo_wait)
             echoButton.isEnabled = echo.ready && !echo.replaying && !echo.failed
             echoButton.setTextColor(if (echo.replaying) LIME else MUTED)
@@ -641,12 +661,13 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
                 "  ·  " +
                 FaultDialog.styles(this)[faultConfig.performance.style] +
                 "   ›"
-        if (!label.contentEquals(liveChainStatus.text)) liveChainStatus.setText(label)
-        liveChainStatus.setContentDescription(
-            label + getString(R.string.ui_tap_to_view_the_full_chain)
-        )
+        if (!label.contentEquals(liveChainStatus.text)) {
+            liveChainStatus.text = label
+            liveChainStatus.contentDescription = label + getString(R.string.ui_tap_to_view_the_full_chain)
+        }
         val tag = viewfinder.findViewWithTag<TextView>("fx")
-        tag.setText("  LIVE / " + frame.nodes.size + "/" + frame.ids().size + "  ")
+        val summary = "  LIVE / ${frame.nodes.size}/${frame.routeSize}  "
+        if (tag.text != summary) tag.text = summary
     }
 
     fun showChain() {
@@ -1444,11 +1465,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
                     (if (captureRawVideo) settings.rawVideoFps else requireNotNull(engine.videoChoice).fps) +
                     " fps"
             else
-                String.format(
-                    Locale.US,
-                    "%.1f MP",
-                    w * h.toDouble() / 1e6,
-                )
+                CameraOptions.photoSummary(w, h)
         )
         renderEffects()
         renderCaptureMode()
@@ -1458,8 +1475,10 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
 
     override fun fps(value: Float) {
         measuredFps = value
-        if (ready && !recording && !engine.cooling)
-            status.setText(if (engine.proError) getString(R.string.pro_rejected) else cameraReadySummary())
+        if (ready && !recording && !engine.cooling) {
+            val message = if (engine.proError) getString(R.string.pro_rejected) else cameraReadySummary()
+            if (status.text != message) status.text = message
+        }
     }
 
     override fun onKeyDown(key: Int, event: KeyEvent): Boolean {
@@ -1555,17 +1574,19 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     }
 
     companion object {
-        val BG: Int = Color.rgb(10, 12, 13)
-        val PANEL: Int = Color.rgb(24, 27, 28)
+        val BG: Int = Color.rgb(11, 13, 15)
+        val PANEL: Int = Color.rgb(32, 36, 39)
+        val OUTLINE: Int = Color.rgb(55, 61, 64)
+        val ACTIVE: Int = Color.rgb(38, 51, 35)
         val LIME: Int = Color.rgb(208, 242, 139)
         val WHITE: Int = Color.rgb(239, 242, 231)
-        val MUTED: Int = Color.rgb(142, 151, 140)
+        val MUTED: Int = Color.rgb(174, 184, 183)
         val RED: Int = Color.rgb(255, 74, 107)
         val MODES: Array<String> = Effects.NAMES
 
         // One radius for panels, fields and controls; small labels use a scaled detail radius.
         const val UI_RADIUS: Int = 12
-        const val DETAIL_RADIUS: Int = 4
+        const val DETAIL_RADIUS: Int = 8
         const val TEXT_TITLE: Int = 18
         const val TEXT_LABEL: Int = 13
         const val TEXT_BODY: Int = 12

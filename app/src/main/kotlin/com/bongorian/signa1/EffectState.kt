@@ -124,6 +124,12 @@ private constructor(
             this.nodes = Collections.unmodifiableList<FaultNode>(ArrayList<FaultNode>(nodes))
         }
 
+        val routeSize: Int get() = route.size
+        // Causal order guarantees DISPLAY is terminal, even when LIVE omits stages.
+        val networkDisplay: FaultNode? get() = nodes.lastOrNull()?.takeIf {
+            it.id == Effects.CRT && Math.round(it.profile["transportKind"] ?: 0f) == 2
+        }
+
         fun ids(): IntArray = route.clone()
 
         fun routeMask(): Int = route.fold(0) { mask, id -> mask or (1 shl id) }

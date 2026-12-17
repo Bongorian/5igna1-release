@@ -1,3 +1,5 @@
+See the selected shooting mode and LIVE page at a glance. Jump directly to sections in Settings.
+LEVEL adjustments and Network frame holds now do less work.
 Network display now keeps a frozen frame when TIME ECHO samples the camera.
 RAW capture and multi-stage effects reuse memory. The release APK is smaller.
 Photo reviews requested by other apps load in the background.

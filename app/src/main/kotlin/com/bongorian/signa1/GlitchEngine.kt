@@ -1128,12 +1128,8 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                 videoChoice!!.fps +
                 "fps"
         if (videoMode) return outW.toString() + "×" + outH + " / " + videoChoice!!.fps + "fps"
-        return String.format(
-            Locale.US,
-            "%.1f MP / %s",
-            outW * outH.toDouble() / 1e6,
-            if (settings.photoFormat == 0) "JPG " + settings.jpegQuality else "RAW",
-        )
+        val format = if (settings.photoFormat == 0) "JPG " + settings.jpegQuality else "RAW"
+        return CameraOptions.photoSummary(outW, outH) + " / " + format
     }
 
     fun createSession(c: CameraDevice, ticket: Int) {
@@ -1654,7 +1650,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                 // a small preview must never replace the full-size stalled frame used for a shot.
                 val renderSize = PreviewSizing.choose(signalW, signalH, width, height,
                     settings.lightMode, recording && !rawVideoMode(),
-                    state.nodes.any { it.id == Effects.CRT && Math.round(it.profile["transportKind"] ?: 0f) == 2 })
+                    state.networkDisplay != null)
                 if (slot != null || show && !settings.advancedMode || recording && !rawVideoMode()) {
                     try {
                         rendered.allocate(renderSize.width, renderSize.height)

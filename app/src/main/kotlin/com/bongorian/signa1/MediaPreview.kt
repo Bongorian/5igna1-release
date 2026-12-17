@@ -578,6 +578,8 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
         header.addView(close, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)))
         close.setOnClickListener(OnClickListener@{ v: View? -> dismiss() })
         val heading = a.text(a.getString(R.string.media_preview_title), 14, MainActivity.WHITE)
+        a.typography(heading, 15, true)
+        heading.isAccessibilityHeading = true
         heading.setSingleLine(true)
         heading.ellipsize = TextUtils.TruncateAt.END
         heading.setPadding(a.dp(8f), 0, a.dp(8f), 0)
@@ -627,7 +629,7 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
         time.setGravity(Gravity.CENTER)
 
         signal = a.button(a.getString(R.string.saved_signal_loading))
-        signal.setTextSize(11f)
+        signal.setTextSize(12f)
         signal.maxLines = 2
         signal.ellipsize = TextUtils.TruncateAt.END
         signal.gravity = Gravity.CENTER_VERTICAL
@@ -664,9 +666,9 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
         previous = navigationIcon(R.drawable.ic_previous, R.string.media_previous, "media-previous")
         controls.addView(previous, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)))
         previous.setOnClickListener(OnClickListener@{ v: View? -> move(-1) })
-        page = a.text("", 12, MainActivity.MUTED)
+        page = a.text("", 13, MainActivity.WHITE)
         page.setGravity(Gravity.CENTER)
-        title = a.text("", 12, MainActivity.MUTED).apply {
+        title = a.text("", 13, MainActivity.MUTED).apply {
             setSingleLine(true); ellipsize = TextUtils.TruncateAt.END; gravity = Gravity.CENTER_VERTICAL
             setPadding(0, 0, 0, a.dp(6f))
         }

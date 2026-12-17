@@ -45,7 +45,7 @@ internal object SignalControls {
         changed: (Float) -> Unit,
     ): SeekBar {
         val row = a.row()
-        val title = a.text(label, 12, MainActivity.MUTED)
+        val title = a.text(label, 13, MainActivity.WHITE)
         val number = a.button("")
         number.setTextColor(MainActivity.LIME)
         number.setBackgroundColor(Color.TRANSPARENT)

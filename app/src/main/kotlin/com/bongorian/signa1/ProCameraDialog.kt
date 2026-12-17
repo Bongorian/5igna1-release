@@ -69,7 +69,7 @@ internal class ProCameraDialog(private val a: MainActivity, private val group: S
     }
     private fun choices(title: Int, entries: List<Pair<Int, String>>, selected: Int, choose: (Int) -> Unit) {
         if (entries.isEmpty()) return
-        body.addView(a.text(a.getString(title), 12, MainActivity.WHITE))
+        body.addView(a.text(a.getString(title), 13, MainActivity.WHITE))
         val scroll = HorizontalScrollView(a).apply { isHorizontalScrollBarEnabled = false }
         val row = a.row()
         entries.forEach { (id, label) ->
@@ -112,7 +112,13 @@ internal class ProCameraDialog(private val a: MainActivity, private val group: S
     private fun render() {
         body.removeAllViews()
         note(a.getString(R.string.pro_immediate))
-        measured = note("")
+        measured = note("").apply {
+            a.typography(this, MainActivity.TEXT_LABEL, true)
+            setTextColor(MainActivity.LIME)
+            background = a.detailBg(MainActivity.ACTIVE, 0)
+            setPadding(a.dp(12f), a.dp(9f), a.dp(12f), a.dp(9f))
+            (layoutParams as LinearLayout.LayoutParams).bottomMargin = a.dp(12f)
+        }
         when (group) {
             "exposure" -> exposure()
             "wb" -> whiteBalance()

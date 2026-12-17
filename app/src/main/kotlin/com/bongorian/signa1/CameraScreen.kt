@@ -50,7 +50,10 @@ internal fun MainActivity.buildUi() {
     root.requestApplyInsets()
     val previewColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
     val controlsColumn = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
-    val controlBody = LinearLayout(this).apply { orientation = LinearLayout.VERTICAL }
+    val controlBody = LinearLayout(this).apply {
+        orientation = LinearLayout.VERTICAL
+        setPadding(0, 0, 0, dp(5f))
+    }
     val controlScroll = android.widget.ScrollView(this).apply {
         isFillViewport = false
         isVerticalScrollBarEnabled = true
@@ -66,9 +69,10 @@ internal fun MainActivity.buildUi() {
     root.utilityBlock = utility
     previewColumn.addView(utility, LinearLayout.LayoutParams(-1, -2))
     val header = row()
+    header.background = bg(PANEL, 0)
     utility.addView(header, LinearLayout.LayoutParams(-1, dp(ControlSize.TOOLBAR)))
     formatButton = button("")
-    formatButton.background = android.graphics.drawable.InsetDrawable(bg(PANEL, 0), 0, dp(2f), 0, dp(2f))
+    formatButton.background = android.graphics.drawable.InsetDrawable(detailBg(BG, 0), 0, dp(2f), 0, dp(2f))
     formatButton.setTextSize(12f)
     formatButton.setSingleLine(true)
     formatButton.setAutoSizeTextTypeUniformWithConfiguration(10, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
@@ -78,6 +82,7 @@ internal fun MainActivity.buildUi() {
     header.addView(torchButton, LinearLayout.LayoutParams(dp(ControlSize.TOOLBAR), dp(ControlSize.TOOLBAR)))
     header.addView(formatButton, LinearLayout.LayoutParams(dp(44f), dp(ControlSize.TOOLBAR)))
     count = text("—", 12, MainActivity.WHITE).apply {
+        pressFeedback(this)
         gravity = Gravity.CENTER
         setSingleLine(true)
         ellipsize = TextUtils.TruncateAt.END
@@ -118,9 +123,7 @@ internal fun MainActivity.buildUi() {
     status.setTypeface(Typeface.MONOSPACE)
     status.setSingleLine(true)
     status.setEllipsize(TextUtils.TruncateAt.END)
-    status.gravity = Gravity.CENTER_VERTICAL or Gravity.END
     status.setPadding(dp(8f), 0, dp(8f), 0)
-    status.setBackgroundColor(Color.TRANSPARENT)
     status.gravity = Gravity.CENTER_VERTICAL or Gravity.START
     utility.addView(status, LinearLayout.LayoutParams(-1, dp(24f)))
     // Fit the actual signal aspect without cropping or stretching.
@@ -209,9 +212,9 @@ internal fun MainActivity.buildUi() {
             }
         }
     )
-    val liveTag = text("  FX / " + MODES[effectState.selected()] + "  ", 10, LIME)
+    val liveTag = text("  FX / " + MODES[effectState.selected()] + "  ", 11, LIME)
     liveTag.setTypeface(Typeface.MONOSPACE)
-    liveTag.setBackground(detailBg(-0x66efebf0, 0))
+    liveTag.setBackground(detailBg(0xDB101513.toInt(), 0))
     val tagP = FrameLayout.LayoutParams(-2, dp(26f), Gravity.TOP or Gravity.START)
     tagP.setMargins(dp(12f), dp(12f), 0, 0)
     viewfinder.addView(liveTag, tagP)
@@ -227,12 +230,12 @@ internal fun MainActivity.buildUi() {
     })
     proStrip = buildProStrip()
     controlBody.addView(proStrip, LinearLayout.LayoutParams(-1, -2))
-    val faultBar = row()
+    val faultBar = row().apply { background = bg(PANEL, 0) }
     controlBody.addView(faultBar, LinearLayout.LayoutParams(-1, dp(ControlSize.TOOLBAR)).apply { topMargin = dp(8f) })
     faultDeckButton = button("").apply {
         gravity = Gravity.CENTER_VERTICAL or Gravity.START
-        textSize = 11f
-        setPadding(dp(4f), 0, dp(4f), 0)
+        textSize = 12f
+        setPadding(dp(10f), 0, dp(4f), 0)
         setBackgroundColor(Color.TRANSPARENT)
         setOnClickListener { faultDeckExpanded = !faultDeckExpanded; renderFaultDeck() }
     }
@@ -305,14 +308,23 @@ internal fun MainActivity.buildUi() {
     power.addView(strengthValue, LinearLayout.LayoutParams(dp(43f), -1))
     strength.setOnSeekBarChangeListener(
         object : OnSeekBarChangeListener {
+            private var dragging = false
+
             override fun onProgressChanged(s: SeekBar?, p: Int, from: Boolean) {
-                strengthValue.setText(p.toString() + "%")
-                if (from) commitEffects(effectState.amount(p / 100f))
+                strengthValue.text = "$p%"
+                if (!from) return
+                // LEVEL cannot change the route. Keep chip identity, focus and scroll position.
+                cancelEffectPreview()
+                effectState = effectState.amount(p / 100f)
+                engine.setEffects(effectState)
+                renderFaultDeck()
+                if (!dragging) savePrefs() // Keyboard and accessibility have no stop event.
             }
 
-            override fun onStartTrackingTouch(s: SeekBar?) {}
+            override fun onStartTrackingTouch(s: SeekBar?) { dragging = true }
 
             override fun onStopTrackingTouch(s: SeekBar?) {
+                dragging = false
                 savePrefs()
             }
         }
@@ -340,7 +352,8 @@ internal fun MainActivity.buildUi() {
     typography(faultSwitch, 12, true)
     faultSwitch.setAllCaps(false)
     faultSwitch.setAutoSizeTextTypeUniformWithConfiguration(10, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-    faultSwitch.setBackgroundColor(Color.TRANSPARENT)
+    faultSwitch.background = android.graphics.drawable.InsetDrawable(detailBg(BG, 0), 0, dp(3f), 0, dp(3f))
+    pressFeedback(faultSwitch)
     faultSwitch.setPadding(0, 0, 0, 0)
     faultSwitch.setChecked(faultConfig.enabled)
     faultSwitch.setTextColor(if (faultConfig.enabled) LIME else MUTED)
@@ -389,6 +402,7 @@ internal fun MainActivity.buildUi() {
     controls.setGravity(Gravity.CENTER)
     controlsColumn.addView(controls, LinearLayout.LayoutParams(-1, dp(88f)))
     galleryButton = MediaThumbnail(this)
+    pressFeedback(galleryButton)
     val gallerySlot = FrameLayout(this)
     gallerySlot.addView(galleryButton, FrameLayout.LayoutParams(dp(ControlSize.STANDARD), dp(ControlSize.STANDARD), Gravity.CENTER))
     controls.addView(gallerySlot, LinearLayout.LayoutParams(dp(ControlSize.STANDARD), dp(ControlSize.STANDARD)))
@@ -408,7 +422,8 @@ internal fun MainActivity.buildUi() {
             R.drawable.ic_camera_flip,
             getString(R.string.camera_flip_facing),
         )
-    flipButton.background = android.graphics.drawable.InsetDrawable(bg(PANEL, 0), dp(2f))
+    flipButton.background = bg(PANEL, 0)
+    flipButton.setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
     controls.addView(flipButton, LinearLayout.LayoutParams(dp(ControlSize.STANDARD), dp(ControlSize.STANDARD)))
     flipButton.setOnClickListener {
         if (!recording && !engine.photoBusy && !tapMode) {

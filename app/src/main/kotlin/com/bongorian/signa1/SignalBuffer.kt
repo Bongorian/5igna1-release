@@ -90,6 +90,7 @@ internal class SignalBuffer {
                 val stripe = 32
                 val bytes =
                     ByteBuffer.allocateDirect(width * stripe * 4).order(ByteOrder.LITTLE_ENDIAN)
+                val rgbaWords = bytes.asIntBuffer()
                 val pixels = IntArray(width * stripe)
                 var y = 0
                 while (y < height) {
@@ -104,15 +105,15 @@ internal class SignalBuffer {
                         GLES20.GL_UNSIGNED_BYTE,
                         bytes,
                     )
-                    bytes.rewind()
-                    for (r in 0..<rows) for (x in 0..<width) {
-                        val rgba = bytes.int
-                        pixels[(rows - r - 1) * width + x] =
-                            (rgba and -0xff0100) or
-                                ((rgba and 255) shl 16) or
-                                ((rgba ushr 16) and 255)
+                    // One bulk transfer per stripe. Let Bitmap traverse rows bottom-up.
+                    rgbaWords.rewind()
+                    rgbaWords.get(pixels, 0, width * rows)
+                    for (i in 0 until width * rows) {
+                        val rgba = pixels[i]
+                        pixels[i] = (rgba and 0xff00ff00.toInt()) or
+                            ((rgba and 255) shl 16) or ((rgba ushr 16) and 255)
                     }
-                    output.setPixels(pixels, 0, width, 0, height - y - rows, width, rows)
+                    output.setPixels(pixels, (rows - 1) * width, -width, 0, height - y - rows, width, rows)
                     y += stripe
                 }
                 check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "Signal readback" }

@@ -3,6 +3,8 @@ package com.bongorian.signa1
 import android.content.pm.ActivityInfo
 import android.graphics.Rect
 import android.os.SystemClock
+import android.view.KeyEvent
+import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
 
@@ -52,6 +54,7 @@ internal object WorkspaceReviewChecks {
                     check(a.viewfinder.findViewWithTag<View>("fx").visibility == View.GONE)
                 }
             }
+            test.waitForIdleSync()
             test.languageScreenshot("workspace-$locale-$name")
         }
         try {
@@ -101,6 +104,31 @@ internal object WorkspaceReviewChecks {
             snapshot("01-portrait-auto")
             test.runOnMainSync { host().faultDeckButton.performClick() }
             snapshot("02-portrait-fault")
+            test.runOnMainSync {
+                val a = host()
+                val bar = a.strength
+                val chip = a.selectedRoute.getChildAt(0)
+                val prefs = a.getSharedPreferences("signal", 0)
+                val initial = a.effectState
+                val down = SystemClock.uptimeMillis()
+                fun drag(action: Int, fraction: Float) {
+                    val event = MotionEvent.obtain(down, SystemClock.uptimeMillis(), action,
+                        bar.width * fraction, bar.height * .5f, 0)
+                    try { check(bar.onTouchEvent(event)) } finally { event.recycle() }
+                }
+                drag(MotionEvent.ACTION_DOWN, .2f)
+                drag(MotionEvent.ACTION_MOVE, .72f)
+                check(a.effectState.amount == bar.progress / 100f && a.effectState.amount != initial.amount)
+                check(EffectStateStore.load(prefs).amount == initial.amount)
+                drag(MotionEvent.ACTION_UP, .72f)
+                check(EffectStateStore.load(prefs).amount == a.effectState.amount)
+                val previous = bar.progress
+                val key = KeyEvent.KEYCODE_DPAD_LEFT
+                check(bar.onKeyDown(key, KeyEvent(KeyEvent.ACTION_DOWN, key)))
+                check(bar.progress < previous && EffectStateStore.load(prefs).amount == bar.progress / 100f)
+                check(a.selectedRoute.getChildAt(0) === chip) { "LEVEL replaced the active route" }
+                a.commitEffects(initial)
+            }
             test.runOnMainSync { host().faultDeckButton.performClick(); host().engine.setProMode(true) }
             snapshot("03-portrait-pro")
             test.runOnMainSync { host().showProCamera("exposure") }

@@ -24,14 +24,8 @@ internal class CameraOptions(val id: String?, cc: CameraCharacteristics, maxText
         }
 
         fun label(context: Context): String {
-            return String.format(
-                Locale.US,
-                "%.1f MP · %d × %d%s",
-                area(size) / 1e6,
-                size.height,
-                size.width,
-                if (maximumPixelMode) context.getString(R.string.ui_high_resolution_sensor) else "",
-            )
+            val label = photoSummary(size.height, size.width, includeDimensions = true)
+            return if (maximumPixelMode) label + context.getString(R.string.ui_high_resolution_sensor) else label
         }
     }
 
@@ -392,6 +386,13 @@ internal class CameraOptions(val id: String?, cc: CameraCharacteristics, maxText
     }
 
     companion object {
+        fun photoSummary(width: Int, height: Int, includeDimensions: Boolean = false): String {
+            val pixels = width.toLong() * height
+            if (pixels < 50_000) return "${width}×$height"
+            val mp = String.format(Locale.US, "%.1f MP", pixels / 1e6)
+            return if (includeDimensions) "$mp · $width × $height" else mp
+        }
+
         fun area(s: Size): Long {
             return s.width.toLong() * s.height
         }

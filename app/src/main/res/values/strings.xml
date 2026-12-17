@@ -315,6 +315,7 @@
     <string name="load_resumed">Camera resumed after cooling</string>
     <string name="load_preview_rate">preview ≤%d fps</string>
     <string name="load_auto_prefix">AUTO · </string>
+    <string name="settings_jump">Jump to section</string>
     <string name="settings_modes">Processing modes</string>
     <string name="settings_photo">Photo</string>
     <string name="settings_video">Standard video</string>

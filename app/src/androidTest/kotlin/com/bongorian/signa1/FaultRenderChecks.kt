@@ -106,9 +106,9 @@ internal object FaultRenderChecks {
             GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
             if (invert) bitmap.recycle()
         }
-        fun render(parameters: EffectParameters, mask: Int): ByteArray {
+        fun render(parameters: EffectParameters, mask: Int, owned: Boolean = true): ByteArray {
             val state = EffectState.defaults().edit(true, mask, parameters).amount(.8f)
-            chain.render(source.texture, false, identity, frame(state, false, 0.0), w, h, w, h, target.fbo, target.texture)
+            chain.render(source.texture, false, identity, frame(state, false, 0.0), w, h, w, h, target.fbo, if (owned) target.texture else 0)
             return pixels(target, bytes)
         }
         val defaults = EffectParameters.defaults()
@@ -117,6 +117,17 @@ internal object FaultRenderChecks {
         try {
             upload(false)
             val clean = render(defaults, 0)
+            // The final stripe has only 16 rows. Check every channel and both row directions.
+            val read = SignalBuffer.readPixels(w, h)
+            try {
+                val colors = IntArray(w * h)
+                read.getPixels(colors, 0, w, 0, 0, w, h)
+                val words = ByteBuffer.wrap(clean).asIntBuffer()
+                for (y in 0 until h) for (x in 0 until w) {
+                    val rgba = words.get((h - y - 1) * w + x)
+                    check(colors[y * w + x] == Integer.rotateRight(rgba, 8)) { "Readback mismatch at $x,$y" }
+                }
+            } finally { read.recycle() }
             val digital = defaults.with(Effects.VHS, "transport", 2f / 3)
             check(clean.contentEquals(render(digital, media))) { "Digital media changed pixels" }
             check(clean.contentEquals(render(digital.with(Effects.CRT, "transport", 1f / 3), media or display))) { "Digital chain changed pixels" }
@@ -124,7 +135,11 @@ internal object FaultRenderChecks {
             for (m in 0..3) for (d in 0..3) {
                 val parameters = defaults.with(Effects.VHS, "transport", m / 3f).with(Effects.VHS, "reduce", 1f)
                     .with(Effects.CRT, "transport", d / 3f)
-                hashes.add(hash(render(parameters, media or display)))
+                val result = render(parameters, media or display)
+                hashes.add(hash(result))
+                check(result.contentEquals(render(parameters, media or display, owned = false))) {
+                    "Direct transport target changed pixels at $m/$d"
+                }
             }
             check(hashes.size >= 12) { "Transport profiles produced indistinguishable frames" }
             for (m in 0..1) {
@@ -205,8 +220,9 @@ internal object FaultRenderChecks {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D,source.texture)
             GLUtils.texImage2D(GLES20.GL_TEXTURE_2D,0,b,0); b.recycle()
         }
-        fun draw(t: Double, settings: EffectParameters = p, contentNs: Long? = null, epoch: Long = 0, amount: Float = 1f): ByteArray {
-            val state = EffectState.defaults().edit(true, 1 shl Effects.CRT, settings).amount(amount)
+        fun draw(t: Double, settings: EffectParameters = p, contentNs: Long? = null, epoch: Long = 0, amount: Float = 1f,
+                 upstream: Int = 0): ByteArray {
+            val state = EffectState.defaults().edit(true, (1 shl Effects.CRT) or upstream, settings).amount(amount)
             val evaluated = frame(state,false,t)
             val current = EffectState.Frame(evaluated.ids(),evaluated.amount,evaluated.parameters,
                 contentNs ?: evaluated.cameraNs,evaluated.time,evaluated.nodes,evaluated.experimental,evaluated.injection,
@@ -224,6 +240,9 @@ internal object FaultRenderChecks {
             val red = draw(0.0)
             upload(android.graphics.Color.BLUE)
             check(draw(.05).contentEquals(red)) { "NETWORK ignored 10 fps cap" }
+            val upstream = (1 shl Effects.ROW_ERROR) or (1 shl Effects.BLOCK_ERROR)
+            check(draw(.06, upstream = upstream).contentEquals(red))
+            check(chain.scratchCount == 0) { "Rate-limited frame ran upstream passes" }
             val blue = draw(.1)
             check(!blue.contentEquals(red)) { "NETWORK missed delivery deadline" }
             upload(android.graphics.Color.GREEN)
@@ -231,8 +250,10 @@ internal object FaultRenderChecks {
             chain.sampleSource(source.texture, false, identity, w, h, target)
             check(!pixels(target, ByteBuffer.allocateDirect(w*h*4)).contentEquals(blue))
             val stalled = p.with(Effects.CRT, "networkResolution", 0f).override(Effects.CRT,"networkStall",1f)
-            check(draw(.2, stalled, contentNs = 1).contentEquals(blue)) { "Resolution edit or ECHO timestamp erased held frame" }
-            check(!draw(.21, stalled.override(Effects.CRT,"networkStall",0f)).contentEquals(blue)) { "NETWORK did not resume" }
+            check(draw(.2, stalled, contentNs = 1, upstream = upstream).contentEquals(blue)) { "Resolution edit or ECHO timestamp erased held frame" }
+            check(chain.scratchCount == 0) { "Stalled delivery ran upstream passes" }
+            check(!draw(.21, stalled.override(Effects.CRT,"networkStall",0f), upstream = upstream).contentEquals(blue)) { "NETWORK did not resume" }
+            check(chain.scratchCount > 0) { "Upstream passes did not resume" }
             upload(android.graphics.Color.MAGENTA)
             val replaced = draw(.3, stalled, contentNs = 1, epoch = 1)
             check(!replaced.contentEquals(blue)) { "A new source did not reset Network history" }

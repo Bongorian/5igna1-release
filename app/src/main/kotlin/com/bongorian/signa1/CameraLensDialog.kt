@@ -18,8 +18,9 @@ internal fun MainActivity.renderCameraLens() {
                 isSingleLine = true
                 isSelected = active
                 isEnabled = !recording && !engine.photoBusy
-                setTextColor(if (active) MainActivity.BG else MainActivity.WHITE)
-                background = bg(if (active) MainActivity.LIME else 0xCC101410.toInt(), 0)
+                setTextColor(if (active) MainActivity.LIME else MainActivity.WHITE)
+                background = bg(if (active) MainActivity.ACTIVE else 0xDB101513.toInt(),
+                    if (active) MainActivity.LIME else 0)
                 contentDescription = if (equivalent != null) getString(R.string.lens_equivalent, equivalent) else label
                 tooltipText = lens.detail(this@renderCameraLens)
                 setOnClickListener {

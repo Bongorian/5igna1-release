@@ -64,9 +64,10 @@ internal class TutorialDialog(val activity: MainActivity, page: Int, private val
             tag = "tutorial-card"
             orientation = LinearLayout.VERTICAL
             setPadding(a.dp(20f), a.dp(12f), a.dp(20f), a.dp(16f))
-            background = a.detailBg(MainActivity.BG, MainActivity.PANEL)
+            background = a.bg(MainActivity.BG, MainActivity.OUTLINE)
         }
-        progress = a.text("", 12, MainActivity.MUTED).apply {
+        progress = a.section("").apply {
+            isAccessibilityHeading = false
             tag = "tutorial-progress"
             accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
         }
@@ -87,6 +88,7 @@ internal class TutorialDialog(val activity: MainActivity, page: Int, private val
         }
         val content = LinearLayout(a).apply { orientation = LinearLayout.VERTICAL }
         heading = a.text("", 20, MainActivity.WHITE).apply {
+            a.typography(this, 20, true)
             tag = "tutorial-heading"
             isAccessibilityHeading = true
             setPadding(0, a.dp(8f), 0, a.dp(16f))

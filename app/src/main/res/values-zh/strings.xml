@@ -315,6 +315,7 @@
     <string name="load_resumed">温度下降，摄像已恢复</string>
     <string name="load_preview_rate">预览最高%d fps</string>
     <string name="load_auto_prefix">自动 · </string>
+    <string name="settings_jump">跳转到分区</string>
     <string name="settings_modes">处理模式</string>
     <string name="settings_photo">照片</string>
     <string name="settings_video">普通视频</string>

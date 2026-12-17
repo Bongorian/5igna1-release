@@ -17,7 +17,9 @@ A camera tap does not set the AF region to the tapped coordinates. It requests a
 
 ## Camera workspace layout
 
-The top toolbar has light, location, audio, format, resolution and Settings, with readiness below it. **PHOTO/VIDEO** tabs sit above the shutter. Saved media is at bottom left, the shutter in the center and front/rear switching at bottom right. Focal-length buttons in the image select lenses on that side. Only cameras exposed by the device are selectable; RAW support and sizes follow the selected camera.
+The top toolbar has light, location, audio, format, resolution and Settings, with readiness below it. **PHOTO/VIDEO** tabs sit above the shutter. Saved media is at bottom left, the shutter in the center and front/rear switching at bottom right. Focal-length buttons select lenses on that side. They appear in the image in portrait and above the mode tabs in landscape. Only cameras exposed by the device are selectable; RAW support and sizes follow the selected camera.
+
+Use **Settings → Jump to section** to go straight to photo, video, metadata or app controls. The list follows the sections available for the current camera. Changes in Settings save immediately. In the camera workspace, LEVEL previews continuously and saves when you release the slider.
 
 Expand the **FAULT** bar using its chevron for the selected chain, +, shuffle and LEVEL. With LIVE ON, Pause, Trigger and Reset time are also shown. Expand FAULT if these controls are hidden. In landscape the image is on the left and controls on the right; collapsing the controls keeps the shutter accessible.
 

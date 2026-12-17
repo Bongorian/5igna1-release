@@ -31,13 +31,7 @@ internal object SignalSheet {
         val root = LinearLayout(a)
         root.setOrientation(LinearLayout.VERTICAL)
         root.setPadding(a.dp(18f), a.dp(10f), a.dp(18f), a.dp(12f))
-        root.setBackground(a.bg(MainActivity.BG, MainActivity.PANEL))
-        val handle = View(a)
-        handle.setBackground(a.detailBg(MainActivity.MUTED, 0))
-        val hp = LinearLayout.LayoutParams(a.dp(30f), a.dp(3f))
-        hp.gravity = Gravity.CENTER_HORIZONTAL
-        hp.bottomMargin = a.dp(20f)
-        root.addView(handle, hp)
+        root.setBackground(a.bg(MainActivity.BG, MainActivity.OUTLINE))
         val heading = a.title(title)
         heading.setMinHeight(a.dp(34f))
         root.addView(heading, LinearLayout.LayoutParams(-1, -2))
@@ -47,7 +41,9 @@ internal object SignalSheet {
         if (toolbar != null) root.addView(toolbar, LinearLayout.LayoutParams(-1, -2))
         val scroll = ScrollView(a)
         scroll.setFillViewport(false)
-        scroll.setVerticalScrollBarEnabled(false)
+        scroll.isVerticalScrollBarEnabled = true
+        scroll.scrollBarSize = a.dp(2f)
+        scroll.setPaddingRelative(0, 0, a.dp(5f), 0)
         scroll.addView(content)
         root.addView(scroll, LinearLayout.LayoutParams(-1, 0, 1f))
         val actions = a.row()
@@ -91,18 +87,21 @@ internal object SignalSheet {
         secondary: Int,
         action: Runnable?,
         fraction: Float,
+        headerAction: View? = null,
     ): Dialog {
         val dialog = Dialog(a)
         dialog.requestWindowFeature(Window.FEATURE_NO_TITLE)
         val root = LinearLayout(a)
         root.setOrientation(LinearLayout.VERTICAL)
         root.setPadding(a.dp(18f), a.dp(14f), a.dp(18f), a.dp(14f))
-        root.setBackground(a.bg(MainActivity.BG, MainActivity.PANEL))
+        root.setBackground(a.bg(MainActivity.BG, MainActivity.OUTLINE))
         val header = a.row()
         val heading = a.title(title)
         header.addView(heading, LinearLayout.LayoutParams(0, a.dp(ControlSize.STANDARD), 1f))
         heading.maxLines = 2
         heading.setAutoSizeTextTypeUniformWithConfiguration(12, MainActivity.TEXT_TITLE, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        if (headerAction != null)
+            header.addView(headerAction, LinearLayout.LayoutParams(-2, a.dp(ControlSize.STANDARD)))
         val close = a.iconButton(R.drawable.ic_close, a.getString(R.string.ui_close)).apply {
             tag = "sheet-close"
             setPadding(a.dp(10f), a.dp(10f), a.dp(10f), a.dp(10f))
@@ -115,7 +114,9 @@ internal object SignalSheet {
         close.setOnClickListener(OnClickListener@{ v: View? -> dialog.dismiss() })
         root.addView(header)
         val scroll = ScrollView(a)
-        scroll.setVerticalScrollBarEnabled(false)
+        scroll.isVerticalScrollBarEnabled = true
+        scroll.scrollBarSize = a.dp(2f)
+        scroll.setPaddingRelative(0, 0, a.dp(5f), 0)
         scroll.addView(content)
         val sp = LinearLayout.LayoutParams(-1, 0, 1f)
         sp.topMargin = a.dp(12f)
@@ -178,13 +179,14 @@ internal object SignalSheet {
                     14,
                     if (n == selected) MainActivity.LIME else MainActivity.WHITE,
                 )
+            a.pressFeedback(row)
             row.setTag("choice-" + n)
             row.setPadding(a.dp(16f), a.dp(14f), a.dp(16f), a.dp(14f))
             row.setMinHeight(a.dp(ControlSize.STANDARD))
             row.setBackground(
                 a.bg(
-                    MainActivity.PANEL,
-                    if (n == selected) 0x665F7940 else 0,
+                    if (n == selected) MainActivity.ACTIVE else MainActivity.PANEL,
+                    0,
                 )
             )
             row.setSelected(n == selected)
@@ -272,7 +274,9 @@ internal object SignalSheet {
         if (root.wide) {
             val controls = IntArray(2)
             root.controlsColumn.getLocationOnScreen(controls)
-            width = root.controlsColumn.width
+            // Editing hides both the controls and the fold rail. Use the freed rail width
+            // without moving the preview or crossing the window's safe right edge.
+            width = origin[0] + root.width - root.paddingRight - controls[0]
             editorHeight = usable
             x = controls[0] - bounds.left
             y = origin[1] + root.paddingTop - bounds.top

@@ -38,9 +38,12 @@ internal class QualityDialog(a: MainActivity) {
         options = a.cameraOptions
     }
 
-    fun heading(label: String?) {
-        val t = activity!!.text(label, 13, MainActivity.LIME)
-        activity.typography(t, MainActivity.TEXT_LABEL, true)
+    private val sections = mutableListOf<TextView>()
+    private var sectionPicker: Dialog? = null
+
+    private fun heading(label: String) {
+        val t = activity.section(label)
+        sections.add(t)
         val p = LinearLayout.LayoutParams(-1, activity.dp(32f))
         p.topMargin = if (content!!.childCount == 0) 0 else activity.dp(20f)
         p.bottomMargin = activity.dp(6f)
@@ -48,7 +51,8 @@ internal class QualityDialog(a: MainActivity) {
     }
 
     fun field(): TextView {
-        val t = activity!!.text("", MainActivity.TEXT_LABEL, MainActivity.WHITE)
+        val t = activity.text("", MainActivity.TEXT_LABEL, MainActivity.WHITE)
+        activity.pressFeedback(t)
         t.setPadding(activity.dp(12f), activity.dp(8f), activity.dp(12f), activity.dp(8f))
         t.setBackground(activity.bg(MainActivity.PANEL, 0))
         t.setMinHeight(activity.dp(ControlSize.STANDARD))
@@ -71,13 +75,35 @@ internal class QualityDialog(a: MainActivity) {
         )
     }
 
+    private fun showSheet() {
+        val body = requireNotNull(content)
+        val jump = activity.button(activity.getString(R.string.settings_jump)).apply {
+            tag = "settings-jump"
+            setTextColor(MainActivity.LIME)
+            setOnClickListener {
+                val scroll = body.parent as ScrollView
+                val labels = sections.map { it.text.toString() }.toTypedArray()
+                val current = sections.indexOfLast { it.top <= scroll.scrollY }.coerceAtLeast(0)
+                sectionPicker = SignalSheet.pick(activity, text.toString(), labels, current) { index ->
+                    val target = sections[index]
+                    target.isFocusableInTouchMode = true
+                    target.requestFocus()
+                    scroll.scrollTo(0, if (index == 0) 0 else target.top)
+                }
+            }
+        }
+        sheet = SignalSheet.content(activity, activity.getString(R.string.ui_settings),
+            body, 0, null, .87f, headerAction = jump).apply {
+            setOnDismissListener { sectionPicker?.dismiss() }
+        }
+    }
+
     fun show() {
-        val scroll = ScrollView(activity)
+        sections.clear()
         content = LinearLayout(activity)
         content!!.setOrientation(LinearLayout.VERTICAL)
         content!!.setPadding(0, 0, 0, activity!!.dp(8f))
         content!!.setBackgroundColor(MainActivity.BG)
-        scroll.addView(content)
         note(activity.getString(R.string.settings_saved_immediately))
         heading(activity.getString(R.string.settings_modes))
         if (!activity.tapMode && activity.externalCapture == null) {
@@ -120,9 +146,7 @@ internal class QualityDialog(a: MainActivity) {
             experimentalSection()
             appSection()
             refresh()
-            scroll.removeView(content)
-            sheet =
-                SignalSheet.content(activity, activity.getString(R.string.ui_settings), content, 0, null, .87f)
+            showSheet()
             return
         }
         heading(activity.getString(R.string.load_title))
@@ -309,7 +333,7 @@ internal class QualityDialog(a: MainActivity) {
             )
         rawMode!!.tag = "raw-video-enable"
         rawMode!!.setEnabled(options.rawVideoAvailable())
-        content!!.addView(rawMode, LinearLayout.LayoutParams(-1, activity.dp(ControlSize.STANDARD)))
+        content!!.addView(rawMode, LinearLayout.LayoutParams(-1, -2))
         rawMode!!.setOnCheckedChangeListener(
             OnCheckedChangeListener@{ button: CompoundButton?, checked: Boolean ->
                 draft.rawVideoEnabled = checked
@@ -370,18 +394,16 @@ internal class QualityDialog(a: MainActivity) {
                 persist()
             }
         )
-        content!!.addView(gps, LinearLayout.LayoutParams(-1, activity.dp(ControlSize.STANDARD)))
+        content!!.addView(gps, LinearLayout.LayoutParams(-1, -2))
         note(activity.getString(R.string.settings_metadata_hint))
         experimentalSection()
         appSection()
         refresh()
-        scroll.removeView(content)
-        sheet =
-            SignalSheet.content(activity, activity.getString(R.string.ui_settings), content, 0, null, .87f)
+        showSheet()
     }
 
     fun note(label: String?): TextView {
-        val note = activity!!.text(label, MainActivity.TEXT_BODY, MainActivity.MUTED)
+        val note = activity.text(label, MainActivity.TEXT_LABEL, MainActivity.MUTED)
         note.setLineSpacing(activity.dp(3f).toFloat(), 1f)
         val p = LinearLayout.LayoutParams(-1, -2)
         p.topMargin = activity.dp(5f)
@@ -393,7 +415,7 @@ internal class QualityDialog(a: MainActivity) {
     fun mode(label: Int, hint: Int, value: Boolean, tag: String?, changed: (Boolean) -> Unit) {
         val toggle = SignalToggle(activity, activity!!.getString(label), value)
         toggle.setTag(tag)
-        content!!.addView(toggle, LinearLayout.LayoutParams(-1, activity.dp(ControlSize.STANDARD)))
+        content!!.addView(toggle, LinearLayout.LayoutParams(-1, -2))
         note(activity.getString(hint))
         toggle.setOnCheckedChangeListener(
             OnCheckedChangeListener@{ view: CompoundButton?, checked: Boolean ->
