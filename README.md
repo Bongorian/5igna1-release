@@ -16,7 +16,7 @@ Serve this directory with any static HTTP server to preview. Check all relative 
 
 Updated 2026-10-03 after verifying the unauthenticated Japanese Google Play listing, including its purchase button and 1.7.5 release notes. The primary action is https://play.google.com/store/apps/details?id=com.bongorian.signa1 . Distribution is Japan, Taiwan, United States and Canada; pricing and device eligibility are shown by Play.
 
-The page describes released 1.7.5 features, not unreleased R8 optimization work. Historical 1.3.1 screenshots retain their version and provenance caption. The old recruitment form is no longer promoted; existing tester-form privacy disclosures remain applicable to previously collected responses.
+The 2026-12-17 update highlights GitHub 1.7.6 controls and links to the tagged guides and APK release. The Google Play listing remains the primary action and has a separate release schedule. Historical 1.3.1 screenshots retain their version and provenance caption. The old recruitment form is no longer promoted; existing tester-form privacy disclosures remain applicable to previously collected responses.
 
 ## Play Console privacy URL update
 
