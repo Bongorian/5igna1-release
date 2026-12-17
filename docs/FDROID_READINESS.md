@@ -16,7 +16,7 @@ The MR uses normal F-Droid server signing, not signature copying.
   including build/source scan and the binary scanner in `check apk` on the code-24 APK.
 - `com.google.android.play:app-update:2.1.0` is a `playImplementation` dependency.
   `src/fdroid/.../DistributionUpdates.kt` is a no-op. The generated F-Droid APK passed the independent non-free class scan.
-- Unreleased R8 optimization changes are not part of this candidate.
+- R8 optimizations introduced in 1.7.6 are not part of this candidate.
 
 [Replied to the review](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/48124#note_3960262300)
 with the pinned version and CI evidence. Maintainer testing, merge and public

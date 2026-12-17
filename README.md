@@ -1,6 +1,6 @@
 # 5igna1
 
-Version 1.7.5 adds photo-based effect-setting exchange, optional diagnostic copying, clearer viewer controls and a redesigned guide for randomization and LIVE. Video-mode confirmation vibration is disabled. See [controls](docs/USAGE.md).
+Version 1.7.6 opens the effects catalog directly from the camera, adds a Selected filter and groups settings by task. It also reuses RAW buffers and skips unnecessary GPU work during Network holds. See [controls](docs/USAGE.md).
 
 **Every glitch is an encounter.**
 
@@ -16,7 +16,7 @@ A camera for finding images in a broken signal. Shift the readout. Tear the colo
 
 ## One damaged system, fleeting moments
 
-This branch prepares **1.7.6 (versionCode 25)**. See the [pending changes](CHANGELOG.md). The offline quick start introduces capture and fault controls. Upgrading from 1.0.0 resets legacy effect settings for the new fault model and preserves saved captures.
+GitHub release **1.7.6 (versionCode 25)**. See the [changes](CHANGELOG.md). The offline quick start introduces capture and fault controls. Upgrading from 1.0.0 resets legacy effect settings for the new fault model and preserves saved captures.
 
 The same damaged system keeps its character while readout drift, exposure phase and brief loss incidents keep moving. Choose the fault points, watch the camera signal, and capture an instant. Ordinary time progression never shuffles your route or regenerates its identity.
 
