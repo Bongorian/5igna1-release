@@ -1424,8 +1424,11 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         advancedMode = settings.advancedMode
         if (settings.photoFormat == 1) settings.photoFormat = 2
         if (externalCapture == null) settings.save(getSharedPreferences("signal", 0))
-        geo.updateEnabled(settings.location)
-        if (settings.location && !geo.permitted()) requestLocationAccess()
+        // A previously revoked permission must not interrupt unrelated edits.
+        if (geo.enabled != settings.location) {
+            geo.updateEnabled(settings.location)
+            if (settings.location && !geo.permitted()) requestLocationAccess()
+        }
         ready(false)
         configureEngine()
         renderEffects()
@@ -1441,12 +1444,19 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         height: Int,
         detail: String,
     ) {
-        if (video != videoMode) return
+        if (video != videoMode || !resumed || isFinishing || isDestroyed) return
         if (settings.photoFormat != capturePhotoFormat) cancelEffectPreview()
         cameraOptions = options
         renderCameraLens()
-        if (!tapMode) this.settings = CaptureSettings(settings)
-        this.settings.location = geo.enabled
+        if (!tapMode) {
+            // The GL thread may finish after this activity has closed. Only the current
+            // UI callback can persist a camera fallback, never an external caller or TAP.
+            val requested = this.settings
+            val resolved = CaptureSettings(settings).apply { location = geo.enabled }
+            this.settings = resolved
+            if (externalCapture == null && resolved.outputDiffersFrom(requested))
+                resolved.save(getSharedPreferences("signal", 0))
+        }
         renderAudio()
         displayAspect = width / height.toFloat()
         val aw = previewArea.width

@@ -51,6 +51,11 @@ internal class CaptureSettings {
         rawVideoFps = other.rawVideoFps
     }
 
+    /** Only these fields can change during camera capability selection or session recovery. */
+    fun outputDiffersFrom(requested: CaptureSettings): Boolean =
+        photoFormat != requested.photoFormat || photoSize != requested.photoSize ||
+            rawVideo != requested.rawVideo || videoKey != requested.videoKey || codec != requested.codec
+
     fun save(p: SharedPreferences) {
         p.edit {
             putBoolean("experimentalSignals", experimentalSignals)

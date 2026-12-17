@@ -124,7 +124,8 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     fun background() {
         foreground = false
         foregroundWork.pause()
-        gl.post { close() }
+        // Invalidate pending configuration callbacks before queuing the GL teardown.
+        detach()
     }
 
     var tapInput: TapInput? = null
@@ -1048,8 +1049,6 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                 thermalMonitor.batteryC,
                 thermalMonitor.headroom,
             )
-            if (externalSession == null && appliedRevision == configRevision.get())
-                settings.save(context.getSharedPreferences("signal", 0))
             val catalog = requireNotNull(options)
             val actual = CaptureSettings(settings)
             val ow = outW
@@ -1272,7 +1271,6 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     fun failRawSession(reason: String?) {
         if (options != null) options!!.rawVideoFailure = reason
         settings.rawVideo = false
-        if (externalSession == null) settings.save(context.getSharedPreferences("signal", 0))
         status(reason + context.getString(R.string.ui_returning_to_standard_video))
         restart()
     }

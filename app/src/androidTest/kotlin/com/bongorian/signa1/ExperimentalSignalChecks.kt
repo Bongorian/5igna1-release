@@ -37,6 +37,16 @@ internal object ExperimentalSignalChecks {
                 val repeat = render(state)
                 val bypass = render(state, cfg.experimental(false))
                 try {
+                    for (control in Effects.CONTROLS[id]) {
+                        fun sample(value: Float) = render(state.edit(false, state.mask,
+                            state.parameters().with(id, control.key, value)))
+                        // Direction is cyclic and a blur axis is symmetric.
+                        val low = sample(0f)
+                        val high = sample(if (control.key == "direction") .25f else 1f)
+                        try {
+                            check(!low.sameAs(high)) { "Inactive ${Effects.name(id)} / ${control.key}" }
+                        } finally { low.recycle(); high.recycle() }
+                    }
                     check(image.sameAs(repeat)) { "Non-deterministic artifact ${Effects.name(id)}" }
                     check(bypass.sameAs(clean)) { "Experiment OFF changed pixels" }
                     var changed = 0

@@ -54,6 +54,14 @@ internal object CameraIntentChecks {
             report.append("ordinary photo/video launch: PASS\n")
             constrained.save(prefs)
             prefs.edit().putBoolean("sound",false).commit()
+            fun verifyPreferences(stage: String) {
+                val stored = CaptureSettings.load(prefs)
+                check(!stored.outputDiffersFrom(constrained) && stored.location && stored.rawVideoEnabled) {
+                    "$stage overwrote preferences: format=${stored.photoFormat}, size=${stored.photoSize}, " +
+                        "RAW=${stored.rawVideo}, location=${stored.location}, codec=${stored.codec}"
+                }
+            }
+            verifyPreferences("ordinary camera shutdown")
             // Both ordinary camera actions must resolve to the public activity.
             for (action in listOf(MediaStore.INTENT_ACTION_STILL_IMAGE_CAMERA,MediaStore.INTENT_ACTION_VIDEO_CAMERA,
                 MediaStore.ACTION_IMAGE_CAPTURE,MediaStore.ACTION_VIDEO_CAPTURE)) {
@@ -65,7 +73,9 @@ internal object CameraIntentChecks {
                 test.runOnMainSync {
                     context.startActivity(Intent().setComponent(ComponentName("com.bongorian.signa1.cameraclient",
                         "com.bongorian.signa1.cameraclient.CameraClient"))
-                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        // The test client broadcasts before finish(). Its preceding task may
+                        // still be closing when this case is launched. Never reuse that task.
+                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_MULTIPLE_TASK)
                         .putExtra("case",name).putExtra("video",video).putExtra("output",output)
                         .putExtra("invalid",invalid).putExtra("readonly",readonly).putExtra("writeFail",writeFail))
                 }
@@ -88,6 +98,7 @@ internal object CameraIntentChecks {
                 check(intent.getBooleanExtra("verified",false)) { "$name: ${intent.getStringExtra("error")}" }
                 if(!ok) check(intent.getBooleanExtra("untouched",false))
                 check(intent.getStringExtra("gps")==null)
+                verifyPreferences(name)
                 report.append(name).append(": PASS; generic capture candidate=").append(intent.getBooleanExtra("genericIncludesTarget",false)).append("\n")
                 return intent
             }
@@ -173,8 +184,7 @@ internal object CameraIntentChecks {
             check(uriResult.getStringExtra("sha256")==videoHash)
             context.contentResolver.delete(android.net.Uri.parse(uriResult.getStringExtra("returnedUri")),null,null)
 
-            val after=CaptureSettings.load(prefs)
-            check(after.photoFormat==2 && after.rawVideo && after.location && after.codec=="video/hevc")
+            verifyPreferences("external camera return")
             check(prefs.getString("last",null)==last)
             report.append("RAW/location/codec preferences and last media preserved; caller grants and cancellation verified")
             return report.toString()
@@ -186,7 +196,8 @@ internal object CameraIntentChecks {
             test.removeMonitor(monitor)
             context.unregisterReceiver(receiver)
             before.save(prefs)
-            prefs.edit().putBoolean("sound",sound).apply()
+            // Instrumentation may terminate the process immediately after this test.
+            check(prefs.edit().putBoolean("sound", sound).commit())
             test.activity=original
         }
     }

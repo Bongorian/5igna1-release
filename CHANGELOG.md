@@ -1,6 +1,7 @@
 # Changelog
 
 ## [1.7.6] - Unreleased
+- Prevent late camera configuration from overwriting saved output settings. Request location access only when enabling it or explicitly retrying.
 
 - Open effects directly from the camera, filter the catalog to selected effects, and use matching confirm and cancel buttons in both editors.
 - Group Settings into Modes, Photo, Video and App. Move media navigation below the image and ignore multi-finger or vertical gestures when switching capture modes.

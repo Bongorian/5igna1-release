@@ -466,7 +466,7 @@ class DeviceChecks : Instrumentation() {
                 checkNewEffects()
                 result.putString(
                     "result",
-                    "PASS all 13 fault shaders, every named control, snapshot replay, bypass and causal composition",
+                    "PASS sensor inputs, fault shaders, transport, model controls, snapshot replay, bypass and causal composition",
                 )
             } else if (action == "metadata") {
                 checkMetadata()
@@ -794,8 +794,11 @@ class DeviceChecks : Instrumentation() {
         val beforeAdvanced = activity!!.advancedMode
         val beforeAudio = activity!!.settings.resolutionAudio
         val beforeSound = activity!!.sound
+        val beforeLocation = activity!!.settings.location
         try {
             runOnMainSync {
+                // Simulate the OS revoking permission while a saved location preference is on.
+                if (!activity!!.geo.permitted()) activity!!.setLocationEnabled(true)
                 val q = QualityDialog(activity!!)
                 q.show()
                 if (findText(q.sheet!!.window!!.decorView, activity!!.getString(R.string.ui_apply)) != null)
@@ -859,7 +862,11 @@ class DeviceChecks : Instrumentation() {
                 reopened.sheet!!.dismiss()
             }
         } finally {
-            runOnMainSync { activity!!.advancedMode = beforeAdvanced; activity!!.savePrefs() }
+            runOnMainSync {
+                activity!!.setLocationEnabled(beforeLocation)
+                activity!!.advancedMode = beforeAdvanced
+                activity!!.savePrefs()
+            }
         }
     }
 
@@ -2468,6 +2475,10 @@ class DeviceChecks : Instrumentation() {
 
     @Throws(Exception::class)
     internal fun checkGpu() {
+        // Physical effects require live input and highlights. Transport requires
+        // a media/display chain and successive frames, not one isolated JPEG.
+        ExperimentalSignalChecks.run(targetContext)
+        FaultRenderChecks.run(targetContext, false, transportOnly = true)
         val jpeg = fixture()
         val clean =
             PhotoRenderer.render(
@@ -2490,7 +2501,7 @@ class DeviceChecks : Instrumentation() {
         val dir = File(getTargetContext().getFilesDir(), "verification")
         dir.mkdirs()
         for (id in Effects.ORDER) {
-            if (id == 0) continue
+            if (id == Effects.CLEAN || Effects.physical(id)) continue
             val selected = EffectState.defaults().single(id).amount(1f)
             var frame: EffectState.Frame? = null
             for (i in 1..199) {
@@ -2516,9 +2527,33 @@ class DeviceChecks : Instrumentation() {
                 if (probe.event.serial < 0) break
             }
             for (control in Effects.CONTROLS[id]) {
+                // transportCompare checks these pixel differences at media resolution with
+                // both ends of the connection. The standalone 192x256 fixture is too small.
+                if (control.key in setOf("reduce", "cable", "upconvert")) continue
+                val parameters = selected.parameters()
+                val p = when {
+                    control.key.startsWith("fpv") -> parameters.with(id, "streamModel", 1f)
+                    control.key in NetworkDisplay.keys -> parameters.with(id, "transport", 2f / 3)
+                    control.key == "ledRate" -> parameters.with(id, "transport", 1f)
+                    else -> parameters
+                }
+                if (control.key in setOf("networkInterval", "networkDuration", "networkRate", "ledRate")) {
+                    // Delivery timing changes the schedule, not the pixels of a single frame.
+                    fun timing(value: Float): Float? {
+                        val state = selected.edit(false, selected.mask, p.with(id, control.key, value))
+                        val node = evaluated(state, .5).nodes.single()
+                        return when (control.key) {
+                            "ledRate" -> node.internal["refreshRate"]
+                            "networkInterval" -> node.internal["eventPeriod"]
+                            "networkDuration" -> node.internal["eventDuration"]
+                            else -> node.mechanism["networkFps"]
+                        }
+                    }
+                    check(requireNotNull(timing(.25f)) != requireNotNull(timing(.75f))) { control.key }
+                    continue
+                }
                 var responds = false
                 for (time in doubleArrayOf(incidentTime, .08, 1.18, 2.78, 5.48, 8.18)) {
-                    val p = selected.parameters()
                     val low =
                         PhotoRenderer.render(
                             getTargetContext(),
