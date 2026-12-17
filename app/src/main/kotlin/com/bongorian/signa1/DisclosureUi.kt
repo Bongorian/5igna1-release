@@ -24,29 +24,27 @@ internal object DisclosureUi {
         }
     }
     private class Chevron(val direction: Int) : Drawable() {
+        private val path = Path()
         private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = MainActivity.MUTED; style = Paint.Style.STROKE; strokeCap = Paint.Cap.ROUND; strokeJoin = Paint.Join.ROUND
         }
         override fun draw(canvas: Canvas) {
             val w = bounds.width().toFloat(); val h = bounds.height().toFloat()
             paint.strokeWidth = w / 12f
+            path.rewind()
             if (direction <= 1) {
                 canvas.drawRoundRect(w*.08f,h*.18f,w*.92f,h*.82f,w*.08f,w*.08f,paint)
                 canvas.drawLine(w*.66f,h*.2f,w*.66f,h*.8f,paint)
-                val arrow = Path()
-                if (direction == 0) { arrow.moveTo(w*.3f,h*.36f);arrow.lineTo(w*.46f,h*.5f);arrow.lineTo(w*.3f,h*.64f) }
-                else { arrow.moveTo(w*.46f,h*.36f);arrow.lineTo(w*.3f,h*.5f);arrow.lineTo(w*.46f,h*.64f) }
-                canvas.drawPath(arrow,paint)
+                if (direction == 0) { path.moveTo(w*.3f,h*.36f);path.lineTo(w*.46f,h*.5f);path.lineTo(w*.3f,h*.64f) }
+                else { path.moveTo(w*.46f,h*.36f);path.lineTo(w*.3f,h*.5f);path.lineTo(w*.46f,h*.64f) }
+                canvas.drawPath(path,paint)
                 return
             }
-            val p = Path()
-            when (direction) {
-                0 -> { p.moveTo(w*.35f,h*.2f);p.lineTo(w*.65f,h*.5f);p.lineTo(w*.35f,h*.8f) }
-                1 -> { p.moveTo(w*.65f,h*.2f);p.lineTo(w*.35f,h*.5f);p.lineTo(w*.65f,h*.8f) }
-                2 -> { p.moveTo(w*.2f,h*.65f);p.lineTo(w*.5f,h*.35f);p.lineTo(w*.8f,h*.65f) }
-                else -> { p.moveTo(w*.2f,h*.35f);p.lineTo(w*.5f,h*.65f);p.lineTo(w*.8f,h*.35f) }
-            }
-            canvas.drawPath(p, paint)
+            val y = if (direction == 2) h * .65f else h * .35f
+            path.moveTo(w * .2f, y)
+            path.lineTo(w * .5f, h - y)
+            path.lineTo(w * .8f, y)
+            canvas.drawPath(path, paint)
         }
         override fun setAlpha(alpha: Int) { paint.alpha = alpha }
         override fun setColorFilter(filter: ColorFilter?) { paint.colorFilter = filter }

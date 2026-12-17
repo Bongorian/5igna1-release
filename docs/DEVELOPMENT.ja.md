@@ -7,7 +7,7 @@
 | 項目 | 値 |
 |---|---|
 | デバッグ版アプリID | `com.bongorian.signa1.debug` |
-| debug versionName / versionCode | see `app/build.gradle` (currently 1.4.0-debug / 13) |
+| debug versionName / versionCode | `app/build.gradle` の versionName に `-debug` を追加。versionCode は共通 |
 | minSdk | 31（Android 12） |
 | compileSdk / targetSdk | 36 |
 | Android Gradle Plugin | 8.10.1 |

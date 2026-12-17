@@ -1,5 +1,6 @@
 package com.bongorian.signa1
 
+import android.content.ContentResolver
 import android.content.ContentValues
 import android.graphics.Bitmap
 import android.hardware.camera2.CameraCharacteristics
@@ -175,10 +176,7 @@ internal fun GlitchEngine.publish(uri: Uri, video: Boolean, taken: Long) {
         ui.post { listener.saved(uri, video) }
         return
     }
-    val values = ContentValues()
-    values.put(MediaStore.MediaColumns.IS_PENDING, 0)
-    values.put(MediaStore.MediaColumns.DATE_TAKEN, taken)
-    context.contentResolver.update(uri, values, null, null)
+    context.contentResolver.publishPending(uri, taken)
     Log.i("Signal", "Saved " + uri + " video=" + video)
     ui.post(Runnable@{ listener.saved(uri, video) })
 }
@@ -191,4 +189,13 @@ internal fun GlitchEngine.discard(uri: Uri?) {
         } catch (e: Exception) {
             Log.w("Signal", "Cleanup", e)
         }
+}
+
+/** Only report success once the pending item actually became visible. */
+internal fun ContentResolver.publishPending(uri: Uri, taken: Long? = null) {
+    val values = ContentValues().apply {
+        put(MediaStore.MediaColumns.IS_PENDING, 0)
+        if (taken != null) put(MediaStore.MediaColumns.DATE_TAKEN, taken)
+    }
+    if (update(uri, values, null, null) != 1) throw IOException("MediaStore item missing at publication")
 }

@@ -11,6 +11,30 @@ class TimeContractTest {
         model.advance(time, FaultModel.Inputs().apply { sensorNs = stamp }, config)
     }
 
+    @Test fun sharedRoutesKeepCaptureModesInputsAndSessionEpochsIndependent() {
+        val state = EffectState.defaults().chain((1 shl Effects.NAMES.size) - 2)
+        val rgb = state.snapshot(false, 0)
+        val raw = state.snapshot(false, 2)
+        assertSame(rgb, state.snapshot(true, 2))
+        assertSame(raw, state.snapshot(false, 2))
+        assertEquals(state.mask, rgb.routeMask())
+        assertArrayEquals(state.forContext(false, 2).ids(), raw.ids())
+        assertEquals(0, state.snapshot(false, 1).routeMask())
+        rgb.ids().fill(0)
+        raw.activeIds(true).fill(0)
+        val model = FaultModel(42)
+        at(model, 0.0)
+        val first = model.apply(raw, live, 21)
+        at(model, 1.0)
+        val second = model.apply(raw, live.experimental(false), 22)
+        assertEquals(21L, first.sourceEpoch)
+        assertEquals(22L, second.sourceEpoch)
+        assertNotEquals(first.cameraNs, second.cameraNs)
+        assertTrue(first.ids().any(Effects::physical))
+        assertFalse(second.ids().any(Effects::physical))
+        assertArrayEquals(state.ids(), rgb.ids())
+    }
+
     @Test fun selectingEachVariantByMacroOrInternalKindProducesSameValues() {
         val model = FaultModel(42)
         at(model,0.0);at(model,1.25)

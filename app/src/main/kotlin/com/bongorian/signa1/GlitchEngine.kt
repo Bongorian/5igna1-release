@@ -292,16 +292,11 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     }
 
     fun faultFrame(state: EffectState): EffectState.Frame {
-        val frame = activeFaults()!!.apply(
-            if (rawVideoMode())
-                state.snapshot(
-                    false,
-                    1,
-                )
-            else state.snapshot(videoMode, settings.photoFormat),
+        val sourced = activeFaults().apply(
+            if (rawVideoMode()) state.snapshot(false, 1) else state.snapshot(videoMode, settings.photoFormat),
             activeFaultConfig().experimental(settings.experimentalSignals),
+            generation.toLong(),
         )
-        val sourced = frame.withSourceEpoch(generation.toLong())
         return if (tapInput == null) sourced else sourced.afterReadout()
     }
 
@@ -664,7 +659,20 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     fun captureFailed() { ui.post { listener.captureFailed() } }
 
     var segmentBytes: Long = 3500000000L // bounded files, no total recording time limit
+    // A delayed closure over PendingPhoto would keep a completed RAW array alive for 20+ seconds.
+    private val photoTimeout = Runnable {
+        if (pending != null) {
+            pending = null
+            photoBusy = false
+            ready(frameSeen)
+            status(context.getString(R.string.ui_photo_capture_timed_out))
+        }
+    }
     var pending: PendingPhoto? = null
+        private set(value) {
+            if (field != null) gl.removeCallbacks(photoTimeout)
+            field = value
+        }
     val catalogs: MutableMap<String?, CameraOptions?> = HashMap<String?, CameraOptions?>()
     val storageWatch: Runnable =
         object : Runnable {
@@ -1610,8 +1618,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                 !rawVideoMode() && (videoMode || settings.photoFormat == 0)
             val echo = if (echoEnabled) try {
                 timeEcho.sample(timestamp, echoConfig.echo, signalW, signalH) { buffer ->
-                    previewChain!!.render(inputTexture, inputExternal, inputMatrix, cleanFrame, buffer.width, buffer.height,
-                        signalW, signalH, buffer.fbo, buffer.texture)
+                    previewChain!!.sampleSource(inputTexture, inputExternal, inputMatrix, signalW, signalH, buffer)
                 }
             } catch (error: Exception) {
                 timeEcho.fail()
@@ -1700,8 +1707,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                     }
                     lastPreviewNs = lastFrameNs
                     adaptiveLoad.presented(lastFrameNs)
-                    var shownMask = 0
-                    for (id in state.ids()) shownMask = shownMask or (1 shl id)
+                    val shownMask = state.routeMask()
                     if (shownMask != liveUiMask || arrival - liveUiNs > 150000000L) {
                         liveUiMask = shownMask
                         liveUiNs = arrival
@@ -1785,7 +1791,6 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
         var bytes: ByteArray? = null
         var signal: Bitmap? = null
         var result: TotalCaptureResult? = null
-        var dispatched: Boolean = false
 
         init {
             cameraInfo = e.characteristics
@@ -1843,18 +1848,16 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                         captured = fullResolution
                     }
                     val shot = PendingPhoto(this, captured)
-                    pending = shot
                     if (settings.photoFormat == 0) {
                         current(window)
                         shot.signal = captured.read()
                         readback = shot.signal
                         shot.result = signalMetadata.get(shot.frame.cameraNs)
-                        shot.dispatched = true
-                        pending = null
                         status(context.getString(R.string.fault_capture_signal))
                         files.execute(Runnable@{ savePhoto(shot) })
                         return@Runnable
                     }
+                    pending = shot
                     status(context.getString(R.string.ui_capturing_at_full_resolution))
                     val still = cameraRequest(camera!!,CameraDevice.TEMPLATE_STILL_CAPTURE)
                     still.addTarget(stillReader!!.surface)
@@ -1903,17 +1906,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                         },
                         gl,
                     )
-                    gl.postDelayed(
-                        Runnable@{
-                            if (pending == shot && !shot.dispatched) {
-                                pending = null
-                                photoBusy = false
-                                ready(frameSeen)
-                                status(context.getString(R.string.ui_photo_capture_timed_out))
-                            }
-                        },
-                        proWaitMs(20000),
-                    )
+                    gl.postDelayed(photoTimeout, proWaitMs(20000))
                 } catch (e: Exception) {
                     readback?.recycle()
                     pending = null
@@ -1953,46 +1946,33 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     }
 
     fun imageAvailable(reader: ImageReader, ticket: Int) {
+        if (ticket != generation) return
         try {
             reader.acquireNextImage().use { image ->
-                if (image == null || ticket != generation || pending == null) return
-                val shot = pending
+                val shot = pending ?: return
+                if (image == null) return
                 val plane = image.planes[0]
-                val source = plane.buffer
-                if (image.format == ImageFormat.JPEG) {
-                    shot!!.bytes = ByteArray(source.remaining()).also { source.get(it) }
-                } else {
-                    val w = image.width
-                    val h = image.height
-                    val rowStride = plane.rowStride
-                    val pixelStride = plane.pixelStride
-                    shot!!.bytes = ByteArray(w * h * 2)
-                    for (y in 0..<h) for (x in 0..<w) {
-                        val src = y * rowStride + x * pixelStride
-                        val dst = (y * w + x) * 2
-                        shot.bytes!![dst] = source.get(src)
-                        shot.bytes!![dst + 1] = source.get(src + 1)
-                    }
-                }
+                shot.bytes = RawPlane.copy(plane.buffer, image.width, image.height, plane.rowStride, plane.pixelStride)
                 dispatchPhoto(shot)
             }
         } catch (e: Exception) {
+            if (pending == null) return
             pending = null
             photoBusy = false
             ready(frameSeen)
             error(context.getString(R.string.ui_could_not_read_capture_data), e)
+        } catch (_: OutOfMemoryError) {
+            pending = null
+            photoBusy = false
+            ready(frameSeen)
+            status(context.getString(R.string.ui_not_enough_memory_to_process_the_photo_lower))
         }
     }
 
-    fun dispatchPhoto(shot: PendingPhoto) {
-        if (shot.bytes == null || shot.result == null || shot.dispatched) return
-        shot.dispatched = true
+    private fun dispatchPhoto(shot: PendingPhoto) {
+        if (pending !== shot || shot.bytes == null || shot.result == null) return
         pending = null
-        status(
-            if (shot.settings.photoFormat == 0)
-                context.getString(R.string.ui_saving_full_resolution_effects)
-            else context.getString(R.string.ui_saving_raw_data)
-        )
+        status(context.getString(R.string.ui_saving_raw_data))
         files.execute(Runnable@{ savePhoto(shot) })
     }
 
@@ -2069,7 +2049,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                 MediaRecorder.OnErrorListener { r: MediaRecorder?, what: Int, extra: Int ->
                     gl.post(
                         Runnable@{
-                            if (recording) {
+                            if (recording && r === recorder) {
                                 stopVideo()
                                 status(
                                     context.getString(
@@ -2083,7 +2063,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
             )
             recorder!!.setOnInfoListener(
                 OnInfoListener@{ r: MediaRecorder?, what: Int, extra: Int ->
-                    if (!recording) return@OnInfoListener
+                    if (!recording || r !== recorder) return@OnInfoListener
                     if (what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_FILESIZE_APPROACHING) {
                         if (externalSession == null) prepareNextSegment()
                     }
@@ -2246,19 +2226,27 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
             var file: File? = null
             var combined: Uri? = null
             try {
-                if (audio == null) { publishWithMetadata(uri);return@execute }
-                file = TapAudio.remux(context,uri,audio)
-                combined = createMedia("mp4",taken)
-                context.contentResolver.openOutputStream(combined,"w")!!.use { output ->
-                    file.inputStream().use { input -> copy(input,output) }
-                }
-                publishWithMetadata(combined)
+                if (audio != null) {
+                    try {
+                        file = TapAudio.remux(context, uri, audio)
+                        combined = createMedia("mp4", taken)
+                        context.contentResolver.openOutputStream(combined, "w")!!.use { output ->
+                            file.inputStream().use { input -> copy(input, output) }
+                        }
+                        publishWithMetadata(combined)
+                        discard(uri)
+                        return@execute
+                    } catch (audioFailure: Exception) {
+                        discard(combined)
+                        // The original is still pending. Report the fallback only if it succeeds.
+                        publishWithMetadata(uri)
+                        error(context.getString(R.string.tap_audio_failed), audioFailure)
+                    }
+                } else publishWithMetadata(uri)
+            } catch (save: Exception) {
                 discard(uri)
-            } catch (error: Exception) {
-                discard(combined)
-                // Keep the already finished video if its source audio cannot be read/converted.
-                try { publishWithMetadata(uri) } catch (save: Exception) { discard(uri) }
-                error(context.getString(if (audio != null) R.string.tap_audio_failed else R.string.ui_could_not_save_the_video),error)
+                error(context.getString(R.string.ui_could_not_save_the_video), save)
+                if (final) captureFailed()
             } finally {
                 file?.delete()
                 if (final) gl.post {

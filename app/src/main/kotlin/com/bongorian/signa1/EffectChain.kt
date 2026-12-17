@@ -26,15 +26,17 @@ internal class EffectChain(private val source: String, private val supportsExter
         var sourceH = 0
 
         private fun bindScalars(values: Map<String, Float>) {
-            for ((name, value) in values) {
-                val scalar = scalars.getOrPut(name) { Scalar(GLES20.glGetUniformLocation(id, name)) }
-                if (scalar.location < 0) continue
-                val bits = value.toRawBits()
-                if (!scalar.initialized || scalar.bits != bits) {
-                    GLES20.glUniform1f(scalar.location, value)
-                    scalar.bits = bits
-                    scalar.initialized = true
-                }
+            for ((name, value) in values) bindScalar(name, value)
+        }
+
+        private fun bindScalar(name: String, value: Float) {
+            val scalar = scalars.getOrPut(name) { Scalar(GLES20.glGetUniformLocation(id, name)) }
+            if (scalar.location < 0) return
+            val bits = value.toRawBits()
+            if (!scalar.initialized || scalar.bits != bits) {
+                GLES20.glUniform1f(scalar.location, value)
+                scalar.bits = bits
+                scalar.initialized = true
             }
         }
 
@@ -54,8 +56,8 @@ internal class EffectChain(private val source: String, private val supportsExter
             }
             if (node != null) {
                 // Retain profile-then-mechanism override order, including overlapping names.
-                if (node.id == Effects.VHS || node.id == Effects.CRT) bindScalars(mapOf("transportKind" to (node.profile["transportKind"] ?: 0f)))
-                if (node.id == Effects.STREAM_ERROR) bindScalars(mapOf("streamKind" to (node.profile["streamKind"] ?: 0f)))
+                if (node.id == Effects.VHS || node.id == Effects.CRT) bindScalar("transportKind", node.profile["transportKind"] ?: 0f)
+                if (node.id == Effects.STREAM_ERROR) bindScalar("streamKind", node.profile["streamKind"] ?: 0f)
                 bindScalars(node.profile)
                 bindScalars(node.mechanism)
             }
@@ -64,11 +66,10 @@ internal class EffectChain(private val source: String, private val supportsExter
     }
 
     private val programs = HashMap<Int, Program>()
-    private val textures = IntArray(2)
-    private val fbos = IntArray(2)
-    private var bufferCount = 0
-    private var width = 0
-    private var height = 0
+    // Ordinary and transport passes are mutually exclusive. Share their scratch targets.
+    private val scratch = Array(2) { SignalBuffer() }
+    internal val scratchCount: Int get() = scratch.count { it.texture != 0 }
+    private val networkFrame = SignalBuffer()
     private val vertices: FloatBuffer =
         ByteBuffer.allocateDirect(32).order(ByteOrder.nativeOrder()).asFloatBuffer()
 
@@ -95,101 +96,16 @@ internal class EffectChain(private val source: String, private val supportsExter
         return result
     }
 
-    private fun allocate(w: Int, h: Int, count: Int) {
-        if (width == w && height == h && bufferCount == count) return
-        GLES20.glDeleteTextures(2, textures, 0)
-        GLES20.glDeleteFramebuffers(2, fbos, 0)
-        textures.fill(0)
-        fbos.fill(0)
-        bufferCount = 0
-        height = 0
-        width = height
-        GLES20.glGenTextures(count, textures, 0)
-        GLES20.glGenFramebuffers(count, fbos, 0)
-        for (i in 0..<count) {
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, textures[i])
-            GLES20.glTexParameteri(
-                GLES20.GL_TEXTURE_2D,
-                GLES20.GL_TEXTURE_MIN_FILTER,
-                GLES20.GL_LINEAR,
-            )
-            GLES20.glTexParameteri(
-                GLES20.GL_TEXTURE_2D,
-                GLES20.GL_TEXTURE_MAG_FILTER,
-                GLES20.GL_LINEAR,
-            )
-            GLES20.glTexParameteri(
-                GLES20.GL_TEXTURE_2D,
-                GLES20.GL_TEXTURE_WRAP_S,
-                GLES20.GL_CLAMP_TO_EDGE,
-            )
-            GLES20.glTexParameteri(
-                GLES20.GL_TEXTURE_2D,
-                GLES20.GL_TEXTURE_WRAP_T,
-                GLES20.GL_CLAMP_TO_EDGE,
-            )
-            GLES20.glTexImage2D(
-                GLES20.GL_TEXTURE_2D,
-                0,
-                GLES20.GL_RGBA,
-                w,
-                h,
-                0,
-                GLES20.GL_RGBA,
-                GLES20.GL_UNSIGNED_BYTE,
-                null,
-            )
-            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbos[i])
-            GLES20.glFramebufferTexture2D(
-                GLES20.GL_FRAMEBUFFER,
-                GLES20.GL_COLOR_ATTACHMENT0,
-                GLES20.GL_TEXTURE_2D,
-                textures[i],
-                0,
-            )
-            check(
-                GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) ==
-                    GLES20.GL_FRAMEBUFFER_COMPLETE
-            ) {
-                "Chain GPU memory: lower resolution"
-            }
-        }
-        width = w
-        height = h
-        bufferCount = count
+    private fun trimScratch(used: Int) {
+        for (i in used until scratch.size) if (scratch[i].texture != 0) scratch[i].release()
     }
 
-    private class StageBuffer {
-        var texture = 0
-        var fbo = 0
-        var w = 0
-        var h = 0
-        fun allocate(width: Int, height: Int) {
-            if (w == width && h == height && texture != 0) return
-            release()
-            val ids = IntArray(1)
-            GLES20.glGenTextures(1, ids, 0); texture = ids[0]
-            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, texture)
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MIN_FILTER, GLES20.GL_LINEAR)
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_LINEAR)
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_S, GLES20.GL_CLAMP_TO_EDGE)
-            GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_WRAP_T, GLES20.GL_CLAMP_TO_EDGE)
-            GLES20.glTexImage2D(GLES20.GL_TEXTURE_2D, 0, GLES20.GL_RGBA, width, height, 0, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, null)
-            GLES20.glGenFramebuffers(1, ids, 0); fbo = ids[0]
-            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo)
-            GLES20.glFramebufferTexture2D(GLES20.GL_FRAMEBUFFER, GLES20.GL_COLOR_ATTACHMENT0, GLES20.GL_TEXTURE_2D, texture, 0)
-            check(GLES20.glCheckFramebufferStatus(GLES20.GL_FRAMEBUFFER) == GLES20.GL_FRAMEBUFFER_COMPLETE) { "Transport GPU memory" }
-            w = width; h = height
-        }
-        fun release() {
-            if (texture != 0) GLES20.glDeleteTextures(1, intArrayOf(texture), 0)
-            if (fbo != 0) GLES20.glDeleteFramebuffers(1, intArrayOf(fbo), 0)
-            texture = 0; fbo = 0; w = 0; h = 0
-        }
+    private fun resetNetwork() {
+        networkValid = false
+        networkSnapshot = null
+        networkFrame.release()
     }
 
-    private val transportBuffers = arrayOf(StageBuffer(), StageBuffer())
-    private val networkFrame = StageBuffer()
     private var networkValid = false
     private var networkIdentity = 0L
     private val networkDelivery = NetworkDelivery()
@@ -216,6 +132,14 @@ internal class EffectChain(private val source: String, private val supportsExter
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
     }
 
+    /** TIME ECHO samples the source before effects. Sampling must leave delivery history intact. */
+    fun sampleSource(texture: Int, oes: Boolean, transform: FloatArray, sourceW: Int, sourceH: Int,
+                     destination: SignalBuffer) {
+        drawStage(texture, oes, transform, null, sourceW, sourceH, destination.fbo,
+            destination.width, destination.height)
+        check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "Source sampling failed" }
+    }
+
     private fun renderTransport(texture: Int, oes: Boolean, transform: FloatArray?, frame: EffectState.Frame,
                                 w: Int, h: Int, sourceW: Int, sourceH: Int, target: Int, targetTexture: Int) {
         var input = texture
@@ -223,6 +147,7 @@ internal class EffectChain(private val source: String, private val supportsExter
         var first = true
         var analog = false
         var nearest = false
+        var used = 0
         var networkUsed = false
         var finalWritten = false
         for (node in frame.nodes) {
@@ -256,7 +181,11 @@ internal class EffectChain(private val source: String, private val supportsExter
                 finalWritten = true
                 break
             }
-            val buffer = if (network) networkFrame else transportBuffers.first { it.texture != input }
+            val buffer = if (network) networkFrame else {
+                val index = if (scratch[0].texture == input) 1 else 0
+                used = max(used, index + 1)
+                scratch[index]
+            }
             if (network && (networkOutputW != w || networkOutputH != h || networkIdentity != node.identity.seed || networkEpoch != frame.sourceEpoch)) networkValid = false
             val now = frame.deliveryNs
             if (!network || networkDelivery.update(now, node.mechanism["networkFps"] ?: 0f,
@@ -268,9 +197,10 @@ internal class EffectChain(private val source: String, private val supportsExter
                     if (node.id == Effects.CRT && kind == 3) oh else ih, buffer.fbo, ow, oh)
                 if (network) { networkValid = true; networkIdentity = node.identity.seed; networkOutputW = w; networkOutputH = h; networkEpoch = frame.sourceEpoch; networkSnapshot = frame }
             }
-            input = buffer.texture; iw = buffer.w; ih = buffer.h; first = false
+            input = buffer.texture; iw = buffer.width; ih = buffer.height; first = false
         }
-        if (!networkUsed) { networkValid = false; networkSnapshot = null; networkFrame.release() }
+        if (!networkUsed) resetNetwork()
+        trimScratch(used)
         if (nearest && !first) {
             GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, input)
             GLES20.glTexParameteri(GLES20.GL_TEXTURE_2D, GLES20.GL_TEXTURE_MAG_FILTER, GLES20.GL_NEAREST)
@@ -297,13 +227,18 @@ internal class EffectChain(private val source: String, private val supportsExter
             renderTransport(texture, oes, transform, frame, w, h, sourceW, sourceH, target, targetTexture)
             return
         }
-        if (networkValid) { networkValid = false; networkSnapshot = null; networkFrame.release() }
-        transportBuffers.forEach { if (it.texture != 0) it.release() }
+        if (networkFrame.texture != 0) resetNetwork()
         val count = frame.nodes.size
         // Opt in only for an owned RGBA8 target texture of exactly w × h. The callers keep it
         // unpublished until render returns. Unknown targets and source aliases use private buffers.
         val borrowTarget = count > 1 && target != 0 && targetTexture != 0 && targetTexture != texture
-        if (count > 1) allocate(w, h, if (borrowTarget) 1 else 2)
+        val needed = when {
+            count <= 1 -> 0
+            borrowTarget || count == 2 -> 1
+            else -> 2
+        }
+        trimScratch(needed)
+        for (i in 0 until needed) scratch[i].allocate(w, h)
         var input = texture
         val passes = max(1, count)
         GLES20.glViewport(0, 0, w, h)
@@ -314,8 +249,8 @@ internal class EffectChain(private val source: String, private val supportsExter
             val first = i == 0
             val last = i == passes - 1
             val destination = if (borrowTarget) {
-                if ((passes - i) % 2 == 1) target else fbos[0]
-            } else if (last) target else fbos[i % 2]
+                if ((passes - i) % 2 == 1) target else scratch[0].fbo
+            } else if (last) target else scratch[i % 2].fbo
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, destination)
             val node = if (count == 0) null else frame.nodes.get(i)
             val program = program(if (node == null) Effects.CLEAN else node.id, first && oes)
@@ -332,24 +267,15 @@ internal class EffectChain(private val source: String, private val supportsExter
             }
             GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
             if (!last) input = if (borrowTarget) {
-                if (destination == target) targetTexture else textures[0]
-            } else textures[i % 2]
+                if (destination == target) targetTexture else scratch[0].texture
+            } else scratch[i % 2].texture
         }
         check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "Fault GPU draw failed" }
     }
 
     fun releaseBuffers() {
-        transportBuffers.forEach { it.release() }
-        networkFrame.release()
-        networkValid = false
-        networkSnapshot = null
-        GLES20.glDeleteTextures(2, textures, 0)
-        GLES20.glDeleteFramebuffers(2, fbos, 0)
-        textures.fill(0)
-        fbos.fill(0)
-        bufferCount = 0
-        height = 0
-        width = height
+        trimScratch(0)
+        resetNetwork()
     }
 
     fun release() {

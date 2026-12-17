@@ -4,10 +4,7 @@
     <string name="ui_open_the_last_saved_video" formatted="false">"Open the last saved video"</string>
     <string name="ui_open_the_last_saved_photo" formatted="false">"Open the last saved photo"</string>
     <string name="ui_open_the_last_saved_raw_video_zip" formatted="false">"Open the last saved RAW video ZIP"</string>
-    <string name="ui_select_an_option_then_apply" formatted="false">"Select an option, then apply"</string>
-    <string name="ui_photo_full_resolution" formatted="false">"Photo · signal capture"</string>
     <string name="ui_processed_jpeg" formatted="false">JPG</string>
-    <string name="ui_raw_dng_original" formatted="false">"RAW / DNG original"</string>
     <string name="ui_raw_dng_sensor_processing" formatted="false">RAW</string>
     <string name="ui_save_format" formatted="false">"Save format"</string>
     <string name="ui_standard_prefer_12_mp_or_less" formatted="false">"Standard (prefer 12 MP or less)"</string>
@@ -17,8 +14,6 @@
     <string name="ui_85_smaller_files" formatted="false">"85 · Smaller files"</string>
     <string name="ui_95_high_quality" formatted="false">"95 · High quality"</string>
     <string name="ui_100_best_quality" formatted="false">"100 · Best quality"</string>
-    <string name="ui_video_resolution_and_frame_rate" formatted="false">"Video · Resolution and frame rate"</string>
-    <string name="ui_raw_video_dng_sequence_experimental" formatted="false">"RAW video / DNG sequence (experimental)"</string>
     <string name="ui_saves_original_silent_dng_frames_as_a_zip" formatted="false">"\nSaves original, silent DNG frames as a ZIP in Download / 5igna1. Regular video players cannot play it directly. Extract the ZIP and develop the frames in RAW-compatible software. Effects and LIVE FAULT are not applied."</string>
     <string name="ui_raw_video_resolution" formatted="false">"RAW video resolution"</string>
     <string name="ui_fps_target" formatted="false">" fps / target"</string>
@@ -33,12 +28,8 @@
     <string name="ui_encoder_maximum" formatted="false">"Encoder maximum"</string>
     <string name="ui_1f_mbps_approx_0f_mb_min" formatted="false">" · %.1f Mbps / approx. %.0f MB/min"</string>
     <string name="ui_video_quality" formatted="false">"Video quality"</string>
-    <string name="ui_location_and_exif" formatted="false">"Location and EXIF"</string>
     <string name="ui_save_capture_location" formatted="false">"Save capture location"</string>
-    <string name="ui_photos_include_the_date_device_exposure_iso_and" formatted="false">"Photos include the date, device, exposure, ISO and effects. With location enabled, an available location is added to photo GPS and video location tags. No location tag is added when a fix is unavailable.\n\nRAW processing changes sensor rows, pixels and bits. Its preview is an approximation. Open DNG files in RAW-compatible software.\n\nStandard and RAW videos split into files at about 3.5 GB. Recording stops when storage is low. RAW fps is a target, not a guarantee. Dropped frames and timestamps are recorded inside the ZIP. Keep the app in the foreground while recording."</string>
     <string name="ui_privacy_policy_support" formatted="false">"Privacy policy / Support"</string>
-    <string name="ui_capture_settings" formatted="false">"CAPTURE / Settings"</string>
-    <string name="ui_resolution_format_and_location" formatted="false">"Resolution, format and location"</string>
     <string name="ui_raw_video_resolution_39" formatted="false">"RAW video resolution\n"</string>
     <string name="ui_raw_video_target_frame_rate_d_fps_approx" formatted="false">"RAW video target frame rate\n%d fps · approx. %.0f MB/s"</string>
     <string name="ui_photo_format" formatted="false">"Photo format\n"</string>
@@ -67,38 +58,27 @@
     <string name="ui_estimated_raw_limit" formatted="false">" / Estimated RAW limit "</string>
     <string name="ui_continuous_raw_output_is_unavailable_on_this_camera" formatted="false">"Continuous RAW output is unavailable on this camera"</string>
     <string name="ui_raw_output_available_checked_when_selected" formatted="false">"RAW output available · Checked when selected"</string>
-    <string name="ui_about_5igna1_and_privacy_policy" formatted="false">"About 5igna1 and privacy policy"</string>
-    <string name="ui_settings_raw" formatted="false">"Settings / RAW"</string>
     <string name="ui_capture_and_language_settings" formatted="false">"Capture and language settings"</string>
     <string name="ui_camera_preview_tap_to_focus" formatted="false">"Camera preview. Tap to focus."</string>
-    <string name="ui_adjust" formatted="false">"Adjust"</string>
-    <string name="ui_chain" formatted="false">"＋ Chain"</string>
     <string name="ui_live_fault_current_chain" formatted="false">"FAULT STATE"</string>
     <string name="ui_strength" formatted="false">"LEVEL"</string>
-    <string name="ui_random" formatted="false">"RESEED"</string>
     <string name="ui_tap_to_randomize_an_effect_hold_to_randomize" formatted="false">"Generate a random chain and controls. Hold to reseed the current chain."</string>
     <string name="ui_toggle_live_fault" formatted="false">"Toggle LIVE FAULT"</string>
     <string name="ui_live_fault_settings" formatted="false">"LIVE FAULT settings"</string>
     <string name="ui_photo" formatted="false">"Photo"</string>
     <string name="ui_video" formatted="false">"Video"</string>
     <string name="ui_take_a_photo" formatted="false">"Take a photo"</string>
-    <string name="ui_switch_front_and_rear_cameras" formatted="false">"Switch front and rear cameras"</string>
     <string name="ui_light_off" formatted="false">"Light OFF"</string>
     <string name="ui_light_on" formatted="false">"Light ON"</string>
     <string name="ui_audio_on" formatted="false">"Audio ON"</string>
     <string name="ui_audio_off" formatted="false">"Audio OFF"</string>
     <string name="ui_preview_editing" formatted="false">"  PREVIEW / Editing  "</string>
     <string name="ui_edits_discarded_because_the_capture_mode_changed" formatted="false">"Edits discarded because the capture mode changed"</string>
-    <string name="ui_original_sensor_data_no_effects" formatted="false">"Original sensor data / No effects"</string>
-    <string name="ui_raw_preview" formatted="false">"RAW preview / "</string>
-    <string name="ui_stages" formatted="false">" stages · "</string>
     <string name="ui_tap_to_view_the_full_chain" formatted="false">" · Tap to view the full chain"</string>
-    <string name="ui_original_raw_is_not_processed" formatted="false">"Original RAW is not processed"</string>
     <string name="ui_start_video_recording" formatted="false">"Start video recording"</string>
     <string name="ui_video_is_unavailable_on_this_camera" formatted="false">"Video is unavailable on this camera"</string>
     <string name="ui_apply_or_discard_your_edits_before_capturing" formatted="false">"Apply or discard your edits before capturing"</string>
     <string name="ui_preparing_the_camera" formatted="false">"Preparing the camera"</string>
-    <string name="ui_open_your_captured_photos_and_videos_here" formatted="false">"Open your captured photos and videos here"</string>
     <string name="ui_photos_are_in_pictures_videos_in_movies_and" formatted="false">Photos and MP4 videos are in DCIM / 5igna1. RAW video ZIPs are in Download / 5igna1.</string>
     <string name="ui_failed" formatted="false">"failed"</string>
     <string name="ui_could_not" formatted="false">"Could not"</string>
@@ -127,7 +107,6 @@
     <string name="ui_do_not_save_location" formatted="false">"Do not save location"</string>
     <string name="ui_cancel" formatted="false">"Cancel"</string>
     <string name="ui_change_settings_after_capture_finishes" formatted="false">"Change settings after capture finishes"</string>
-    <string name="ui_loading_camera_information" formatted="false">"Loading camera information"</string>
     <string name="ui_raw_silent" formatted="false">"RAW · Silent"</string>
     <string name="ui_check_location_permissions" formatted="false">"Check location permissions"</string>
     <string name="ui_location_service_unavailable" formatted="false">"Location service unavailable"</string>
@@ -167,7 +146,6 @@
     <string name="ui_clear_selection" formatted="false">"Clear selection"</string>
     <string name="ui_reset" formatted="false">"Reset"</string>
     <string name="ui_reseed" formatted="false">"RESEED"</string>
-    <string name="ui_preview_apply_to_save_back_to_discard" formatted="false">"Preview · Apply to save, Back to discard"</string>
     <string name="ui_back" formatted="false">"Back"</string>
     <string name="ui_apply" formatted="false">"Apply"</string>
     <string name="ui_frames_dropped_253" formatted="false">" frames / dropped "</string>
@@ -179,14 +157,9 @@
     <string name="ui_allow_camera_access" formatted="false">"Allow camera access"</string>
     <string name="ui_raw_is_unavailable_on_this_camera_switched_to" formatted="false">"RAW is unavailable on this camera. Switched to JPG."</string>
     <string name="ui_raw_video_is_unavailable_on_this_camera" formatted="false">"RAW video is unavailable on this camera"</string>
-    <string name="ui_camera_disconnected_select_your_settings_again" formatted="false">"Camera disconnected. Select your settings again."</string>
-    <string name="ui_camera_error" formatted="false">"Camera error "</string>
-    <string name="ui_select_your_settings_again" formatted="false">" · Select your settings again"</string>
     <string name="ui_could_not_open_the_camera" formatted="false">"Could not open the camera"</string>
     <string name="ui_raw_sequence" formatted="false">"RAW sequence · "</string>
     <string name="ui_target" formatted="false">" / Target "</string>
-    <string name="ui_raw_original" formatted="false">"RAW original"</string>
-    <string name="ui_processed_raw" formatted="false">"Processed RAW"</string>
     <string name="ui_could_not_receive_continuous_raw_frames" formatted="false">"Could not receive continuous RAW frames"</string>
     <string name="ui_could_not_configure_the_preview" formatted="false">"Could not configure the preview"</string>
     <string name="ui_simultaneous_raw_and_preview_output_is_unsupported" formatted="false">"Simultaneous RAW and preview output is unsupported"</string>
@@ -203,7 +176,6 @@
     <string name="ui_could_not_capture" formatted="false">"Could not capture"</string>
     <string name="ui_could_not_read_raw_frames" formatted="false">"Could not read RAW frames"</string>
     <string name="ui_could_not_read_capture_data" formatted="false">"Could not read capture data"</string>
-    <string name="ui_saving_full_resolution_effects" formatted="false">Saving the processed signal…</string>
     <string name="ui_saving_raw_data" formatted="false">"Saving RAW data…"</string>
     <string name="ui_no_location_fix_saved_without_gps" formatted="false">"No location fix. Saved without GPS."</string>
     <string name="ui_could_not_save_the_photo" formatted="false">"Could not save the photo"</string>
@@ -224,16 +196,13 @@
     <string name="language_summary">"Language"</string>
     <string name="camera_settings_unavailable">"Camera settings are available after camera access is granted. You can change the app language here."</string>
     <string name="ui_open_source_licenses">"Open-source licenses"</string>
-    <string name="fault_points" formatted="false">"FAULT POINTS"</string>
     <string name="fault_live_title" formatted="false">LIVE FAULT</string>
-    <string name="fault_live_description" formatted="false">"Each fault keeps its identity and its own motion. LIVE couples the device to that system. Unavailable inputs contribute nothing."</string>
     <string name="fault_motion" formatted="false">Motion &amp; rotation</string>
     <string name="fault_timing" formatted="false">Camera exposure &amp; readout timing</string>
     <string name="fault_thermal" formatted="false">Temperature</string>
     <string name="fault_cpu" formatted="false">Processing pressure</string>
     <string name="fault_audio" formatted="false">Audio amplitude</string>
     <string name="fault_sensitivity" formatted="false">"Device coupling sensitivity"</string>
-    <string name="fault_mains_60" formatted="false">"60 Hz lighting (off: 50 Hz)"</string>
     <string name="fault_incident" formatted="false">"incident"</string>
     <string name="fault_edit_after_recording" formatted="false">"Stop recording to preview a fault edit."</string>
     <string name="fault_capture_signal" formatted="false">Capturing the processed signal…</string>
@@ -294,9 +263,6 @@
     <string name="fault_add_remove" formatted="false">"Add / remove"</string>
     <string name="fault_remove" formatted="false">"Remove"</string>
     <string name="fault_chain_empty" formatted="false">"Choose faults below"</string>
-    <string name="fault_chain_hint" formatted="false">"Tap to combine. Order follows the signal path. Tap a selected fault above to adjust."</string>
-    <string name="fault_format_original">RAW original</string>
-    <string name="fault_format_processed">RAW</string>
     <string name="fault_requires_rgb">This effect needs a processed image. Switch the capture format to use it. Your RAW chain is kept.</string>
     <string name="fault_switch_mp4">Switch to MP4 and use</string>
     <string name="fault_switch_jpeg">Switch to JPG and use</string>
@@ -326,7 +292,6 @@
     <string name="live_style">Variation pattern</string>
     <string name="live_clock">Time progression</string>
     <string name="live_speed">Evolution speed / reverse</string>
-    <string name="live_tempo">Variation period</string>
     <string name="live_cycle">Variation / repeat period</string>
     <string name="live_depth">Variation amount</string>
     <string name="live_division">Update interval</string>
@@ -335,7 +300,6 @@
     <string name="live_hold_hint">Hold or resume the fault state</string>
     <string name="live_hit_hint">Trigger a temporary fault at the current moment</string>
     <string name="live_reset_hint">Restart the fault timeline</string>
-    <string name="live_sources">Device inputs</string>
     <string name="live_mains">Lighting frequency</string>
     <string name="ui_event_seed_hint">A fixed seed repeats incidents with the same fault time, inputs and settings. AUTO changes each session.</string>
     <string name="ui_advanced_settings_hint">Show internal parameters and retain the displayed RGB frame for precise capture. OFF keeps fault values and processing, while reusing a single output buffer to reduce memory. The captured frame may differ from the displayed frame.</string>
@@ -357,17 +321,13 @@
     <string name="settings_raw_video">RAW video · experimental</string>
     <string name="settings_metadata">Saved information</string>
     <string name="settings_app">App</string>
-    <string name="settings_summary">Modes · quality · storage · app</string>
     <string name="expert_mode">EXPERT MODE</string>
     <string name="expert_hint">Disables app throttling, cooling pauses and preview frame skipping. Heat and battery use increase. Android and device protections remain active.</string>
     <string name="expert_active">EXPERT · uncapped</string>
     <string name="expert_load_hint">EXPERT removes preview pacing limits and renders as fast as processing allows. Photo preview requests the fastest supported capture rate at the selected size. Choose resolution and video fps below.</string>
     <string name="settings_metadata_hint">Photos include the date, device, exposure, ISO and effects. With location enabled, an available location is added to photo GPS and video location tags. No location tag is added when a fix is unavailable.</string>
     <string name="settings_raw_enable">Enable RAW video switching</string>
-    <string name="capture_gps_on">GPS · ON</string>
-    <string name="capture_gps_off">GPS · OFF</string>
     <string name="fault_state_hint">Transient event intensity. Fixed faults and intrinsic motion can still be active at 0%.</string>
-    <string name="fault_state_count">%1$d FAULTS</string>
     <string name="camera_reconnecting">Reconnecting camera…</string>
     <string name="camera_retry_hint">Preview unavailable · tap the preview to reconnect</string>
     <string name="capture_record_audio">Video audio recording</string>
@@ -416,7 +376,6 @@
     <string name="input_thermal">Temperature proxy</string>
     <string name="input_cpu">App CPU load</string>
     <string name="physical_artifact">IMAGE ARTIFACT</string>
-    <string name="physical_artifact_hint">Experimental image artifacts simulate normal capture limitations, separately from hardware faults. Temperature is a device proxy, not measured sensor temperature.</string>
     <string name="fault_control_amount">Amount</string>
     <string name="fault_control_floor">Constant contribution</string>
     <string name="fault_control_grain">Grain size</string>
@@ -443,7 +402,6 @@
     <string name="tap_loading">TAP · loading media…</string>
     <string name="tap_ready">TAP · READOUT → DATA</string>
     <string name="tap_failed">Could not read this media file</string>
-    <string name="recording_service_failed">Could not keep recording active</string>
     <string name="settings_experiments">Experimental features</string>
     <string name="transport_model">Model</string>
     <string name="transport_reduce">Reduce resolution at the media stage</string>
@@ -460,9 +418,6 @@
     <string name="transport_sync_loss">Sync disturbance / reflection</string>
     <string name="transport_contact">Cable contact loss</string>
     <string name="transport_interference">Interference</string>
-    <string name="transport_resolution_loss">Resolution loss</string>
-    <string name="transport_packet_loss">Packet loss</string>
-    <string name="transport_stall">Congestion / frame stalls</string>
     <string name="transport_pitch">LED module pitch</string>
     <string name="transport_module_loss">Failed modules</string>
     <string name="transport_refresh">Refresh flicker</string>
@@ -477,7 +432,6 @@
     <string name="seed_no_target">No active fault uses a seed.</string>
     <string name="seed_chain_done">Regenerated active fault seeds. Controls unchanged.</string>
     <string name="seed_fixed_hint">Fixed values and fixed EVENT SEED are retained. Return them to AUTO to follow the new seed.</string>
-    <string name="tap_mode">Imported media · TAP</string>
     <string name="feedback_title">Feedback / report bug</string>
     <string name="feedback_hint">Review your message, then open your email app to send it to %1$s. Nothing is sent automatically. You can also copy the draft.</string>
     <string name="feedback_subject">Subject</string>
@@ -552,7 +506,6 @@
     <string name="exposure_clock_fault">0 · FAULT time only</string>
     <string name="exposure_clock_measured">1 · Measured exposure timing + FAULT oscillator</string>
     <string name="camera_flip_facing">Switch front / rear camera</string>
-    <string name="chain_choose">Choose</string>
     <string name="chain_details">Details</string>
     <string name="chain_add">Add</string>
     <string name="chain_counts">Selected %1$d · Applied %2$d</string>
@@ -612,9 +565,6 @@
     <string name="capture_label_tap">TAP</string>
     <string name="workspace_expand">Show camera controls</string>
     <string name="workspace_collapse">Collapse camera controls</string>
-    <string name="disclosure_open">Open</string>
-    <string name="disclosure_close">Close</string>
-    <string name="workspace_controls">Panel</string>
     <string name="disclosure_expanded">Expanded</string>
     <string name="disclosure_collapsed">Collapsed</string>
     <string name="play_update_checking">Checking for updates…\nOpen Google Play</string>

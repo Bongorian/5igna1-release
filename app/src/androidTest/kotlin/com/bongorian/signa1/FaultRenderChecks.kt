@@ -227,6 +227,9 @@ internal object FaultRenderChecks {
             val blue = draw(.1)
             check(!blue.contentEquals(red)) { "NETWORK missed delivery deadline" }
             upload(android.graphics.Color.GREEN)
+            // Exercise the actual pre-FAULT copy between deliveries, not just a past timestamp.
+            chain.sampleSource(source.texture, false, identity, w, h, target)
+            check(!pixels(target, ByteBuffer.allocateDirect(w*h*4)).contentEquals(blue))
             val stalled = p.with(Effects.CRT, "networkResolution", 0f).override(Effects.CRT,"networkStall",1f)
             check(draw(.2, stalled, contentNs = 1).contentEquals(blue)) { "Resolution edit or ECHO timestamp erased held frame" }
             check(!draw(.21, stalled.override(Effects.CRT,"networkStall",0f)).contentEquals(blue)) { "NETWORK did not resume" }
@@ -297,9 +300,8 @@ internal object FaultRenderChecks {
                 val mismatch = expected.indices.first { expected[it] != actual[it] }
                 error("GPU bytes differ: $label oes=$oes live=$live time=$time byte=$mismatch")
             }
-            if (f.nodes.size > 1) {
-                val field = EffectChain::class.java.getDeclaredField("bufferCount").also { it.isAccessible = true }
-                check(field.getInt(current) == 1) { "Chain did not reuse its output texture" }
+            check(current.scratchCount == if (f.nodes.size > 1) 1 else 0) {
+                "Unexpected scratch buffer count for $label"
             }
             digest.update(actual)
             comparisons++
@@ -319,6 +321,13 @@ internal object FaultRenderChecks {
                         for (value in floatArrayOf(0f, 1f)) {
                             val changed = state.edit(false,state.mask,state.parameters().with(id,control.key,value))
                             checkFrame(changed,true,2.31,oes,"id=$id ${control.key}=$value")
+                            if (id == Effects.STREAM_ERROR && changed.parameters().analogFpv(id)) {
+                                // The frozen reference predates streamKind and never resets it.
+                                // Keep the production program warm across FPV -> Digital and
+                                // compare the next digital output against a fresh reference.
+                                old.release()
+                                old = EffectChainReference(source, true)
+                            }
                         }
                     }
                 }
@@ -352,6 +361,7 @@ internal object FaultRenderChecks {
                 old.render(texture[0],false,identity,f,w,h,w,h,beforeTarget.fbo)
                 val separate = pixels(beforeTarget,buffer)
                 current.render(texture[0],false,identity,f,w,h,w,h,afterTarget.fbo)
+                check(current.scratchCount == minOf(2, f.nodes.size - 1))
                 val fallback = pixels(afterTarget,buffer)
                 check(separate.contentEquals(fallback)) { "Private-buffer fallback changed: $mask" }
                 digest.update(fallback)

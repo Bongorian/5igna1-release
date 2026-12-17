@@ -7,12 +7,20 @@ import android.widget.LinearLayout
 internal class CaptureToolbar(private val a: MainActivity) : LinearLayout(a) {
     init { orientation = HORIZONTAL; gravity = Gravity.CENTER }
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val buttons = listOf(a.photoTab, a.videoTab, a.tapTab).filter { it.visibility != GONE }
-        val width = (MeasureSpec.getSize(widthMeasureSpec) / buttons.size.coerceAtLeast(1)).coerceAtMost(a.dp(104f))
-        buttons.forEach { button ->
-            val old = button.layoutParams as LayoutParams
-            if (old.width != width || old.height != a.dp(ControlSize.TOOLBAR)) button.layoutParams = LayoutParams(width, a.dp(ControlSize.TOOLBAR))
+        var visible = 0
+        for (i in 0 until childCount) if (getChildAt(i).visibility != GONE) visible++
+        val width = (MeasureSpec.getSize(widthMeasureSpec) / visible.coerceAtLeast(1)).coerceAtMost(a.dp(104f))
+        val height = a.dp(ControlSize.TOOLBAR)
+        for (i in 0 until childCount) {
+            val button = getChildAt(i)
+            if (button.visibility == GONE) continue
+            val params = button.layoutParams as LayoutParams
+            if (params.width != width || params.height != height) {
+                params.width = width
+                params.height = height
+                button.layoutParams = params
+            }
         }
-        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(a.dp(ControlSize.TOOLBAR), MeasureSpec.EXACTLY))
+        super.onMeasure(widthMeasureSpec, MeasureSpec.makeMeasureSpec(height, MeasureSpec.EXACTLY))
     }
 }

@@ -339,6 +339,7 @@ internal fun MainActivity.buildUi() {
     faultSwitch.setTextOff("LIVE OFF")
     typography(faultSwitch, 12, true)
     faultSwitch.setAllCaps(false)
+    faultSwitch.setAutoSizeTextTypeUniformWithConfiguration(10, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
     faultSwitch.setBackgroundColor(Color.TRANSPARENT)
     faultSwitch.setPadding(0, 0, 0, 0)
     faultSwitch.setChecked(faultConfig.enabled)

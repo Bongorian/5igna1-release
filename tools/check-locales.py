@@ -20,13 +20,12 @@ for directory, strings in translations.items():
     for key, value in strings.items():
         assert placeholder.findall(value) == placeholder.findall(base[key]), (directory, key)
 
-arrays = ET.parse(res / "values/effect_strings.xml").getroot()
-expected = {"effect_descriptions": 17}
-for array in arrays:
-    assert len(array) == expected[array.attrib["name"]]
-    for item in array:
-        assert item.text == '""' or (item.text.startswith("@string/") and item.text[8:] in base), item.text
-print(f"PASS: {len(base)} translated strings, matching format placeholders and effect arrays")
+# Check the exact lookup order used by the app, including CLEAN at index zero.
+presentation = res.parent / "kotlin/com/bongorian/signa1/FaultPresentation.kt"
+descriptions = re.findall(r'R\.string\.(fault_description_\d+)', presentation.read_text())
+assert descriptions == [f"fault_description_{i}" for i in range(17)]
+assert all(key in base for key in descriptions)
+print(f"PASS: {len(base)} translated strings, matching format placeholders and effect descriptions")
 
 # Dynamic fault-control labels must exist in every language.
 controls = res.parent / "kotlin/com/bongorian/signa1/Effects.kt"

@@ -25,7 +25,6 @@ import java.util.Date
 import java.util.Locale
 import java.util.TreeMap
 import java.util.concurrent.atomic.AtomicBoolean
-import java.util.concurrent.atomic.AtomicInteger
 import java.util.zip.ZipEntry
 import java.util.zip.ZipOutputStream
 import kotlin.math.max
@@ -47,9 +46,9 @@ constructor(
     val location: Location?
     val taken: Long = System.currentTimeMillis()
     val name: String
-    val inFlight: AtomicInteger = AtomicInteger()
-    val pending: TreeMap<Long?, ByteArray?> = TreeMap<Long?, ByteArray?>()
-    val results: TreeMap<Long?, TotalCaptureResult?> = TreeMap<Long?, TotalCaptureResult?>()
+    private val buffers: RawFramePool
+    private val pending = TreeMap<Long, ByteArray>()
+    private val results = TreeMap<Long, TotalCaptureResult>()
     var accepting: Boolean = true
 
     @Volatile var failed: Boolean = false
@@ -70,6 +69,7 @@ constructor(
     init {
         characteristics = requireNotNull(engine.characteristics)
         size = requireNotNull(engine.rawVideoChoice).size
+        buffers = RawFramePool(RawPlane.byteCount(size.width, size.height))
         fps = requireNotNull(engine.videoChoice).fps
         orientation =
             CameraOrientation.exif(engine.captureRotation, engine.front)
@@ -82,7 +82,7 @@ constructor(
     }
 
     fun result(result: TotalCaptureResult) {
-        if (!accepting) return
+        if (!accepting || failed) return
         val stamp = result.get<Long?>(CaptureResult.SENSOR_TIMESTAMP)
         if (stamp == null) return
         results.put(stamp, result)
@@ -94,62 +94,39 @@ constructor(
         if (!accepting || failed || (probe && acceptedNs != 0L)) return
         val stamp = image.timestamp
         if (acceptedNs != 0L && stamp - acceptedNs < 1000000000L / fps - 1000000L) return
-        if (inFlight.get() >= 2) {
-            dropped++
-            expire(stamp)
-            return
-        }
-        acceptedNs = stamp
-        inFlight.incrementAndGet()
         try {
-            val plane = image.planes[0]
-            val source = plane.buffer
-            val w = image.width
-            val h = image.height
-            val stride = plane.rowStride
-            val pixel = plane.pixelStride
-            val bytes = ByteArray(w * h * 2)
-            for (y in 0..<h) {
-                if (pixel == 2) {
-                    source.position(y * stride)
-                    source.get(bytes, y * w * 2, w * 2)
-                } else
-                    for (x in 0..<w) {
-                        val src = y * stride + x * pixel
-                        val dst = (y * w + x) * 2
-                        bytes[dst] = source.get(src)
-                        bytes[dst + 1] = source.get(src + 1)
-                    }
-            }
-            pending.put(stamp, bytes)
-            pair(stamp)
             expire(stamp)
+            val bytes = buffers.acquire()
+            if (bytes == null) {
+                dropped++
+                return
+            }
+            val plane = image.planes[0]
+            require(image.width == size.width && image.height == size.height)
+            RawPlane.copy(plane.buffer, image.width, image.height, plane.rowStride, plane.pixelStride, bytes)
+            acceptedNs = stamp
+            pending[stamp] = bytes
+            pair(stamp)
         } catch (error: Exception) {
-            inFlight.decrementAndGet()
             fail(error)
         } catch (error: AssertionError) {
-            inFlight.decrementAndGet()
             fail(error)
         } catch (error: OutOfMemoryError) {
-            inFlight.decrementAndGet()
             fail(error)
         }
     }
 
-    fun expire(stamp: Long) {
-        while (!pending.isEmpty() && stamp - pending.firstKey()!! > 1000000000L) {
-            pending.pollFirstEntry()
-            inFlight.decrementAndGet()
+    private fun expire(stamp: Long) {
+        while (pending.isNotEmpty() && stamp - pending.firstKey() > 1_000_000_000L) {
+            buffers.release(pending.pollFirstEntry()!!.value)
             dropped++
         }
     }
 
-    fun pair(stamp: Long) {
-        val bytes = pending.get(stamp)
-        val metadata = results.get(stamp)
-        if (bytes == null || metadata == null) return
+    private fun pair(stamp: Long) {
+        val bytes = pending[stamp] ?: return
+        val metadata = results.remove(stamp) ?: return
         pending.remove(stamp)
-        results.remove(stamp)
         engine.files.execute(
             Runnable@{
                 try {
@@ -161,7 +138,7 @@ constructor(
                 } catch (error: OutOfMemoryError) {
                     fail(error)
                 } finally {
-                    inFlight.decrementAndGet()
+                    buffers.release(bytes)
                 }
             }
         )
@@ -323,11 +300,9 @@ constructor(
         )
         zip!!.close()
         zip = null
-        val completed = uri
+        val completed = requireNotNull(uri)
+        engine.context.contentResolver.publishPending(completed)
         uri = null
-        val published = ContentValues()
-        published.put(MediaStore.MediaColumns.IS_PENDING, 0)
-        engine.context.contentResolver.update(completed!!, published, null, null)
         engine.ui.post(Runnable@{ engine.listener.saved(completed, true) })
     }
 
@@ -335,7 +310,7 @@ constructor(
         if (!accepting) return
         accepting = false
         dropped += pending.size
-        inFlight.addAndGet(-pending.size)
+        buffers.close()
         pending.clear()
         results.clear()
         if (probe) return

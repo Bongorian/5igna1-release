@@ -101,12 +101,25 @@ internal object CameraIntentChecks {
                 return MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
             }
 
+            // Drive the real review controls, including the asynchronous JPEG decode gate.
+            fun reviewAction(tag: String) {
+                test.await("enabled $tag", {
+                    var clicked = false
+                    test.runOnMainSync {
+                        val action = android.view.inspector.WindowInspector.getGlobalWindowViews()
+                            .firstNotNullOfOrNull { it.findViewWithTag<android.view.View>(tag) }
+                        if (action?.isShown == true && action.isEnabled) clicked = action.performClick()
+                    }
+                    clicked
+                }, 10000)
+            }
+
             var a=launch("jpeg")!!
             test.runOnMainSync { a.commitEffects(a.effectState.single(Effects.ROW_ERROR).amount(.7f)) }
             val adjusted=a.effectState.encode()
             capture(a)
             val old=a.externalCapture!!.model.source!!
-            test.runOnMainSync {a.externalCapture!!.model.retake()}
+            reviewAction("external-retake")
             test.await("retake camera ready",{a.ready},15000)
             check(a.externalCapture!!.model.session.file(old)==null)
             val expected=capture(a)
@@ -118,12 +131,12 @@ internal object CameraIntentChecks {
             current=a
             check(a.externalCapture!!.model===model && model.source!=null)
             check(a.effectState.encode()==adjusted)
-            test.runOnMainSync {model.accept()}
+            reviewAction("external-use")
             check(result("jpeg",true).getStringExtra("sha256")==expected)
 
             a=launch("thumbnail",output=false)!!
             capture(a)
-            test.runOnMainSync {a.externalCapture!!.model.accept()}
+            reviewAction("external-use")
             check(result("thumbnail",true).getBooleanExtra("thumbnail",false))
 
             a=launch("cancel")!!
@@ -138,14 +151,14 @@ internal object CameraIntentChecks {
             result("invalid",false)
             a=launch("write-failure",writeFail=true)!!
             capture(a)
-            test.runOnMainSync {a.externalCapture!!.model.accept()}
+            reviewAction("external-use")
             result("write-failure",false)
 
             a=launch("video",video=true)!!
             val videoHash=capture(a) // caller's three-second limit stops recording automatically
             check(!a.engine.recording)
             val videoBytes=a.externalCapture!!.model.session.file(a.externalCapture!!.model.source!!)!!.readBytes()
-            test.runOnMainSync {a.externalCapture!!.model.accept()}
+            reviewAction("external-use")
             val movie=result("video",true)
             check(movie.getStringExtra("sha256")==videoHash)
             check(movie.getLongExtra("duration",0) in 1500..5000)

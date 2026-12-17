@@ -245,9 +245,9 @@ internal class FaultModel constructor(private val sessionSalt: Long = 0L) {
         return FaultNode.Event(serial, window.envelope, random(key + 1), random(key + 2) * 997, identity, window.active)
     }
 
-    fun apply(base: EffectState.Frame, config: FaultConfig): EffectState.Frame {
-        val nodes: MutableList<FaultNode> = ArrayList<FaultNode>()
-        val ids = base.ids().filter { config.experimental || !Effects.physical(it) }.toIntArray()
+    fun apply(base: EffectState.Frame, config: FaultConfig, epoch: Long = sourceEpoch): EffectState.Frame {
+        val ids = base.activeIds(config.experimental)
+        val nodes = ArrayList<FaultNode>(ids.size)
         val time = time(config)
         val cue = cue(config)
         val performanceSeed = ids.fold(0x504552464f524dL) { value, id -> mix(value xor base.parameters.identity(id) xor id.toLong()) }
@@ -268,7 +268,7 @@ internal class FaultModel constructor(private val sessionSalt: Long = 0L) {
                 if (level > 0) nodes.add(compile(ids[index], base.parameters, level, config))
             }
         return EffectState.Frame(ids, base.amount, base.parameters, sensorNs, time, nodes, config.experimental,
-            deliveryNs = deliveryNs, sourceEpoch = sourceEpoch, clockVersion = FaultClock.VERSION)
+            deliveryNs = deliveryNs, sourceEpoch = epoch, clockVersion = FaultClock.VERSION)
     }
 
     fun inspect(id: Int, controls: EffectParameters, level: Float, config: FaultConfig): FaultNode {

@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.7.6] - Unreleased
+
+- Keep Network display freezes and delivery timing intact when TIME ECHO samples the incoming image.
+- Reuse GPU scratch textures and RAW video buffers. Copy packed RAW rows in bulk and release completed still captures promptly.
+- Decode photo reviews off the UI thread when another app requests a picture. Bound thumbnail decoding for odd image dimensions.
+- Confirm that Android made each saved item visible before reporting success. Distinguish a successful silent fallback from a failed video save.
+- Reduce repeated camera layout work. Enable R8 and resource shrinking for release builds.
+
 ## [1.7.5] - 2026-09-20
 
 - Open received photos from the saved-media viewer and explicitly reuse their embedded signal settings without modifying the source. The entry is available before the first capture.

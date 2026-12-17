@@ -2,6 +2,15 @@
 
 [Guides](README.md) · [日本語](VALIDATION.ja.md) · [Run checks](DEVELOPMENT.md)
 
+## 1.7.6 candidate · 2026-12-17
+
+- A clean source export built without release credentials on JDK 17. All four variants passed 89 JVM tests each (356 executions). Both debug flavors and the unsigned FOSS release built. Debug lint reported zero errors and 96 FOSS / 92 Play warnings. The FOSS dependency check and reviewed inventory passed.
+- The unsigned FOSS APK measured 1,660,983 bytes with shrinking, compared with 7,444,386 bytes from the 1.7.5 code on the same machine. This measures APK size only.
+- On an Android 15 emulator, 621 GPU cases matched the reference byte for byte. The frozen reference predates Analog FPV, so the test recreates only that reference after FPV and keeps the current renderer running across the switch to Digital. Network tests include a pre-effect source copy during a freeze. Normal and ADVANCED JPEG checks, the RAW sequence ZIP, camera result contracts and MP4 recording-start metadata reuse passed. LibRaw opened, unpacked and developed the original and processed DNG samples.
+- The same emulator exercised portrait, landscape, collapsed recording controls and the external photo review on an optimized APK copy signed with a debug key. Physical cameras, long recordings, temperature, power consumption and distribution signing remain unverified for this candidate.
+
+## Prior releases
+
 1.7.5 passed lint and 83 unit tests in each of four variants (332 total), unsigned FOSS release and both debug builds, locale/document checks and the reviewed dependency inventory check. Signed packaging and public APK/checksum downloads verified the existing certificate, application ID, version and exact bytes. CPH2437 has 1.7.5 DEV installed; photo import/diagnostics and the twelve-page tutorial in all three languages passed physical checks during development. [Release and upload status](LAUNCH_TASKS.md).
 
 The 1.7.4 release passed lint, 82 unit tests in each of four variants (328 total), FOSS dependency checks, unsigned FOSS release assembly and both debug flavors. The new JVM tests check every selectable model's active inspection keys and stage-specific snapshot compatibility. Release packaging verifies the existing distribution certificate, application ID and version.

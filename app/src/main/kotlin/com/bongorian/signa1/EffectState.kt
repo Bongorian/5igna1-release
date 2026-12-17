@@ -68,16 +68,17 @@ private constructor(
         return if (allowed == mask) this else EffectState(chained, allowed, amount, parameters)
     }
 
-    fun snapshot(video: Boolean, format: Int): Frame {
-        val valid = forContext(video, format)
-        return EffectState.Frame(
-            (if (!video && format == 1) IntArray(0) else valid.ids())!!,
-            amount,
-            parameters,
-            0,
-            0.0,
-            mutableListOf<FaultNode>(),
-        )
+    // Only the immutable route is shared. FaultModel evaluates timing and inputs on every frame.
+    private fun base(ids: IntArray) = Frame(ids, amount, parameters, 0, 0.0, emptyList())
+    private val rgb by lazy { base(ids()) }
+    private val originalRaw by lazy { base(IntArray(0)) }
+    private val processedRaw by lazy { base(Effects.ordered(mask, true)) }
+
+    fun snapshot(video: Boolean, format: Int): Frame = when {
+        video -> rgb
+        format == 1 -> originalRaw
+        format == 2 -> processedRaw
+        else -> rgb
     }
 
     internal class Frame(
@@ -123,8 +124,13 @@ private constructor(
             this.nodes = Collections.unmodifiableList<FaultNode>(ArrayList<FaultNode>(nodes))
         }
 
-        fun ids(): IntArray {
-            return route.clone()
+        fun ids(): IntArray = route.clone()
+
+        fun routeMask(): Int = route.fold(0) { mask, id -> mask or (1 shl id) }
+
+        fun activeIds(experimental: Boolean): IntArray {
+            if (experimental || route.none(Effects::physical)) return ids()
+            return route.filterNot(Effects::physical).toIntArray()
         }
 
         // Recordable causal prefix; profile/representation after the chosen point is explicit.
@@ -143,9 +149,6 @@ private constructor(
             return Frame(suffix, amount, parameters, cameraNs, time,
                 nodes.filter { Effects.point(it.id).ordinal > Effects.Point.READOUT.ordinal }, experimental, true, deliveryNs, sourceEpoch, clockVersion)
         }
-
-        fun withSourceEpoch(epoch: Long): Frame = Frame(route, amount, parameters, cameraNs, time, nodes,
-            experimental, injection, deliveryNs, epoch, clockVersion)
 
         fun withContentTimestamp(stamp: Long): Frame = Frame(route, amount, parameters, stamp, time, nodes,
             experimental, injection, deliveryNs, sourceEpoch, clockVersion)

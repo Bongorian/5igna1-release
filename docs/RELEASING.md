@@ -1,6 +1,6 @@
 # Releasing 5igna1
 
-Canonical source: **https://github.com/Bongorian/5igna1-release**. Version 1.0.0 / code 8 is the first public release. Current release source is 1.7.5 / code 24. Changes after its tag require a higher version/code before packaging. GitHub 1.1.0 / code 9 retains its original tagged source. Existing 1.0.0 submissions, artifacts and tags remain unchanged. [Launch checklist](LAUNCH_TASKS.md)
+Canonical source: **https://github.com/Bongorian/5igna1-release**. Version 1.0.0 / code 8 is the first public release. The latest published GitHub release is 1.7.5 / code 24. This branch prepares 1.7.6 / code 25. GitHub 1.1.0 / code 9 retains its original tagged source. Existing 1.0.0 submissions, artifacts and tags remain unchanged. [Launch checklist](LAUNCH_TASKS.md)
 
 ## Distribution and identity
 
@@ -79,7 +79,7 @@ The normal push/PR workflow runs without release credentials on Ubuntu and macOS
 
 ## F-Droid
 
-The [metadata candidate](fdroid/com.bongorian.signa1.yml) uses this repository, the fdroid flavor, and v1.0.0. Run `fdroid lint` and `fdroid build --test com.bongorian.signa1` in the F-Droid setup, then follow [the official submission procedure](https://f-droid.org/en/docs/Inclusion_How-To/). Do not submit private signing keys. [Readiness](FDROID_READINESS.md)
+The [metadata candidate](fdroid/com.bongorian.signa1.yml) uses this repository, the fdroid flavor, and the pinned v1.7.5 commit. Leave that review intact until a newer release is published. Run `fdroid lint` and `fdroid build --test com.bongorian.signa1` in the F-Droid setup, then follow [the official submission procedure](https://f-droid.org/en/docs/Inclusion_How-To/). Do not submit private signing keys. [Readiness](FDROID_READINESS.md)
 
 ## Google Play
 

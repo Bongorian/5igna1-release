@@ -1,0 +1,4 @@
+Network display now keeps a frozen frame when TIME ECHO samples the camera.
+RAW capture and multi-stage effects reuse memory. The release APK is smaller.
+Photo reviews requested by other apps load in the background.
+Save confirmations now check that Android accepted the file.

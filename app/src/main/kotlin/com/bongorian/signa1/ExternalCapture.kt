@@ -1,6 +1,7 @@
 package com.bongorian.signa1
 
 import android.app.Activity
+import android.app.Application
 import android.app.Dialog
 import android.content.ClipData
 import android.content.ContentValues
@@ -34,7 +35,7 @@ internal class ExternalCaptureModel : ViewModel() {
         private set
     lateinit var request: CameraRequest
         private set
-    private lateinit var app: Context
+    private lateinit var app: Application
     var captureSettings: CaptureSettings? = null
     var effects: EffectState? = null
     var faults: FaultConfig? = null
@@ -52,9 +53,9 @@ internal class ExternalCaptureModel : ViewModel() {
     private val main = Handler(Looper.getMainLooper())
     private val worker = Executors.newSingleThreadExecutor()
 
-    fun initialize(context: Context, intent: Intent, restored: Bundle?) {
+    fun initialize(application: Application, intent: Intent, restored: Bundle?) {
         if (::session.isInitialized) return
-        app = context.applicationContext
+        app = application
         session = CaptureSession(app, restored)
         effects = restored?.getString("effects")?.let { runCatching { EffectState.decode(it) }.getOrNull() }
         sound = restored?.takeIf { it.containsKey("sound") }?.getBoolean("sound")
@@ -110,6 +111,22 @@ internal class ExternalCaptureModel : ViewModel() {
         observer?.invoke()
     }
 
+    fun loadReview(uri: Uri, show: (Bitmap?) -> Unit) {
+        worker.execute {
+            val image = try {
+                thumbnail(app, uri, 1024)
+            } catch (_: Exception) {
+                null
+            } catch (_: OutOfMemoryError) {
+                null
+            }
+            main.post {
+                if (cancelled || source != uri || delivering || failed || result != null) image?.recycle()
+                else show(image)
+            }
+        }
+    }
+
     fun accept() {
         val capture = source ?: return
         if (delivering || cancelled || failed || result != null) return
@@ -133,14 +150,18 @@ internal class ExternalCaptureModel : ViewModel() {
                         put(MediaStore.MediaColumns.IS_PENDING, 1)
                     }
                     created = requireNotNull(app.contentResolver.insert(MediaStore.Video.Media.EXTERNAL_CONTENT_URI, values))
-                    copyTo(capture, created!!)
+                    copyTo(capture, created)
                     check(!cancelled)
-                    app.contentResolver.update(created!!, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+                    app.contentResolver.publishPending(created)
                     data.setDataAndType(created, "video/mp4")
                     data.clipData = ClipData.newRawUri("capture", created)
                     data.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 } else {
-                    thumbnail = thumbnail(app, capture, 256)
+                    thumbnail = try {
+                        thumbnail(app, capture, 256)
+                    } catch (error: OutOfMemoryError) {
+                        throw IOException("Capture thumbnail", error)
+                    }
                     data.putExtra("data", thumbnail)
                 }
                 check(!cancelled)
@@ -220,7 +241,7 @@ internal class ExternalCapture(private val a: MainActivity, restored: Bundle?) {
 
     init {
         a.setResult(Activity.RESULT_CANCELED)
-        model.initialize(a, a.intent, restored)
+        model.initialize(a.application, a.intent, restored)
     }
 
     fun remember() {
@@ -286,22 +307,18 @@ internal class ExternalCapture(private val a: MainActivity, restored: Bundle?) {
             setBackgroundColor(MainActivity.BG)
         }
         body.addView(a.title(a.getString(R.string.external_capture_review)))
-        val preview: View = if (model.request.video) {
+        val preview: View = if (model.delivering) {
+            android.widget.ProgressBar(a)
+        } else if (model.request.video) {
             VideoView(a).also { view ->
                 video = view
                 view.setVideoURI(uri)
                 view.setMediaController(MediaController(a).apply { setAnchorView(view) })
-                view.setOnPreparedListener { view.seekTo(1) }
-                view.setOnErrorListener { _, _, _ -> model.fail(); true }
+                view.setOnPreparedListener { if (dialog === d) view.seekTo(1) }
+                view.setOnErrorListener { _, _, _ -> if (dialog === d) model.fail(); true }
             }
         } else {
-            ImageView(a).apply {
-                scaleType = ImageView.ScaleType.FIT_CENTER
-                try {
-                    bitmap = ExternalCaptureModel.thumbnail(a, uri, 1024)
-                    setImageBitmap(bitmap)
-                } catch (_: Exception) { a.handler.post { model.fail() } }
-            }
+            ImageView(a).apply { scaleType = ImageView.ScaleType.FIT_CENTER }
         }
         body.addView(preview, LinearLayout.LayoutParams(-1, 0, 1f))
         body.addView(a.text(a.getString(R.string.external_capture_review_note), 13, MainActivity.MUTED))
@@ -310,15 +327,29 @@ internal class ExternalCapture(private val a: MainActivity, restored: Bundle?) {
             isEnabled = !model.delivering
             setOnClickListener { run() }
         }
-        body.addView(action(if (model.delivering) R.string.external_capture_returning else R.string.external_capture_use, "external-use") {
+        val use = action(if (model.delivering) R.string.external_capture_returning else R.string.external_capture_use, "external-use") {
             dismiss()
             model.accept()
-        }, LinearLayout.LayoutParams(-1, a.dp(48f)))
+        }
+        if (preview is ImageView) {
+            use.isEnabled = false
+            model.loadReview(uri) { image ->
+                when {
+                    dialog !== d -> image?.recycle()
+                    image == null -> model.fail()
+                    else -> {
+                        bitmap = image
+                        preview.setImageBitmap(image)
+                        use.isEnabled = true
+                    }
+                }
+            }
+        }
+        body.addView(use, LinearLayout.LayoutParams(-1, a.dp(48f)))
         val row = a.row()
         row.addView(action(R.string.external_capture_retake, "external-retake") {
             dismiss()
             model.retake()
-            a.resumeCameraPreview()
         }, LinearLayout.LayoutParams(0, a.dp(48f), 1f))
         row.addView(action(R.string.ui_cancel, "external-cancel") { cancel() }, LinearLayout.LayoutParams(0, a.dp(48f), 1f))
         body.addView(row)

@@ -16,6 +16,7 @@ internal class CameraWorkspace(val a: MainActivity) : LinearLayout(a) {
     private val previewTools = LinearLayout(a).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
     private val foldRail = LinearLayout(a).apply { orientation = VERTICAL; gravity = Gravity.CENTER_HORIZONTAL }
     private lateinit var foldButton: TextView
+    private var lastCollapsed: Boolean? = null
     lateinit var captureHome: FrameLayout
     private val foldedCaptureHost = FrameLayout(a)
     private val foldedClock = a.text("", 11, MainActivity.RED).apply { gravity = Gravity.CENTER; isSingleLine = true; tag = "workspace-recording-clock" }
@@ -45,8 +46,8 @@ internal class CameraWorkspace(val a: MainActivity) : LinearLayout(a) {
 
     private fun arrangePreviewTools() {
         val target = if (wide) previewTools else a.viewfinder
-        for (view in listOf(a.lensScroll)) {
-            if (view.parent === target) continue
+        val view = a.lensScroll
+        if (view.parent !== target) {
             (view.parent as? android.view.ViewGroup)?.removeView(view)
             if (wide) previewTools.addView(view, LayoutParams(-1, a.dp(ControlSize.COMPACT)))
             else a.viewfinder.addView(view, FrameLayout.LayoutParams(-2,
@@ -64,6 +65,7 @@ internal class CameraWorkspace(val a: MainActivity) : LinearLayout(a) {
     private var safe = android.graphics.Insets.NONE
 
     fun applySafeInsets(value: android.graphics.Insets) {
+        if (safe == value) return
         safe = value
         requestLayout()
     }
@@ -71,10 +73,15 @@ internal class CameraWorkspace(val a: MainActivity) : LinearLayout(a) {
     var wide = false
         private set
 
-    private fun size(view: View, next: LayoutParams) {
-        val old = view.layoutParams as? LayoutParams
-        if (old == null || old.width != next.width || old.height != next.height ||
-            old.weight != next.weight || old.leftMargin != next.leftMargin) view.layoutParams = next
+    private fun size(view: View, width: Int, height: Int, weight: Float = 0f, left: Int = 0) {
+        val params = view.layoutParams as LayoutParams
+        if (params.width == width && params.height == height &&
+            params.weight == weight && params.leftMargin == left) return
+        params.width = width
+        params.height = height
+        params.weight = weight
+        params.leftMargin = left
+        view.layoutParams = params
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -86,6 +93,8 @@ internal class CameraWorkspace(val a: MainActivity) : LinearLayout(a) {
         val w = (MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight).coerceAtLeast(1)
         val h = (MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom).coerceAtLeast(1)
         wide = w >= a.dp(600f) && w > h
+        val liveLines = if (wide) 2 else 1
+        if (a.faultSwitch.maxLines != liveLines) a.faultSwitch.maxLines = liveLines
         arrangePreviewTools()
         val collapsed = wide && a.workspaceCollapsed
         controlsColumn.visibility = when {
@@ -95,32 +104,38 @@ internal class CameraWorkspace(val a: MainActivity) : LinearLayout(a) {
         }
         // Keep the rail width reserved while editing so the dialog and preview keep their bounds.
         foldRail.visibility = if (!wide) GONE else if (a.effectEditorSpace != null) INVISIBLE else VISIBLE
-        val foldLabel = ""
-        DisclosureUi.bind(a, foldButton, !collapsed, true, foldLabel)
-        foldButton.contentDescription = a.getString(if (collapsed) R.string.workspace_expand else R.string.workspace_collapse)
-        foldButton.tooltipText = foldButton.contentDescription
+        if (lastCollapsed != collapsed) {
+            DisclosureUi.bind(a, foldButton, !collapsed, true, "")
+            foldButton.contentDescription = a.getString(if (collapsed) R.string.workspace_expand else R.string.workspace_collapse)
+            foldButton.tooltipText = foldButton.contentDescription
+            lastCollapsed = collapsed
+        }
         foldedCaptureHost.visibility = if (collapsed) VISIBLE else GONE
         foldedClock.visibility = if (collapsed && a.recording) VISIBLE else GONE
         val captureParent = if (collapsed) foldedCaptureHost else captureHome
         if (a.capture.parent !== captureParent) {
             (a.capture.parent as? android.view.ViewGroup)?.removeView(a.capture)
-            captureParent.addView(a.capture, FrameLayout.LayoutParams(a.dp(80f), a.dp(80f), Gravity.CENTER))
+            captureParent.addView(a.capture)
         }
-        size(foldRail, LayoutParams(a.dp(if (collapsed) 88f else 36f), -1))
+        size(foldRail, a.dp(if (collapsed) 88f else 36f), -1)
         val utilityParent = if (wide) controlsColumn else previewColumn
         if (utilityBlock.parent !== utilityParent) {
             (utilityBlock.parent as? LinearLayout)?.removeView(utilityBlock)
-            utilityParent.addView(utilityBlock, 0, LayoutParams(-1, -2))
+            utilityParent.addView(utilityBlock, 0)
         }
         orientation = if (wide) HORIZONTAL else VERTICAL
-        val controlW = if (wide) (w * .32f).toInt().coerceIn(a.dp(264f), a.dp(320f)) else w
-        val content = controlsScroll.getChildAt(0)
-        content.measure(MeasureSpec.makeMeasureSpec(controlW, MeasureSpec.EXACTLY),
-            MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
-        val controlH = (content.measuredHeight + a.dp(88f + ControlSize.TOOLBAR)).coerceAtMost((h * .55f).toInt())
-        size(previewColumn, if (wide) LayoutParams(0, -1, 1f) else LayoutParams(-1, 0, 1f))
-        size(controlsColumn, if (wide) LayoutParams(controlW, -1).apply { leftMargin = a.dp(12f) }
-            else LayoutParams(-1, controlH))
+        if (wide) {
+            val controlW = (w * .32f).toInt().coerceIn(a.dp(264f), a.dp(320f))
+            size(previewColumn, 0, -1, 1f)
+            size(controlsColumn, controlW, -1, left = a.dp(12f))
+        } else {
+            val content = controlsScroll.getChildAt(0)
+            content.measure(MeasureSpec.makeMeasureSpec(w, MeasureSpec.EXACTLY),
+                MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED))
+            val controlH = (content.measuredHeight + a.dp(88f + ControlSize.TOOLBAR)).coerceAtMost((h * .55f).toInt())
+            size(previewColumn, -1, 0, 1f)
+            size(controlsColumn, -1, controlH)
+        }
         super.onMeasure(widthMeasureSpec, heightMeasureSpec)
     }
 }

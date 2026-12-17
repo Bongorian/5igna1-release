@@ -12,7 +12,6 @@ import android.graphics.SurfaceTexture
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
@@ -350,7 +349,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         view.setFontFeatureSettings("kern,tnum")
         view.setIncludeFontPadding(false)
         view.setLineSpacing(dp(2f).toFloat(), 1f)
-        if (Build.VERSION.SDK_INT >= 28) view.setFallbackLineSpacing(true)
+        view.setFallbackLineSpacing(true)
     }
 
     fun title(label: String?): TextView {
