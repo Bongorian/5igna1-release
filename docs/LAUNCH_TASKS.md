@@ -1,16 +1,17 @@
 # Distribution status and owner checklist
 
-Development updated **2026-12-17**. Distribution evidence through **2026-10-06** (Japan time). Dates in individual rows identify their evidence. This is the single current distribution-status record. Release procedures explain how to publish; dated reports preserve evidence and are not current status.
+Updated **2026-12-17** (Japan time). Each row gives the date of the last verification for that channel. This is the current distribution record. Dated reports preserve earlier evidence.
 
 | Stage | Verified state | Evidence / next step |
 |---|---|---|
-| GitHub / Obtainium | 1.7.5 / code 24 published; signed APK and checksum publicly verified | [Release](https://github.com/Bongorian/5igna1-release/releases/tag/v1.7.5); APK SHA-256 `c99133bdf34fc002df5dced38edbc0e089dd372126b8166639aede1c9c8ac2cb` |
-| Development | 1.7.6 / code 25 selected for GitHub only. Automatic Play upload excluded for this tag. | [Changes](../CHANGELOG.md) and [validation](VALIDATION.md). Published v1.7.5 remains at `73faba9`. |
+| GitHub / Obtainium | 1.7.6 / code 25 published December 17. Signed APK and checksum publicly verified. | [Release](https://github.com/Bongorian/5igna1-release/releases/tag/v1.7.6) · APK SHA-256 `c6bc9e28408743ac969cf07a695c63fa3d106c483f852a300709d001a5b21f7e` |
+| Source | v1.7.6 at `049a1c3` integrated into main December 17. Ubuntu and macOS passed. | [Main](https://github.com/Bongorian/5igna1-release/actions/runs/50046620327) · [Tag](https://github.com/Bongorian/5igna1-release/actions/runs/50046648143) · [Signed build](https://github.com/Bongorian/5igna1-release/actions/runs/50046648146) · [Validation](VALIDATION.md) |
+| Play exclusion | v1.7.6 is GitHub only. No Play upload on December 17. | [Skipped upload, zero steps](https://github.com/Bongorian/5igna1-release/actions/runs/50049730794) |
 | Google Play AAB upload | 1.7.5 / code 24 uploaded to Alpha as a draft | [Successful upload](https://github.com/Bongorian/5igna1-release/actions/runs/35462910259); SHA-256 `eacf07410b3325e3dadcfdacbf0697d92a57a96d849f88c3256af6f0f7a30bd6` |
 | Google Play production | Public Japanese listing with purchase button and 1.7.5 release notes verified on October 3 | [Google Play](https://play.google.com/store/apps/details?id=com.bongorian.signa1); selected regions: Japan, Taiwan, United States and Canada |
 | Google Play tester delivery | Current served version not verified; historical confirmation is 1.3.0 / code 11 on September 9 | [Historical record](PLAY_1_3_0.md); do not treat this as the current version |
 | F-Droid | MR updated to 1.7.5 / code 24 on October 6; all 9 CI jobs passed and review replied; maintainer testing/merge pending | [Review and validation](FDROID_READINESS.md); [MR !48124](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/48124) |
-| Public website | Product landing and Google Play links deployed and verified October 3; historical screenshot captions retained | [Website](https://bongorian.github.io/5igna1-release/); [deployment](https://github.com/Bongorian/5igna1-release/actions/runs/37120576487) |
+| Public website | GitHub 1.7.6 controls, guide links and separate Play availability verified December 17. All three privacy pages checked. | [Website](https://bongorian.github.io/5igna1-release/) · [Deployment](https://github.com/Bongorian/5igna1-release/actions/runs/50049815533) |
 
 For each release, update the source, GitHub publication and website rows after verifying them. Update the Play upload row only from a successful upload result. Review and tester-delivery rows require separate Console evidence. Record the checked date and link; use “not verified” when no current evidence exists.
 
@@ -23,7 +24,7 @@ For each release, update the source, GitHub publication and website rows after v
 - [ ] Keep a verified signing-key backup on separate offline media. The known Documents backup is on the same computer.
 - [ ] Confirm signature compatibility before claiming cross-store in-place updates. The Play upload key is not the installed APK signing key.
 - [x] Reserve 1.7.6 / code 25 and prepare English and Japanese release notes.
-- [ ] Check the distribution signature, archive the matching R8 mapping and synchronize the website.
+- [x] Verify the distribution signature, archive the matching R8 mapping and synchronize the website for 1.7.6.
 - [ ] Physical hardware validation deferred for 1.7.6 at the owner's request. See [emulator coverage](VALIDATION.md).
 
 GitHub-triggered Play draft uploads are configured. This is separate from the optional GitHub APK signing workflow’s `release` environment. A local signed APK release does not require that optional workflow. Never place keys, passwords or recovery files in source, issues or release assets.
