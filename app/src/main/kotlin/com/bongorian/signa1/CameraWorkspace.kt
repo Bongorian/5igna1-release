@@ -94,7 +94,10 @@ internal class CameraWorkspace(val a: MainActivity) : LinearLayout(a) {
             setPadding(margin + safe.left, a.dp(8f) + safe.top, margin + safe.right, a.dp(4f) + safe.bottom)
         val w = (MeasureSpec.getSize(widthMeasureSpec) - paddingLeft - paddingRight).coerceAtLeast(1)
         val h = (MeasureSpec.getSize(heightMeasureSpec) - paddingTop - paddingBottom).coerceAtLeast(1)
-        wide = w >= a.dp(600f) && w > h
+        // Short landscape windows can lose most of their preview to stacked controls.
+        // At 480 dp the minimum controls, rail and gutter still leave 168 dp for the image.
+        val splitAt = if (h <= a.dp(400f)) a.dp(480f) else a.dp(600f)
+        wide = w >= splitAt && w > h
         val liveLines = if (wide) 2 else 1
         if (a.faultSwitch.maxLines != liveLines) a.faultSwitch.maxLines = liveLines
         arrangePreviewTools()

@@ -89,19 +89,27 @@ internal class ProCameraDialog(private val a: MainActivity, private val group: S
         choices(title, listOf(0 to a.getString(off), 1 to a.getString(on)), if (checked) 1 else 0) { choose(it == 1) }
     }
     private fun slider(title: Int, progress: Int, value: (Int) -> String, change: (Int) -> Unit) {
-        val label = a.text(a.getString(title) + "   " + value(progress), 18, MainActivity.WHITE)
-        body.addView(label, LinearLayout.LayoutParams(-1, -2).apply { topMargin = a.dp(8f) })
+        val name = a.getString(title)
+        val reading = a.text(value(progress), 14, MainActivity.LIME).apply {
+            maxWidth = a.dp(110f)
+            gravity = android.view.Gravity.END or android.view.Gravity.CENTER_VERTICAL
+        }
+        val row = a.row()
+        row.addView(a.text(name, MainActivity.TEXT_LABEL, MainActivity.WHITE),
+            LinearLayout.LayoutParams(0, -2, 1f))
+        row.addView(reading, LinearLayout.LayoutParams(-2, -2).apply { marginStart = a.dp(8f) })
+        body.addView(row, LinearLayout.LayoutParams(-1, -2).apply { topMargin = a.dp(8f) })
         val bar = SeekBar(a).apply {
             max = 1000
             this.progress = progress
             progressTintList = ColorStateList.valueOf(MainActivity.LIME)
             thumbTintList = ColorStateList.valueOf(MainActivity.LIME)
-            contentDescription = label.text
+            contentDescription = "$name ${reading.text}"
         }
         bar.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
             override fun onProgressChanged(view: SeekBar?, position: Int, fromUser: Boolean) {
-                label.text = a.getString(title) + "   " + value(position)
-                bar.contentDescription = label.text
+                reading.text = value(position)
+                bar.contentDescription = "$name ${reading.text}"
                 if (fromUser) change(position)
             }
             override fun onStartTrackingTouch(view: SeekBar?) {}
