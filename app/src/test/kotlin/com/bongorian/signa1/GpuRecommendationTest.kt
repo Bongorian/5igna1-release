@@ -38,6 +38,26 @@ class GpuRecommendationTest {
         load.setExpert(false,120);assertEquals(60,load.previewFps)
         load.sample(2,4,30f,Float.NaN,1000000,3,false);assertTrue(load.cooling)
     }
+    @Test fun perEffectCalibrationOnlyAddsBoundedPressureToPreview() {
+        val id = Effects.COLOR_MAP
+        val cost = GpuRecommendation.measuredUnits(id, 2.0, 8.5)
+        assertEquals(4, cost)
+        assertEquals(1, GpuRecommendation.measuredUnits(id, Double.NaN, 1.0))
+        assertEquals(1, GpuRecommendation.measuredUnits(id, 3.0, 0.0))
+        assertEquals(9, GpuRecommendation.measuredUnits(Effects.MOTION_BLUR, .1, 10.0))
+        val sample = fast.copy(effectUnits = mapOf(id to cost, Effects.CRT to Int.MAX_VALUE))
+        assertEquals(3, sample.cost(Effects.CRT))
+        assertEquals(1, sample.cost(Effects.EXPOSURE))
+        val load = AdaptiveLoad()
+        load.recommend(60, 150_000_000.0)
+        load.sample(0, 0, 28f, Float.NaN, 1_000_000, 1 + sample.cost(id), false)
+        assertEquals(30, load.previewFps)
+        load.sample(1, 2, 28f, Float.NaN, 1_000_000, 1 + sample.cost(id), false)
+        assertEquals(12, load.previewFps)
+        load.sample(2, 0, 28f, Float.NaN, 1_000_000, 1 + sample.cost(id), false)
+        assertEquals(12, load.previewFps)
+    }
+
     @Test fun tapRecordingFollowsByDefaultAndHonorsExplicitPauseOnce() {
         val p=TapPlayback()
         assertTrue(p.recordingStarted())

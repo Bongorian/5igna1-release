@@ -25,6 +25,11 @@ internal object RawGlitch {
         black: Int,
         frame: EffectState.Frame,
         checkpoint: () -> Unit = {},
+    ): ByteArray = process(input, w, h, white, black, frame, RawWorkspace.Scratch(), null, checkpoint)
+
+    internal fun process(
+        input: ByteArray, w: Int, h: Int, white: Int, black: Int, frame: EffectState.Frame,
+        scratch: RawWorkspace.Scratch, bands: RawWorkspace?, checkpoint: () -> Unit,
     ): ByteArray {
         require(
             !(w <= 0 ||
@@ -38,8 +43,6 @@ internal object RawGlitch {
             "RAW dimensions/levels"
         }
         var current = input
-        var first: ByteArray? = null
-        var second: ByteArray? = null
         for (node in frame.nodes) if (Effects.raw(node.id)) {
             checkpoint()
             // Pointwise stages and forward byte reads can overwrite private scratch storage.
@@ -47,12 +50,20 @@ internal object RawGlitch {
                 Effects.THERMAL_NOISE, Effects.PIXEL_DAMAGE, Effects.EXPOSURE, Effects.BIT_ERROR, Effects.ADDRESS_ERROR -> true
                 else -> false
             }
-            val output = if (inPlace && current !== input) current else if (current === first) {
-                second ?: ByteArray(input.size).also { second = it }
+            val output = if (inPlace && current !== input) current else if (current === scratch.first) {
+                scratch.second ?: ByteArray(input.size).also { scratch.second = it }
             } else {
-                first ?: ByteArray(input.size).also { first = it }
+                scratch.first ?: ByteArray(input.size).also { scratch.first = it }
             }
-            applyInto(current, output, w, h, white, black, node, checkpoint, bounded = current !== input)
+            val source = current
+            // ADDRESS_ERROR can read forward across a band boundary in the same array.
+            if (bands == null || node.id == Effects.ADDRESS_ERROR) {
+                applyInto(source, output, w, h, white, black, node, checkpoint, source !== input)
+            } else {
+                bands.rows(h) { rows ->
+                    applyInto(source, output, w, h, white, black, node, checkpoint, source !== input, rows)
+                }
+            }
             current = output
         }
         // Even an empty chain returns owned storage rather than exposing its input.
@@ -66,7 +77,7 @@ internal object RawGlitch {
     }
 
     private fun motionBlur(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, n: FaultNode, checkpoint: () -> Unit,
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, n: FaultNode, checkpoint: () -> Unit, rows: IntRange,
     ) {
         val dx = (n.mechanism["blurX"] ?: 0f) * w
         val dy = (n.mechanism["blurY"] ?: 0f) * h
@@ -75,7 +86,7 @@ internal object RawGlitch {
             IntArray(w) { coordinate(it, offset, w) }
         }
         val sums = IntArray(w)
-        for (y in 0 until h) {
+        for (y in rows) {
             checkpoint()
             sums.fill(0)
             for (tap in columns.indices) {
@@ -90,7 +101,7 @@ internal object RawGlitch {
     }
 
     private fun thermalNoise(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit,
+        input: ByteArray, out: ByteArray, w: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit, rows: IntRange,
     ) {
         val range = (white - black).coerceAtLeast(1).toFloat()
         val grain = (n.mechanism["noiseGrain"] ?: 1f).coerceAtLeast(1f)
@@ -101,7 +112,7 @@ internal object RawGlitch {
         val cells = IntArray(w) { (it / grain).toInt() }
         val delta = FloatArray(cells.last() + 1)
         var previous = -1
-        for (y in 0 until h) {
+        for (y in rows) {
             checkpoint()
             val row = (y / grain).toInt()
             if (row != previous) {
@@ -121,7 +132,7 @@ internal object RawGlitch {
     }
 
     private fun smear(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit,
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit, rows: IntRange,
     ) {
         val range = (white - black).coerceAtLeast(1).toFloat()
         val length = n.mechanism["smearLength"] ?: 0f
@@ -135,7 +146,7 @@ internal object RawGlitch {
             light * (light - threshold).coerceAtLeast(0f) / (1 - threshold).coerceAtLeast(.01f)
         }
         val sums = FloatArray(w)
-        for (y in 0 until h) {
+        for (y in rows) {
             checkpoint()
             sums.fill(0f)
             // Scan a contiguous row per tap, retaining the exact addition order.
@@ -171,21 +182,40 @@ internal object RawGlitch {
 
     private fun applyInto(
         input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode,
-        checkpoint: () -> Unit = {}, bounded: Boolean = false,
+        checkpoint: () -> Unit = {}, bounded: Boolean = false, rows: IntRange = 0 until h,
     ) {
         // A previous pass already clamped every sample. Unmodified spans of such
         // buffers need no per-pixel reads or range checks.
+        val inactive = when (n.id) {
+            Effects.MOTION_BLUR -> (n.mechanism["blurX"] ?: 0f) == 0f && (n.mechanism["blurY"] ?: 0f) == 0f
+            Effects.THERMAL_NOISE -> (n.mechanism["noiseAmplitude"] ?: 0f) == 0f
+            Effects.SMEAR -> (n.mechanism["smearAmount"] ?: 0f) == 0f || (n.mechanism["smearLength"] ?: 0f) <= 0f
+            Effects.BIT_ERROR -> n.get("bitProbability") == 0f
+            Effects.EXPOSURE -> n.get("exposureDepth") == 0f
+            Effects.CFA_ERROR -> n.get("cfaCoverage") == 0f
+            else -> false
+        }
+        if (inactive) {
+            for (y in rows) {
+                checkpoint()
+                val base = y * w
+                if (!bounded && white < 65535) {
+                    for (i in base until base + w) write(out, i, min(white, read(input, i)))
+                } else if (input !== out) input.copyInto(out, base * 2, base * 2, (base + w) * 2)
+            }
+            return
+        }
         when (n.id) {
-            Effects.MOTION_BLUR -> motionBlur(input, out, w, h, white, n, checkpoint)
-            Effects.THERMAL_NOISE -> thermalNoise(input, out, w, h, white, black, n, checkpoint)
-            Effects.SMEAR -> smear(input, out, w, h, white, black, n, checkpoint)
-            Effects.PIXEL_DAMAGE -> pixelDamage(input, out, w, h, white, black, n, checkpoint)
-            Effects.EXPOSURE -> exposure(input, out, w, h, white, black, n, checkpoint)
-            Effects.ROW_ERROR -> rowError(input, out, w, h, white, black, n, checkpoint, bounded)
-            Effects.BIT_ERROR -> bitError(input, out, w, h, white, n, checkpoint)
+            Effects.MOTION_BLUR -> motionBlur(input, out, w, h, white, n, checkpoint, rows)
+            Effects.THERMAL_NOISE -> thermalNoise(input, out, w, white, black, n, checkpoint, rows)
+            Effects.SMEAR -> smear(input, out, w, h, white, black, n, checkpoint, rows)
+            Effects.PIXEL_DAMAGE -> pixelDamage(input, out, w, white, black, n, checkpoint, rows)
+            Effects.EXPOSURE -> exposure(input, out, w, h, white, black, n, checkpoint, rows)
+            Effects.ROW_ERROR -> rowError(input, out, w, h, white, black, n, checkpoint, bounded, rows)
+            Effects.BIT_ERROR -> bitError(input, out, w, white, n, checkpoint, rows)
             Effects.ADDRESS_ERROR -> addressError(input, out, w, h, white, black, n, checkpoint)
-            Effects.CFA_ERROR -> cfaError(input, out, w, h, white, n, checkpoint, bounded)
-            else -> for (y in 0..<h) for (x in 0..<w) {
+            Effects.CFA_ERROR -> cfaError(input, out, w, h, white, n, checkpoint, bounded, rows)
+            else -> for (y in rows) for (x in 0..<w) {
                 if (x == 0) checkpoint()
                 val index = y * w + x
                 write(out, index, max(0, min(white, read(input, index))))
@@ -194,13 +224,13 @@ internal object RawGlitch {
     }
 
     private fun exposure(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit = {},
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit, rows: IntRange,
     ) {
         val depth = n.get("exposureDepth")
         val integration = n.get("integration")
         val scanPhase = n.get("scanPhase")
         val exposurePhase = n.get("exposurePhase")
-        for (y in 0..<h) {
+        for (y in rows) {
             checkpoint()
             // Keep the original Float/Double conversions and multiplication order.
             val gain = 1 - depth * (.5f + .5f * integration *
@@ -214,7 +244,7 @@ internal object RawGlitch {
     }
 
     private fun bitError(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, n: FaultNode, checkpoint: () -> Unit,
+        input: ByteArray, out: ByteArray, w: Int, white: Int, n: FaultNode, checkpoint: () -> Unit, rows: IntRange,
     ) {
         val seed = n.identity.seed xor n.event.pattern.toLong()
         val block = max(2, n.get("bitBlock").toInt())
@@ -224,7 +254,7 @@ internal object RawGlitch {
         val flip = 1 shl Math.round(n.get("bitIndex") * (bits - 1))
         val affected = BooleanArray((w - 1) / block + 1)
         var previousGroup = -1
-        for (y in 0..<h) {
+        for (y in rows) {
             checkpoint()
             val group = y / blockHeight
             if (group != previousGroup) {
@@ -277,7 +307,7 @@ internal object RawGlitch {
     }
 
     private fun cfaError(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, n: FaultNode, checkpoint: () -> Unit, bounded: Boolean,
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, n: FaultNode, checkpoint: () -> Unit, bounded: Boolean, rows: IntRange,
     ) {
         val seed = n.identity.seed
         val region = max(2, n.get("cfaRegion").toInt())
@@ -285,7 +315,7 @@ internal object RawGlitch {
         val phase = n.get("cfaPhase").toInt()
         val affected = BooleanArray((w - 1) / region + 1)
         var previousGroup = -1
-        for (y in 0..<h) {
+        for (y in rows) {
             checkpoint()
             val group = y / region
             if (group != previousGroup) {
@@ -310,7 +340,7 @@ internal object RawGlitch {
     }
 
     private fun pixelDamage(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit = {},
+        input: ByteArray, out: ByteArray, w: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit, rows: IntRange,
     ) {
         val seed = n.identity.seed
         val columnDensity = n.get("columnDensity")
@@ -323,25 +353,25 @@ internal object RawGlitch {
         val damagedColumns = BooleanArray(w)
         val columnValues = IntArray(w)
         for (x in 0..<w) {
-            damagedColumns[x] = hash(seed, x, 0) < columnDensity
+            damagedColumns[x] = columnDensity > 0f && hash(seed, x, 0) < columnDensity
             if (damagedColumns[x])
                 columnValues[x] = if (hash(seed + 71, x, 0) < hotFraction) hotValue else black
         }
-        for (y in 0..<h) for (x in 0..<w) {
+        for (y in rows) for (x in 0..<w) {
             if (x == 0) checkpoint()
             val index = y * w + x
             var value = read(input, index)
             if (damagedColumns[x]) value = columnValues[x]
-            else if (hash(seed, x, y + 1) < pixelDensity)
+            else if (pixelDensity > 0f && hash(seed, x, y + 1) < pixelDensity)
                 value = if (hash(seed + 71, x, y + 1) < hotFraction) hotValue else black
             // Preserve operation order and rounding exactly, including noise before clamping.
-            value += Math.round((hash(grainSeed, x, y) - .5f) * sensorNoise * (white - black))
+            if (sensorNoise != 0f) value += Math.round((hash(grainSeed, x, y) - .5f) * sensorNoise * (white - black))
             write(out, index, max(0, min(white, value)))
         }
     }
 
     private fun rowError(
-        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit, bounded: Boolean,
+        input: ByteArray, out: ByteArray, w: Int, h: Int, white: Int, black: Int, n: FaultNode, checkpoint: () -> Unit, bounded: Boolean, rows: IntRange,
     ) {
         val seed = n.identity.seed
         val rowGroups = n.get("rowGroups")
@@ -352,7 +382,7 @@ internal object RawGlitch {
         val lineHeight = n.get("lineHeight")
         val lineRetention = n.get("lineRetention")
         val lineLoss = n.get("lineLoss")
-        for (y in 0..<h) {
+        for (y in rows) {
             checkpoint()
             val row = ((y and 1.inv()) / h.toFloat() * rowGroups).toInt()
             var displacement =

@@ -7,6 +7,11 @@
 - Lock individual controls, seeds, whole effects or LEVEL during randomization. Build each shuffled stage in one pass.
 - Hold the viewfinder to compare against the source before capture. The comparison leaves processed images and NETWORK holds intact.
 
+- Process independent RAW rows in parallel on capable devices. Reuse bounded still buffers and avoid inactive pixel calculations.
+- Move eligible JPEG readback conversion off the preview thread. Preserve the original capture timestamp and processed frame.
+- Combine compatible sensor stages on hardware GPUs. Keep separate passes when additive sensor noise requires intermediate quantization.
+- Use per-effect measurements from the existing GPU calibration window to refine the preview load limit.
+
 ### Included from 1.7.7 development
 
 - Reduce RAW photo processing time for motion blur, thermal noise and smear. Reuse private buffers and skip unchanged spans in multi-effect RAW edits.

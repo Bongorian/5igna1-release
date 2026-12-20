@@ -168,7 +168,7 @@ internal object LoadInvestigation {
         return records
     }
 
-    fun raw(test:DeviceChecks):String {
+    fun raw(test:DeviceChecks, bands: Boolean = false):String {
         val a=test.activity!!;val e=a.engine
         val next=CaptureSettings(a.settings).apply {photoFormat=0;photoSize="recommended";expertMode=true;advancedMode=false}
         val generation=e.generation
@@ -190,6 +190,37 @@ internal object LoadInvestigation {
         val rawFrame=frame(126)
         val inputHash=hash(input)
         var expected:String?=null
+        if (bands) {
+            // ABBA against the same kernels with parallel dispatch and reuse disabled.
+            RawWorkspace().use { workspace ->
+                for (parallel in listOf(false, true, true, false)) {
+                    val before = thermal(a)
+                    val begin = previewSample(test)
+                    val start = System.nanoTime()
+                    var ms = 0.0
+                    lateinit var end: PreviewSample
+                    fun consume(data: ByteArray) {
+                        ms = (System.nanoTime() - start) / 1e6
+                        end = previewSample(test)
+                        val digest = hash(data)
+                        check(expected == null || expected == digest)
+                        expected = digest
+                    }
+                    if (parallel) workspace.process(input, w, h, 4095, 256, rawFrame, true,
+                        e.foregroundWork::await, ::consume)
+                    else consume(RawGlitch.chain(input, w, h, 4095, 256, rawFrame, e.foregroundWork::await))
+                    val frames = end.rendered - begin.rendered
+                    records.put(JSONObject().put("parallel", parallel).put("wallMs", ms)
+                        .put("previewFps", frames * 1e9 / (end.timeNs - begin.timeNs))
+                        .put("cameraFrames", end.capture - begin.capture).put("previewFrames", frames)
+                        .put("before", before).put("after", thermal(a)))
+                    SystemClock.sleep(600)
+                }
+            }
+            check(inputHash == hash(input))
+            return JSONObject().put("width", w).put("height", h).put("raw", records)
+                .put("sha256", expected).put("idlePreviewFps", idleFps).toString()
+        }
         // ABBA order; every run has the same input and immutable nodes.
         for(mode in listOf("normal","cooperative","cooperative","normal")) {
             val before=thermal(a)

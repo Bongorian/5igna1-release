@@ -65,6 +65,13 @@ vec3 brokenDemosaic(vec2 pixel,vec2 cell,float seed){
 
 vec3 toYuv(vec3 c){return vec3(dot(c,vec3(.299,.587,.114)),dot(c,vec3(-.14713,-.28886,.436)),dot(c,vec3(.615,-.51499,-.10001)));}
 vec3 fromYuv(vec3 c){return vec3(c.x+1.13983*c.z,c.x-.39465*c.y-.5806*c.z,c.x+2.03211*c.y);}
+vec3 pixelDamage(vec3 c,vec2 p){
+    vec2 px=floor(p*sourceSize);float col=damageHash(vec2(px.x,identitySeed)),site=damageHash(px+identitySeed);
+    if(col<columnDensity)c=damageHash(vec2(px.x,identitySeed+71.))<hotFraction?vec3(hotValue):vec3(0.);
+    else if(site<pixelDensity)c=damageHash(px+identitySeed+71.)<hotFraction?vec3(hotValue):vec3(0.);
+    c+=(damageHash(px+grainSeed)-.5)*sensorNoise;
+    return c;
+}
 void main(){
     vec2 p=uv;vec3 clean=sampleAt(p),c=clean;
     if(mode==FX_MOTION_BLUR){
@@ -88,10 +95,7 @@ void main(){
             c+=trail*(smearAmount/8.);
         }
     }else if(mode==FX_PIXEL_DAMAGE){
-        vec2 px=floor(p*sourceSize);float col=damageHash(vec2(px.x,identitySeed)),site=damageHash(px+identitySeed);
-        if(col<columnDensity)c=damageHash(vec2(px.x,identitySeed+71.))<hotFraction?vec3(hotValue):vec3(0.);
-        else if(site<pixelDensity)c=damageHash(px+identitySeed+71.)<hotFraction?vec3(hotValue):vec3(0.);
-        c+=(damageHash(px+grainSeed)-.5)*sensorNoise;
+        c=pixelDamage(c,p);
     }else if(mode==FX_EXPOSURE){
         c=clean*(1.-exposureDepth*(.5+.5*integration*sin(p.y*scanPhase+exposurePhase)));
     }else if(mode==FX_ROW_ERROR){
@@ -215,5 +219,8 @@ void main(){
         float l=dot(c,vec3(.299,.587,.114));c=mix(c,vec3(.65,1.,.76)*l,phosphorMix);
         c*=1.-scanDepth*(.5+.5*sin(uv.y*scanLines*6.28318));
     }
+#ifdef DAMAGE_OVERLAY
+    c=pixelDamage(c,uv);
+#endif
     gl_FragColor=vec4(clamp(c,0.,1.),1.);
 }

@@ -63,7 +63,7 @@ internal object FaultRenderChecks {
             .put("plugged", battery.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0))
     }
 
-    fun run(context: Context, benchmark: Boolean, transportOnly: Boolean = false, investigation: Boolean = false, gpuDetail: JSONObject? = null): String {
+    fun run(context: Context, benchmark: Boolean, transportOnly: Boolean = false, investigation: Boolean = false, gpuDetail: JSONObject? = null, pipelineOnly: Boolean = false): String {
         val display = EglLease.acquire()
         var egl = EGL14.EGL_NO_CONTEXT
         var surface = EGL14.EGL_NO_SURFACE
@@ -79,7 +79,7 @@ internal object FaultRenderChecks {
             surface = EGL14.eglCreatePbufferSurface(display,configs[0],
                 intArrayOf(EGL14.EGL_WIDTH,1,EGL14.EGL_HEIGHT,1,EGL14.EGL_NONE),0)
             check(EGL14.eglMakeCurrent(display,surface,surface,egl))
-            val report = if (gpuDetail != null) GpuDetailInvestigation.run(context, gpuDetail) else if (investigation) LoadInvestigation.gpu(context) else if (transportOnly) transportCompare(context) else compare(context, benchmark)
+            val report = if (pipelineOnly) pipeline(context) else if (gpuDetail != null) GpuDetailInvestigation.run(context, gpuDetail) else if (investigation) LoadInvestigation.gpu(context) else if (transportOnly) transportCompare(context) else compare(context, benchmark)
             val directory = File(context.filesDir, "verification").also { it.mkdirs() }
             File(directory, "fault-render.json").writeText(report.toString(2))
             return report.toString()
@@ -90,6 +90,109 @@ internal object FaultRenderChecks {
             EglLease.release()
             EGL14.eglReleaseThread()
         }
+    }
+
+    /** Offscreen only. Measure GL occupancy separately from file-thread pixel conversion. */
+    private fun hardware() = GpuRecommendation.kind(
+        GLES20.glGetString(GLES20.GL_VENDOR), GLES20.glGetString(GLES20.GL_RENDERER)
+    ) == GpuRecommendation.Kind.HARDWARE
+
+    private fun pipeline(context: Context): JSONObject {
+        val report = JSONArray()
+        val transfers = SignalBuffer.Transfers()
+        val shader = PhotoRenderer.shaderSource(context)
+        val current = EffectChain(shader, false)
+        val original = EffectChain(shader, false)
+        val source = SignalBuffer()
+        val target = SignalBuffer()
+        val worker = java.util.concurrent.Executors.newSingleThreadExecutor()
+        val params = EffectParameters.defaults().override(Effects.MOTION_BLUR,"blurX",.04f)
+            .override(Effects.THERMAL_NOISE,"noiseAmplitude",.12f)
+        val config = FaultConfig.defaults().experimental(true)
+        val model = FaultModel(9981)
+        try {
+            for ((w, h) in listOf(1088 to 1440, 1920 to 1080)) {
+                source.allocate(w, h)
+                target.allocate(w, h)
+                val bitmap = fixture(w, h)
+                GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, source.texture)
+                GLUtils.texImage2D(GLES20.GL_TEXTURE_2D, 0, bitmap, 0)
+                bitmap.recycle()
+                val buffer = ByteBuffer.allocateDirect(w * h * 4)
+                for (id in listOf(Effects.MOTION_BLUR, Effects.THERMAL_NOISE)) {
+                    val ids = intArrayOf(id, Effects.PIXEL_DAMAGE)
+                    val f = EffectState.Frame(ids, .7f, params, 1, .1,
+                        ids.map { model.inspect(it, params, .7f, config) }, true)
+                    fun draw(fused: Boolean) {
+                        val chain = if (fused) current else original
+                        chain.render(source.texture, false, identity, f, w, h, w, h, target.fbo,
+                            if (fused) target.texture else 0)
+                    }
+                    draw(false)
+                    val expected = pixels(target, buffer)
+                    draw(true)
+                    check(current.scratchCount == (if (hardware()) 0 else 1) && original.scratchCount == 1)
+                    val actual = pixels(target, buffer)
+                    check(expected.contentEquals(actual)) {
+                        "Full-size overlay id=$id ${w}x$h differs in ${actual.indices.count { expected[it] != actual[it] }} bytes"
+                    }
+                    val draws = JSONArray()
+                    repeat(4) { i ->
+                        val fused = i == 1 || i == 2
+                        val start = System.nanoTime()
+                        repeat(8) { draw(fused) }
+                        GLES20.glFinish()
+                        draws.put((System.nanoTime() - start) / 8e6)
+                    }
+                    report.put(JSONObject().put("width", w).put("id", id).put("drawMsABBA", draws))
+                }
+                val times = JSONArray()
+                val reference = legacyRead(w,h)
+                try {
+                    repeat(8) { i ->
+                        val deferred = i % 4 in 1..2
+                        val start = System.nanoTime()
+                        val bytes = if (deferred) transfers.snapshot(w,h,16L shl 20) else null
+                        val immediate = if (bytes == null) legacyRead(w,h) else null
+                        val glMs = (System.nanoTime() - start) / 1e6
+                        val result = immediate ?: worker.submit<Bitmap> { requireNotNull(bytes).finish() }.get()
+                        val totalMs = (System.nanoTime() - start) / 1e6
+                        try { check(reference.sameAs(result)) } finally { result.recycle() }
+                        times.put(JSONObject().put("deferred", deferred).put("glMs", glMs).put("totalMs", totalMs))
+                    }
+                } finally { reference.recycle() }
+                report.put(JSONObject().put("width", w).put("height", h).put("read", times))
+            }
+        } finally {
+            worker.shutdown()
+            source.release()
+            target.release()
+            current.release()
+            original.release()
+        }
+        return JSONObject().put("fused", hardware()).put("samples", report)
+    }
+
+    /** 1.8.0 pre-optimization 32-row transfer for paired timing and bitmap comparisons. */
+    private fun legacyRead(w: Int, h: Int): Bitmap {
+        val image = Bitmap.createBitmap(w, h, Bitmap.Config.ARGB_8888)
+        val bytes = ByteBuffer.allocateDirect(w * 32 * 4).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        val words = bytes.asIntBuffer()
+        val pixels = IntArray(w * 32)
+        for (y in 0 until h step 32) {
+            val rows = minOf(32, h - y)
+            bytes.clear()
+            GLES20.glReadPixels(0,y,w,rows,GLES20.GL_RGBA,GLES20.GL_UNSIGNED_BYTE,bytes)
+            words.rewind()
+            words.get(pixels,0,w * rows)
+            for (i in 0 until w * rows) {
+                val c = pixels[i]
+                pixels[i] = (c and 0xff00ff00.toInt()) or ((c and 255) shl 16) or ((c ushr 16) and 255)
+            }
+            image.setPixels(pixels,(rows - 1) * w,-w,0,h - y - rows,w,rows)
+        }
+        check(GLES20.glGetError() == 0)
+        return image
     }
 
     private fun transportCompare(context: Context): JSONObject {
@@ -117,17 +220,19 @@ internal object FaultRenderChecks {
         try {
             upload(false)
             val clean = render(defaults, 0)
-            // The final stripe has only 16 rows. Check every channel and both row directions.
-            val read = SignalBuffer.readPixels(w, h)
-            try {
-                val colors = IntArray(w * h)
-                read.getPixels(colors, 0, w, 0, 0, w, h)
-                val words = ByteBuffer.wrap(clean).asIntBuffer()
-                for (y in 0 until h) for (x in 0 until w) {
-                    val rgba = words.get((h - y - 1) * w + x)
-                    check(colors[y * w + x] == Integer.rotateRight(rgba, 8)) { "Readback mismatch at $x,$y" }
-                }
-            } finally { read.recycle() }
+            // Both the off-thread conversion and the partial final stripe must match the GL bytes.
+            for (limit in listOf(0L, Long.MAX_VALUE)) {
+                val read = SignalBuffer.Transfers().snapshot(w, h, limit).finish()
+                try {
+                    val colors = IntArray(w * h)
+                    read.getPixels(colors, 0, w, 0, 0, w, h)
+                    val words = ByteBuffer.wrap(clean).asIntBuffer()
+                    for (y in 0 until h) for (x in 0 until w) {
+                        val rgba = words.get((h - y - 1) * w + x)
+                        check(colors[y * w + x] == Integer.rotateRight(rgba, 8)) { "Readback mismatch at $x,$y" }
+                    }
+                } finally { read.recycle() }
+            }
             val digital = defaults.with(Effects.VHS, "transport", 2f / 3)
             check(clean.contentEquals(render(digital, media))) { "Digital media changed pixels" }
             check(clean.contentEquals(render(digital.with(Effects.CRT, "transport", 1f / 3), media or display))) { "Digital chain changed pixels" }
@@ -363,6 +468,33 @@ internal object FaultRenderChecks {
                     for (time in doubleArrayOf(0.0,.1,1.2,4.9,.1))
                         checkFrame(EffectState.defaults().chain(mask),true,time,oes,"chain=$mask")
             }
+            var overlayChecks = 0
+            val config = FaultConfig.defaults().experimental(true)
+            val params = EffectParameters.defaults().override(Effects.MOTION_BLUR, "blurX", .04f)
+                .override(Effects.THERMAL_NOISE, "noiseAmplitude", .12f)
+            for (oes in listOf(false, true)) for (id in listOf(Effects.MOTION_BLUR, Effects.THERMAL_NOISE)) {
+                val first = FaultModel(566).inspect(id, params, .7f, config)
+                val src = texture[if (oes) 1 else 0]
+                val transform = if (oes) externalMatrix else identity
+                for (salt in listOf(566L, 811L, 320L, 95277L)) {
+                    val base = FaultModel(salt).inspect(Effects.PIXEL_DAMAGE, params, .7f, config)
+                    val damage = if (salt != 320L) base else FaultNode(base.id, base.identity, base.motion,
+                        base.event, base.profile, base.mechanism + ("sensorNoise" to .01f))
+                    val f = EffectState.Frame(intArrayOf(id, Effects.PIXEL_DAMAGE), .7f, params, 1, .1,
+                        listOf(first, damage), true)
+                    for ((w, h) in listOf(128 to 96, 97 to 65, 192 to 144)) {
+                        beforeTarget.allocate(w, h)
+                        afterTarget.allocate(w, h)
+                        old.render(src, oes, transform, f, w, h, 128, 96, beforeTarget.fbo)
+                        current.render(src, oes, transform, f, w, h, 128, 96, afterTarget.fbo, afterTarget.texture)
+                        val expected = pixels(beforeTarget, buffer)
+                        val actual = pixels(afterTarget, buffer)
+                        check(expected.contentEquals(actual)) { "Overlay $id $w x $h oes=$oes seed=$salt" }
+                        check(current.scratchCount == if (hardware() && damage.get("sensorNoise") == 0f) 0 else 1)
+                        overlayChecks++
+                    }
+                }
+            }
             // Source/output aliasing must fall back to independent intermediates.
             for (mask in intArrayOf(6, 896, 16256, 16382)) {
                 val w = 128
@@ -399,7 +531,7 @@ internal object FaultRenderChecks {
             old = EffectChainReference(source, true)
             current = EffectChain(source, true)
             checkFrame(EffectState.defaults().chain(16256),true,1.2,false,"recreated")
-            val report = JSONObject().put("comparisons",comparisons)
+            val report = JSONObject().put("comparisons",comparisons).put("overlayChecks", overlayChecks)
                 .put("comparisonSha256",digest.digest().joinToString("") { "%02x".format(it) })
                 .put("shaderSha256",hash(source.toByteArray()))
                 .put("vendor",GLES20.glGetString(GLES20.GL_VENDOR))

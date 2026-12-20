@@ -47,6 +47,10 @@ class DeviceChecks : Instrumentation() {
                 result.putString("result", ProCameraDeviceChecks.run(targetContext, args!!.getString("camera")))
                 return
             }
+            if (args!!.getString("action", "") == "pipeline") {
+                result.putString("report", FaultRenderChecks.run(targetContext, false, pipelineOnly = true))
+                return
+            }
             if (args!!.getString("action", "") == "network-render") {
                 // Offscreen synthetic GL fixtures only: no activity, screen or accessibility APIs.
                 result.putString("result", FaultRenderChecks.run(targetContext, false, true))
@@ -225,7 +229,7 @@ class DeviceChecks : Instrumentation() {
                     activity!!.engine.gl.post { closed.countDown() }
                     check(closed.await(10, java.util.concurrent.TimeUnit.SECONDS))
                     result.putString("report", FaultRenderChecks.run(targetContext, false, investigation = true))
-                } else result.putString("report", LoadInvestigation.raw(this))
+                } else result.putString("report", LoadInvestigation.raw(this, args!!.getString("part") == "bands"))
                 result.putString("result", "PASS load investigation")
                 return
             }

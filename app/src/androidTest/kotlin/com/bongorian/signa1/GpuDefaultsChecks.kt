@@ -28,6 +28,7 @@ internal object GpuDefaultsChecks {
             check(choice.photoPixels > 0 && choice.videoPixels > 0) // Startup view can resize after camera configuration.
             return "PASS fresh constrained LIGHT, saved mode/size preservation, GPU measurement/fallback policy; " + JSONObject()
                 .put("renderer",first.renderer).put("origin",first.origin)
+                .put("effectUnits", first.measurement?.effectUnits.toString())
                 .put("overheadMs",first.measurement?.overheadMs ?: JSONObject.NULL)
                 .put("msPerMp",first.measurement?.millisecondsPerMegapixel ?: JSONObject.NULL)
                 .put("photoPixels",choice.photoPixels).put("videoPixels",choice.videoPixels)

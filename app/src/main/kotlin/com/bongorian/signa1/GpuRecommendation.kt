@@ -7,7 +7,16 @@ import kotlin.math.roundToInt
 /** Transparent, bounded starting policy; measured workload/heat still control runtime cadence. */
 internal object GpuRecommendation {
     enum class Kind { HARDWARE, UNKNOWN, SOFTWARE }
-    data class Measurement(val overheadMs: Double, val millisecondsPerMegapixel: Double) {
+    data class Measurement(
+        val overheadMs: Double,
+        val millisecondsPerMegapixel: Double,
+        val effectUnits: Map<Int, Int> = emptyMap(),
+    ) {
+        fun cost(id: Int): Int {
+            val base = workUnits(id)
+            return effectUnits[id]?.takeIf { it in base..max(4, 2 * base) } ?: base
+        }
+
         fun valid() = overheadMs.isFinite() && overheadMs in 0.0..500.0 &&
             millisecondsPerMegapixel.isFinite() && millisecondsPerMegapixel in .01..5000.0
         fun time(pixels: Long) = overheadMs + millisecondsPerMegapixel * pixels / 1_000_000.0
@@ -60,6 +69,14 @@ internal object GpuRecommendation {
     }
 
     fun rate(cap: Int): Int = AdaptiveLoad.RATES.lastOrNull { it <= cap } ?: 6
+    // Ratio to the 17-unit calibration chain. A noisy probe may limit the preview,
+    // but must never override thermal caps or raise the static work budget.
+    fun measuredUnits(id: Int, stageMs: Double, referenceMs: Double): Int {
+        val base = workUnits(id)
+        if (!stageMs.isFinite() || !referenceMs.isFinite() || stageMs <= 0 || referenceMs <= 0) return base
+        return (stageMs / referenceMs * 17).roundToInt().coerceIn(base, max(4, 2 * base))
+    }
+
     fun workUnits(id: Int): Int = when (id) {
         Effects.CFA_ERROR -> 9
         Effects.DEMOSAIC_ERROR -> 4

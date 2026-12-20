@@ -5,7 +5,6 @@ import android.Manifest
 import android.app.Activity
 import android.content.Context
 import android.content.pm.PackageManager
-import android.graphics.Bitmap
 import android.graphics.ImageFormat
 import android.graphics.Rect
 import android.graphics.SurfaceTexture
@@ -119,11 +118,16 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     private var captureInputHeight = 0
     private var captureInputNs = 0L
     val foregroundWork = ForegroundWork()
+    val rawWorkspace = RawWorkspace()
+    private val transfers = SignalBuffer.Transfers()
+    private val trimTransfers = Runnable { transfers.clear() }
+    val trimRaw = Runnable { rawWorkspace.clear() }
     @Volatile var foreground = true
     /** Stop capture and finalize its file before releasing camera/GL resources. */
     fun background() {
         foreground = false
         foregroundWork.pause()
+        rawWorkspace.clear()
         // Invalidate pending configuration callbacks before queuing the GL teardown.
         detach()
     }
@@ -382,6 +386,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     fun applyLoadSample(now: Long, thermal: Int, battery: Float, headroom: Float) {
         adaptiveLoad.setExpert(settings.expertMode, expertCameraFps())
         val selected = (if (previewEffects == null) effectState else previewEffects)!!
+        val measured = deviceProfile.gpu?.measurement
         val passes =
             if (selected.amount <= 0) 1
             else
@@ -394,7 +399,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                         .ids().sumOf { id ->
                             if (tapInput != null && Effects.point(id).ordinal <= Effects.Point.READOUT.ordinal) 0
                             else if (Effects.physical(id) && !settings.experimentalSignals) 0
-                            else if (deviceProfile.gpu?.measurement != null) GpuRecommendation.workUnits(id)
+                            else if (measured != null) measured.cost(id)
                             else if (id == Effects.MOTION_BLUR || id == Effects.SMEAR) 9 else 1
                         }
         adaptiveLoad.sample(
@@ -867,6 +872,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
         gl.post(
             Runnable@{
                 close()
+                files.execute { rawWorkspace.close() }
                 files.shutdown()
                 thread.quitSafely()
             }
@@ -1765,6 +1771,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     }
 
     internal class PendingPhoto(e: GlitchEngine, displayed: SignalBuffer) {
+        val parallelRaw = !e.deviceProfile.constrained && e.adaptiveLoad.thermalLevel == 0
         val cameraInfo: CameraCharacteristics?
         val settings: CaptureSettings
         val choice: CameraOptions.Photo?
@@ -1774,7 +1781,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
         val location: Location?
         val taken: Long
         var bytes: ByteArray? = null
-        var signal: Bitmap? = null
+        var signal: SignalBuffer.Readback? = null
         var result: TotalCaptureResult? = null
 
         init {
@@ -1824,7 +1831,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                 ready(false)
                 // GL serializes this snapshot/readback before any subsequent camera frame.
                 val fullResolution = SignalBuffer()
-                var readback: Bitmap? = null
+                var readback: SignalBuffer.Readback? = null
                 try {
                     var captured = if (settings.advancedMode) lease!!.value else encoderScratch
                     if (settings.lightMode && settings.photoFormat == 0 &&
@@ -1835,7 +1842,9 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                     val shot = PendingPhoto(this, captured)
                     if (settings.photoFormat == 0) {
                         current(window)
-                        shot.signal = captured.read()
+                        gl.removeCallbacks(trimTransfers)
+                        shot.signal = transfers.capture(captured, deviceProfile.constrained)
+                        gl.postDelayed(trimTransfers, 15_000)
                         readback = shot.signal
                         shot.result = signalMetadata.get(shot.frame.cameraNs)
                         status(context.getString(R.string.fault_capture_signal))
@@ -1893,13 +1902,13 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                     )
                     gl.postDelayed(photoTimeout, proWaitMs(20000))
                 } catch (e: Exception) {
-                    readback?.recycle()
+                    readback?.discard()
                     pending = null
                     photoBusy = false
                     ready(frameSeen)
                     error(context.getString(R.string.ui_could_not_capture), e)
                 } catch (e: OutOfMemoryError) {
-                    readback?.recycle()
+                    readback?.discard()
                     pending = null
                     photoBusy = false
                     ready(frameSeen)
@@ -2336,6 +2345,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     }
 
     fun close() {
+        transfers.clear()
         gl.removeCallbacks(previewWatch)
         gl.removeCallbacks(reconnectCamera)
         reconnectPending = false

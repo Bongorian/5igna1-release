@@ -33,27 +33,36 @@ internal object PhotoRenderer {
         GLES20.glCompileShader(s)
         val ok = IntArray(1)
         GLES20.glGetShaderiv(s, GLES20.GL_COMPILE_STATUS, ok, 0)
-        check(ok[0] != 0) { GLES20.glGetShaderInfoLog(s) }
+        if (ok[0] == 0) {
+            val log = GLES20.glGetShaderInfoLog(s)
+            GLES20.glDeleteShader(s)
+            error(log)
+        }
         return s
     }
 
     fun program(fragment: String?): Int {
-        val p = GLES20.glCreateProgram()
-        val v =
-            shader(
-                GLES20.GL_VERTEX_SHADER,
-                "attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}",
-            )
-        val f = shader(GLES20.GL_FRAGMENT_SHADER, fragment)
-        GLES20.glAttachShader(p, v)
-        GLES20.glAttachShader(p, f)
-        GLES20.glLinkProgram(p)
-        val ok = IntArray(1)
-        GLES20.glGetProgramiv(p, GLES20.GL_LINK_STATUS, ok, 0)
-        GLES20.glDeleteShader(v)
-        GLES20.glDeleteShader(f)
-        check(ok[0] != 0) { GLES20.glGetProgramInfoLog(p) }
-        return p
+        val v = shader(GLES20.GL_VERTEX_SHADER,
+            "attribute vec2 p;varying vec2 uv;void main(){uv=p*.5+.5;gl_Position=vec4(p,0.,1.);}")
+        var f = 0
+        try {
+            f = shader(GLES20.GL_FRAGMENT_SHADER, fragment)
+            val p = GLES20.glCreateProgram()
+            GLES20.glAttachShader(p, v)
+            GLES20.glAttachShader(p, f)
+            GLES20.glLinkProgram(p)
+            val ok = IntArray(1)
+            GLES20.glGetProgramiv(p, GLES20.GL_LINK_STATUS, ok, 0)
+            if (ok[0] == 0) {
+                val log = GLES20.glGetProgramInfoLog(p)
+                GLES20.glDeleteProgram(p)
+                error(log)
+            }
+            return p
+        } finally {
+            GLES20.glDeleteShader(v)
+            if (f != 0) GLES20.glDeleteShader(f)
+        }
     }
 
     @Throws(IOException::class)

@@ -1,0 +1,294 @@
+{
+  "device": "REDMI K80 Ultra",
+  "gpu": "Mali-G925-Immortalis MC12",
+  "dateJST": "2026-12-21",
+  "variant": "1.8.0 fdroidDebug development",
+  "rawRuns": [
+    {
+      "width": 4096,
+      "height": 3072,
+      "raw": [
+        {
+          "parallel": false,
+          "wallMs": 1778.038846,
+          "previewFps": 29.796047991055293,
+          "cameraFrames": 53,
+          "previewFrames": 53,
+          "before": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          },
+          "after": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          }
+        },
+        {
+          "parallel": true,
+          "wallMs": 523.682846,
+          "previewFps": 28.632212741188837,
+          "cameraFrames": 16,
+          "previewFrames": 15,
+          "before": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          },
+          "after": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          }
+        },
+        {
+          "parallel": true,
+          "wallMs": 465.580846,
+          "previewFps": 30.03373676779525,
+          "cameraFrames": 14,
+          "previewFrames": 14,
+          "before": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          },
+          "after": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          }
+        },
+        {
+          "parallel": false,
+          "wallMs": 1374.950154,
+          "previewFps": 30.531986297863913,
+          "cameraFrames": 41,
+          "previewFrames": 42,
+          "before": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          },
+          "after": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          }
+        }
+      ],
+      "sha256": "6969de6b6bb408d0ce4749a6fe4db72a8ce535609c3b8f3c8f2a56ed619b7c94",
+      "idlePreviewFps": 29.99748636063041
+    },
+    {
+      "width": 4096,
+      "height": 3072,
+      "raw": [
+        {
+          "parallel": false,
+          "wallMs": 1989.955385,
+          "previewFps": 30.14440678068286,
+          "cameraFrames": 59,
+          "previewFrames": 60,
+          "before": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          },
+          "after": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          }
+        },
+        {
+          "parallel": true,
+          "wallMs": 485.349538,
+          "previewFps": 28.811126264277238,
+          "cameraFrames": 15,
+          "previewFrames": 14,
+          "before": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          },
+          "after": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          }
+        },
+        {
+          "parallel": true,
+          "wallMs": 476.920308,
+          "previewFps": 31.43133964352959,
+          "cameraFrames": 14,
+          "previewFrames": 15,
+          "before": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          },
+          "after": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          }
+        },
+        {
+          "parallel": false,
+          "wallMs": 2136.872615,
+          "previewFps": 30.405758902379123,
+          "cameraFrames": 64,
+          "previewFrames": 65,
+          "before": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          },
+          "after": {
+            "status": 0,
+            "batteryC": 25.8,
+            "plugged": 0
+          }
+        }
+      ],
+      "sha256": "6969de6b6bb408d0ce4749a6fe4db72a8ce535609c3b8f3c8f2a56ed619b7c94",
+      "idlePreviewFps": 29.9968926218933
+    }
+  ],
+  "offscreen": [
+    {
+      "width": 1088,
+      "id": 14,
+      "drawMsABBA": [
+        2.16781725,
+        0.246038375,
+        0.339048125,
+        1.365653875
+      ]
+    },
+    {
+      "width": 1088,
+      "id": 15,
+      "drawMsABBA": [
+        0.948615375,
+        0.306990375,
+        0.34185575,
+        1.04523075
+      ]
+    },
+    {
+      "width": 1088,
+      "height": 1440,
+      "read": [
+        {
+          "deferred": false,
+          "glMs": 6.843461,
+          "totalMs": 6.845
+        },
+        {
+          "deferred": true,
+          "glMs": 5.808307,
+          "totalMs": 11.987692
+        },
+        {
+          "deferred": true,
+          "glMs": 3.344692,
+          "totalMs": 7.880077
+        },
+        {
+          "deferred": false,
+          "glMs": 6.254539,
+          "totalMs": 6.255769
+        },
+        {
+          "deferred": false,
+          "glMs": 6.315385,
+          "totalMs": 6.316616
+        },
+        {
+          "deferred": true,
+          "glMs": 3.163616,
+          "totalMs": 7.292308
+        },
+        {
+          "deferred": true,
+          "glMs": 3.532,
+          "totalMs": 10.043693
+        },
+        {
+          "deferred": false,
+          "glMs": 7.422461,
+          "totalMs": 7.424
+        }
+      ]
+    },
+    {
+      "width": 1920,
+      "id": 14,
+      "drawMsABBA": [
+        2.5405385,
+        0.523653875,
+        0.38206725,
+        1.718577
+      ]
+    },
+    {
+      "width": 1920,
+      "id": 15,
+      "drawMsABBA": [
+        1.92873075,
+        0.485067375,
+        0.357923125,
+        1.180423125
+      ]
+    },
+    {
+      "width": 1920,
+      "height": 1080,
+      "read": [
+        {
+          "deferred": false,
+          "glMs": 9.818231,
+          "totalMs": 9.820385
+        },
+        {
+          "deferred": true,
+          "glMs": 7.561,
+          "totalMs": 13.443077
+        },
+        {
+          "deferred": true,
+          "glMs": 4.32923,
+          "totalMs": 11.359384
+        },
+        {
+          "deferred": false,
+          "glMs": 9.823692,
+          "totalMs": 9.825769
+        },
+        {
+          "deferred": false,
+          "glMs": 8.505154,
+          "totalMs": 8.507077
+        },
+        {
+          "deferred": true,
+          "glMs": 4.352539,
+          "totalMs": 11.831
+        },
+        {
+          "deferred": true,
+          "glMs": 3.417615,
+          "totalMs": 9.190769
+        },
+        {
+          "deferred": false,
+          "glMs": 8.385615,
+          "totalMs": 8.387384
+        }
+      ]
+    }
+  ]
+}

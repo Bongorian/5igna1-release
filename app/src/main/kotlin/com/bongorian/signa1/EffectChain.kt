@@ -40,6 +40,16 @@ internal class EffectChain(private val source: String, private val supportsExter
             }
         }
 
+        fun bindDamage(node: FaultNode) {
+            // The preceding physical stage may use its own grainSeed.
+            bindScalar("identitySeed", node.get("identitySeed"))
+            bindScalar("pixelDensity", node.get("pixelDensity"))
+            bindScalar("columnDensity", node.get("columnDensity"))
+            bindScalar("hotFraction", node.get("hotFraction"))
+            bindScalar("hotValue", node.get("hotValue"))
+            bindScalar("sensorNoise", 0f)
+        }
+
         fun bind(node: FaultNode?, matrixValue: FloatArray, w: Int, h: Int) {
             // Uniform values belong to this private GL program and survive program switches.
             if (!initialized) GLES20.glUniform1i(sampler, 0)
@@ -66,6 +76,13 @@ internal class EffectChain(private val source: String, private val supportsExter
     }
 
     private val programs = HashMap<Int, Program>()
+    // SwiftShader's nominal 1:1 resample can change channel values. Keep the original
+    // intermediate for software and unidentified renderers, including odd LED targets.
+    private val canOmitTransfer = GpuRecommendation.kind(
+        GLES20.glGetString(GLES20.GL_VENDOR).orEmpty(),
+        GLES20.glGetString(GLES20.GL_RENDERER).orEmpty(),
+    ) == GpuRecommendation.Kind.HARDWARE
+    private var allowOverlay = canOmitTransfer
     // Ordinary and transport passes are mutually exclusive. Share their scratch targets.
     private val scratch = Array(2) { SignalBuffer() }
     internal val scratchCount: Int get() = scratch.count { it.texture != 0 }
@@ -79,13 +96,14 @@ internal class EffectChain(private val source: String, private val supportsExter
         if (supportsExternal) program(Effects.CLEAN, true)
     }
 
-    private fun program(fault: Int, oes: Boolean): Program {
+    private fun program(fault: Int, oes: Boolean, fused: Boolean = false): Program {
         require(!(oes && !supportsExternal)) { "External signal unsupported" }
-        val key = fault * 2 + (if (oes) 1 else 0)
+        val key = (if (fused) -fault * 2 else fault * 2) + (if (oes) 1 else 0)
         val cached = programs.get(key)
         if (cached != null) return cached
         // Specialization removes unrelated fault uniforms/branches on small ES2 GPUs.
         var shader = source.replace("uniform int mode;", "const int mode=" + fault + ";")
+        if (fused) shader = shader.replace("precision highp float;", "#define DAMAGE_OVERLAY\nprecision highp float;")
         if (!oes)
             shader =
                 shader
@@ -199,7 +217,10 @@ internal class EffectChain(private val source: String, private val supportsExter
             val led = node.id == Effects.CRT && kind == 3
             val sw = if (led) ow else iw
             val sh = if (led) oh else ih
-            if (frame.nodes.size == 1 && led &&
+            // Keep square LED modules at native dimensions. Software filtering of a
+            // transformed input or an odd-size grid needs the reference copy.
+            val nativeGrid = !oes && sourceW == w && sourceH == h && w % 2 == 0 && h % 2 == 0
+            if (frame.nodes.size == 1 && led && (canOmitTransfer || nativeGrid) &&
                 target != 0 && targetTexture != 0 && targetTexture != texture && targetTexture != input) {
                 drawStage(input, first && oes, if (first) requireNotNull(transform) else IDENTITY,
                     node, sw, sh, target, w, h)
@@ -252,10 +273,25 @@ internal class EffectChain(private val source: String, private val supportsExter
             return
         }
         if (networkFrame.texture != 0) resetNetwork()
-        val count = frame.nodes.size
+        val nodes = frame.nodes
         // Opt in only for an owned RGBA8 target texture of exactly w × h. The callers keep it
         // unpublished until render returns. Unknown targets and source aliases use private buffers.
-        val borrowTarget = count > 1 && target != 0 && targetTexture != 0 && targetTexture != texture
+        val borrowTarget = nodes.size > 1 && target != 0 && targetTexture != 0 && targetTexture != texture
+        // A dark/hot-site replacement needs no intermediate color. Additive noise does:
+        // keep its RGBA8 quantization and leave transport, aliasing and external targets alone.
+        val damage = if (allowOverlay && borrowTarget && Effects.physical(nodes[0].id))
+            nodes.indexOfFirst { it.id == Effects.PIXEL_DAMAGE } else -1
+        val combined = if (damage > 0 && nodes[damage].get("sensorNoise") == 0f &&
+            (nodes[damage - 1].id == Effects.MOTION_BLUR || nodes[damage - 1].id == Effects.THERMAL_NOISE)) {
+            try {
+                program(nodes[damage - 1].id, damage == 1 && oes, fused = true)
+            } catch (_: IllegalStateException) {
+                // Some ES2 drivers have too few uniforms for a combined variant.
+                allowOverlay = false
+                null
+            }
+        } else null
+        val count = nodes.size - if (combined != null) 1 else 0
         val needed = when {
             count <= 1 -> 0
             borrowTarget || count == 2 -> 1
@@ -276,14 +312,16 @@ internal class EffectChain(private val source: String, private val supportsExter
                 if ((passes - i) % 2 == 1) target else scratch[0].fbo
             } else if (last) target else scratch[i % 2].fbo
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, destination)
-            val node = if (count == 0) null else frame.nodes.get(i)
-            val program = program(if (node == null) Effects.CLEAN else node.id, first && oes)
+            val node = if (count == 0) null else nodes[if (combined != null && i >= damage) i + 1 else i]
+            val overlay = if (i == damage - 1) combined else null
+            val program = overlay ?: program(node?.id ?: Effects.CLEAN, first && oes)
             GLES20.glUseProgram(program.id)
             GLES20.glBindTexture(
                 if (first && oes) GLES11Ext.GL_TEXTURE_EXTERNAL_OES else GLES20.GL_TEXTURE_2D,
                 input,
             )
             program.bind(node, if (first) requireNotNull(transform) else IDENTITY, sourceW, sourceH)
+            if (overlay != null) program.bindDamage(nodes[damage])
             if (program.position != previousPosition) {
                 GLES20.glEnableVertexAttribArray(program.position)
                 GLES20.glVertexAttribPointer(program.position, 2, GLES20.GL_FLOAT, false, 0, vertices)

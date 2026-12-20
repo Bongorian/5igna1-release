@@ -68,6 +68,68 @@ internal class SignalBuffer {
         height = h
     }
 
+    /** One outstanding JPEG per engine. The GL thread lends the buffer until savePhoto finishes. */
+    class Transfers {
+        private var buffer: ByteBuffer? = null
+
+        fun clear() { buffer = null }
+
+        fun capture(signal: SignalBuffer, constrained: Boolean): Readback {
+            checkNotNull(signal.frame) { "No presented signal" }
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, signal.fbo)
+            val limit = minOf(if (constrained) 4L shl 20 else 16L shl 20, Runtime.getRuntime().maxMemory() / 16)
+            return snapshot(signal.width, signal.height, limit)
+        }
+
+        fun snapshot(width: Int, height: Int, limit: Long): Readback {
+            val size = width.toLong() * height * 4
+            if (size <= limit && size <= Int.MAX_VALUE) {
+                if (buffer?.capacity() != size.toInt()) {
+                    clear()
+                    buffer = try { ByteBuffer.allocateDirect(size.toInt()) } catch (_: OutOfMemoryError) { null }
+                }
+                buffer?.let {
+                    transfer(0, width, height, it)
+                    return Readback(width, height, it, null)
+                }
+            }
+            clear()
+            return Readback(width, height, null, readPixels(width, height))
+        }
+    }
+
+    class Readback(private val width: Int, private val height: Int,
+                   private val bytes: ByteBuffer?, private val bitmap: Bitmap?) {
+        fun discard() { bitmap?.recycle() }
+
+        /** Opaque RGBA8 already matches Android's native ARGB_8888 storage. Flip whole rows. */
+        fun finish(): Bitmap {
+            if (bitmap != null) return bitmap
+            val data = requireNotNull(bytes)
+            val output = createBitmap(width, height)
+            try {
+                val stride = width * 4
+                check(output.rowBytes == stride)
+                val top = ByteArray(stride)
+                val bottom = ByteArray(stride)
+                for (y in 0 until height / 2) {
+                    val a = y * stride
+                    val b = (height - 1 - y) * stride
+                    data.position(a); data.get(top)
+                    data.position(b); data.get(bottom)
+                    data.position(a); data.put(bottom)
+                    data.position(b); data.put(top)
+                }
+                data.rewind()
+                output.copyPixelsFromBuffer(data)
+                return output
+            } catch (error: Throwable) {
+                output.recycle()
+                throw error
+            }
+        }
+    }
+
     fun read(): Bitmap {
         checkNotNull(frame) { "No presented signal" }
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, fbo)
@@ -85,28 +147,23 @@ internal class SignalBuffer {
     }
 
     companion object {
+        private fun transfer(y: Int, width: Int, rows: Int, bytes: ByteBuffer) {
+            bytes.clear()
+            GLES20.glReadPixels(0, y, width, rows, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, bytes)
+            check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "Signal readback" }
+        }
+
         fun readPixels(width: Int, height: Int): Bitmap {
             val output = createBitmap(width, height)
             try {
-                val stripe = 32
-                val bytes =
-                    ByteBuffer.allocateDirect(width * stripe * 4).order(ByteOrder.LITTLE_ENDIAN)
-                val rgbaWords = bytes.asIntBuffer()
+                val stripe = min(height, (131072 / width).coerceIn(1, 256))
+                val bytes = ByteBuffer.allocateDirect(width * stripe * 4)
+                val rgbaWords = bytes.order(ByteOrder.LITTLE_ENDIAN).asIntBuffer()
                 val pixels = IntArray(width * stripe)
                 var y = 0
                 while (y < height) {
                     val rows = min(stripe, height - y)
-                    bytes.clear()
-                    GLES20.glReadPixels(
-                        0,
-                        y,
-                        width,
-                        rows,
-                        GLES20.GL_RGBA,
-                        GLES20.GL_UNSIGNED_BYTE,
-                        bytes,
-                    )
-                    // One bulk transfer per stripe. Let Bitmap traverse rows bottom-up.
+                    transfer(y, width, rows, bytes)
                     rgbaWords.rewind()
                     rgbaWords.get(pixels, 0, width * rows)
                     for (i in 0 until width * rows) {
@@ -115,14 +172,10 @@ internal class SignalBuffer {
                             ((rgba and 255) shl 16) or ((rgba ushr 16) and 255)
                     }
                     output.setPixels(pixels, (rows - 1) * width, -width, 0, height - y - rows, width, rows)
-                    y += stripe
+                    y += rows
                 }
-                check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "Signal readback" }
                 return output
-            } catch (error: RuntimeException) {
-                output.recycle()
-                throw error
-            } catch (error: OutOfMemoryError) {
+            } catch (error: Throwable) {
                 output.recycle()
                 throw error
             }

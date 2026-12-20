@@ -31,9 +31,9 @@ internal fun GlitchEngine.savePhoto(shot: GlitchEngine.PendingPhoto) {
         val w: Int
         val h: Int
         if (!raw) {
-            bitmap = shot.signal
+            bitmap = requireNotNull(shot.signal).finish()
             shot.signal = null
-            w = bitmap!!.width
+            w = bitmap.width
             h = bitmap.height
             temp = File.createTempFile("signal-photo-", ".jpg", context.cacheDir)
             FileOutputStream(temp).use { out ->
@@ -77,33 +77,30 @@ internal fun GlitchEngine.savePhoto(shot: GlitchEngine.PendingPhoto) {
                     CameraCharacteristics.SENSOR_BLACK_LEVEL_PATTERN
                 )
             val black = if (blacks == null) 0 else blacks.getOffsetForIndex(0, 0)
-            val data =
-                (if (shot.settings.photoFormat == 2)
-                    RawGlitch.chain(
-                        requireNotNull(shot.bytes),
-                        w,
-                        h,
-                        if (white == null) 65535 else white,
-                        black,
-                        shot.frame,
-                        foregroundWork::await,
-                    )
-                else shot.bytes)!!
-            uri = createMedia("dng", shot.taken)
-            DngCreator(shot.cameraInfo, shot.result!!).use { dng ->
-                context.contentResolver.openOutputStream(uri).use { out ->
-                    dng.setDescription(shot.description())
-                    dng.setOrientation(
-                        CameraOrientation.exif(shot.rotation, shot.front)
-                    )
-                    if (shot.location != null) dng.setLocation(shot.location)
-                    // DngCreator also accepts array-backed buffers, as in the RAW video writer.
-                    dng.writeByteBuffer(foregroundWork.output(out!!), Size(w, h), ByteBuffer.wrap(data), 0)
+            val input = requireNotNull(shot.bytes)
+            fun writeDng(data: ByteArray) {
+                uri = createMedia("dng", shot.taken)
+                DngCreator(shot.cameraInfo, shot.result!!).use { dng ->
+                    context.contentResolver.openOutputStream(uri).use { out ->
+                        dng.setDescription(shot.description())
+                        dng.setOrientation(
+                            CameraOrientation.exif(shot.rotation, shot.front)
+                        )
+                        if (shot.location != null) dng.setLocation(shot.location)
+                        // DngCreator also accepts array-backed buffers, as in the RAW video writer.
+                        dng.writeByteBuffer(foregroundWork.output(out!!), Size(w, h), ByteBuffer.wrap(data), 0)
+                    }
                 }
             }
+            if (shot.settings.photoFormat == 2) {
+                gl.removeCallbacks(trimRaw)
+                rawWorkspace.process(input, w, h, white ?: 65535, black, shot.frame,
+                    shot.parallelRaw, foregroundWork::await, ::writeDng)
+                if (!foreground || !gl.postDelayed(trimRaw, 15_000)) rawWorkspace.clear()
+            } else writeDng(input)
         }
         foregroundWork.await()
-        publish(uri, false, shot.taken)
+        publish(checkNotNull(uri), false, shot.taken)
         Log.i(
             "Signal",
             "Photo saved format=" +
@@ -134,6 +131,7 @@ internal fun GlitchEngine.savePhoto(shot: GlitchEngine.PendingPhoto) {
         captureFailed()
         status(context.getString(R.string.ui_not_enough_memory_to_process_the_photo_lower))
     } finally {
+        shot.signal?.discard()
         if (bitmap != null) bitmap.recycle()
         if (temp != null) temp.delete()
         gl.post(
