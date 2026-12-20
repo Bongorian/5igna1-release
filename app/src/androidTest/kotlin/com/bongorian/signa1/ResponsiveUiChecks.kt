@@ -48,6 +48,14 @@ internal object ResponsiveUiChecks {
             test.runOnMainSync {
                 val root = a.cameraRoot
                 val decor = editor.sheet!!.window!!.decorView
+                fun checkLabel(label: TextView) {
+                    val available = label.width - label.compoundPaddingLeft - label.compoundPaddingRight
+                    check(label.lineCount == 1 && label.paint.measureText(label.text.toString()) <= available + 1) {
+                        "Editor label clipped: ${label.text} in $available px"
+                    }
+                }
+                checkLabel(decor.findViewWithTag("chain-counts"))
+                if (!root.wide) checkLabel(a.viewfinder.findViewWithTag("fx"))
                 val actual = IntArray(2); decor.getLocationOnScreen(actual)
                 val origin = IntArray(2); root.getLocationOnScreen(origin)
                 val right = origin[0]+root.width-root.paddingRight

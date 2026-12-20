@@ -72,7 +72,7 @@
     <string name="ui_light_on" formatted="false">"Light ON"</string>
     <string name="ui_audio_on" formatted="false">"Audio ON"</string>
     <string name="ui_audio_off" formatted="false">"Audio OFF"</string>
-    <string name="ui_preview_editing" formatted="false">"  PREVIEW / Editing  "</string>
+    <string name="ui_preview_editing">EDITING</string>
     <string name="ui_edits_discarded_because_the_capture_mode_changed" formatted="false">"Edits discarded because the capture mode changed"</string>
     <string name="ui_tap_to_view_the_full_chain" formatted="false">" · Tap to view the full chain"</string>
     <string name="ui_start_video_recording" formatted="false">"Start video recording"</string>

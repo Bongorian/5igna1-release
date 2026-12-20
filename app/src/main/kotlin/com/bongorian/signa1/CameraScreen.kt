@@ -198,6 +198,8 @@ internal fun MainActivity.buildUi() {
 
     val liveTag = text("  FX / " + MODES[effectState.selected()] + "  ", 11, LIME)
     liveTag.setTypeface(Typeface.MONOSPACE)
+    liveTag.maxLines = 1
+    liveTag.ellipsize = TextUtils.TruncateAt.END
     liveTag.setBackground(detailBg(0xDB101513.toInt(), 0))
     val tagP = FrameLayout.LayoutParams(-2, dp(26f), Gravity.TOP or Gravity.START)
     tagP.setMargins(dp(12f), dp(12f), 0, 0)

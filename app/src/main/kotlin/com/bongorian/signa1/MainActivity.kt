@@ -700,7 +700,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             liveChainStatus.contentDescription = label + getString(R.string.ui_tap_to_view_the_full_chain)
         }
         val tag = viewfinder.findViewWithTag<TextView>("fx")
-        val summary = "  LIVE / ${frame.nodes.size}/${frame.routeSize}  "
+        val summary = "LIVE / ${frame.nodes.size}/${frame.routeSize}"
         if (!engine.compareOriginal && tag.text != summary) tag.text = summary
     }
 

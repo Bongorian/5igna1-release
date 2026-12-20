@@ -181,7 +181,9 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         }
         selectionSummary = a.text("", 12, MainActivity.LIME).apply {
             gravity = Gravity.CENTER
-            isSingleLine = true
+            tag = "chain-counts"
+            // SingleLine enables horizontal scrolling and defeats width-based auto-sizing.
+            maxLines = 1
             setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         }
         info.addView(heading, LinearLayout.LayoutParams(-1, a.dp(22f)))

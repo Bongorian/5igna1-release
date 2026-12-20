@@ -72,7 +72,7 @@
     <string name="ui_light_on" formatted="false">"补光 ON"</string>
     <string name="ui_audio_on" formatted="false">"音频 ON"</string>
     <string name="ui_audio_off" formatted="false">"音频 OFF"</string>
-    <string name="ui_preview_editing" formatted="false">"  PREVIEW / 调整中  "</string>
+    <string name="ui_preview_editing">调整中</string>
     <string name="ui_edits_discarded_because_the_capture_mode_changed" formatted="false">"拍摄模式已改变，调整已取消"</string>
     <string name="ui_tap_to_view_the_full_chain" formatted="false">" · 轻触查看完整效果链"</string>
     <string name="ui_start_video_recording" formatted="false">"开始录制视频"</string>
