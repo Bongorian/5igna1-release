@@ -2,6 +2,8 @@
 
 Version 1.7.6 opens the effects catalog directly from the camera, adds a Selected filter and groups settings by task. It also reuses RAW buffers and skips unnecessary GPU work during Network holds. See [controls](docs/USAGE.md).
 
+**1.8.0 in development** · Save a favorite chain, lock the values you like and shuffle the rest. Undo an edit or hold the viewfinder to see the original. [Creative controls](docs/USAGE.md)
+
 **Every glitch is an encounter.**
 
 A camera for finding images in a broken signal. Shift the readout. Tear the color array. Let a fault arrive, and photograph the moment it makes.

@@ -132,6 +132,13 @@ internal class EffectChain(private val source: String, private val supportsExter
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
     }
 
+    /** A clean window draw must not clear the network history via render(). */
+    fun presentSource(texture: Int, external: Boolean, transform: FloatArray,
+                      sourceW: Int, sourceH: Int, w: Int, h: Int) {
+        drawStage(texture, external, transform, null, sourceW, sourceH, 0, w, h)
+        check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "Source preview failed" }
+    }
+
     /** TIME ECHO samples the source before effects. Sampling must leave delivery history intact. */
     fun sampleSource(texture: Int, oes: Boolean, transform: FloatArray, sourceW: Int, sourceH: Int,
                      destination: SignalBuffer) {

@@ -44,6 +44,10 @@ private constructor(
         return parameters
     }
 
+    fun sameControls(other: EffectState): Boolean =
+        this === other || (mask == other.mask && amount == other.amount && chained == other.chained &&
+            (parameters === other.parameters || Effects.ORDER.all { parameters.sameStage(it, other.parameters) }))
+
     fun single(id: Int): EffectState {
         return EffectState(false, bit(id), amount, parameters)
     }

@@ -63,3 +63,7 @@ Archived `docs/ui-review/{ja,en}/*.png`: 18 original emulator screenshots of the
 ## 保存メディアの操作アイコン（2026-09-13）
 
 `ic_previous.xml`、`ic_next.xml`、`ic_open_external.xml` は本プロジェクトで記述した20 dp Androidベクターです。24×24座標で中央に置いた左右のシェブロンと外部表示を示す枠・矢印を線幅1.8で作成しました。外部素材は使わず、Apache-2.0を適用します。
+
+## 1.8.0 編集操作（2026-12-21）
+
+`ic_undo.xml`、`ic_redo.xml`、`ic_presets.xml`、`ic_more.xml`、`ic_locked.xml`、`ic_unlocked.xml` は本プロジェクトで記述したAndroidベクターです。24×24座標で左右の矢印、しおり、三点、開閉した錠を線分と円弧で描きました。外部素材や画像生成モデルは使わず、Apache-2.0を適用します。

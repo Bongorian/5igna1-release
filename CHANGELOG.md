@@ -1,6 +1,13 @@
 # Changelog
 
-## [1.7.7] - Unreleased
+## [1.8.0] - Unreleased
+
+- Save local effect presets, rename, replace and delete them. Recall a preset without changing the camera, capture format or LIVE settings.
+- Undo and redo up to 50 edits per session. Each slider gesture is one edit. Applying a draft adds a single step to camera history.
+- Lock individual controls, seeds, whole effects or LEVEL during randomization. Build each shuffled stage in one pass.
+- Hold the viewfinder to compare against the source before capture. The comparison leaves processed images and NETWORK holds intact.
+
+### Included from 1.7.7 development
 
 - Reduce RAW photo processing time for motion blur, thermal noise and smear. Reuse private buffers and skip unchanged spans in multi-effect RAW edits.
 - Batch ZIP output for RAW video while preserving the original DNG sequence and metadata.

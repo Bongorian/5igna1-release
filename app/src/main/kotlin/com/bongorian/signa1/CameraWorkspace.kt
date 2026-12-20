@@ -69,7 +69,7 @@ internal class CameraWorkspace(context: Context) : LinearLayout(context) {
         if (wide && previewTools.parent == null) controlsColumn.addView(previewTools,
             controlsColumn.indexOfChild(controlsScroll) + 1, LayoutParams(-1, -2))
         previewTools.visibility = if (wide) VISIBLE else GONE
-        a.viewfinder.findViewWithTag<View>("fx").visibility = if (wide) GONE else VISIBLE
+        a.viewfinder.findViewWithTag<View>("fx").visibility = if (wide && !a.engine.compareOriginal) GONE else VISIBLE
     }
 
     private var safe = android.graphics.Insets.NONE

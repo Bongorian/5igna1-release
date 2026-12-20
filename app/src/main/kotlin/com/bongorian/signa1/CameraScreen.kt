@@ -158,7 +158,10 @@ internal fun MainActivity.buildUi() {
             }
         }
     )
-    preview = CapturePreview(this).apply { onModeSwipe = { setVideo(it) } }
+    preview = CapturePreview(this).apply {
+        onModeSwipe = { setVideo(it) }
+        onCompare = { compareOriginal(it) }
+    }
     preview.setContentDescription(getString(R.string.ui_camera_preview_tap_to_focus))
     val hideFocus = Runnable {
         overlay.focusX = -1f
@@ -200,6 +203,8 @@ internal fun MainActivity.buildUi() {
     tagP.setMargins(dp(12f), dp(12f), 0, 0)
     viewfinder.addView(liveTag, tagP)
     liveTag.setTag("fx")
+    liveTag.setPadding(dp(8f), 0, dp(8f), 0)
+    liveTag.accessibilityLiveRegion = View.ACCESSIBILITY_LIVE_REGION_POLITE
     lensRail = LinearLayout(this).apply { orientation = LinearLayout.HORIZONTAL; gravity = Gravity.CENTER }
     lensScroll = HorizontalScrollView(this).apply {
         isHorizontalScrollBarEnabled = false
@@ -212,7 +217,7 @@ internal fun MainActivity.buildUi() {
     proStrip = buildProStrip()
     controlBody.addView(proStrip, LinearLayout.LayoutParams(-1, -2))
     val faultBar = row().apply { background = bg(PANEL, 0) }
-    controlBody.addView(faultBar, LinearLayout.LayoutParams(-1, dp(ControlSize.TOOLBAR)).apply { topMargin = dp(8f) })
+    controlBody.addView(faultBar, LinearLayout.LayoutParams(-1, dp(ControlSize.STANDARD)).apply { topMargin = dp(4f) })
     val add = iconButton(R.drawable.ic_add, getString(R.string.fault_direct)).apply {
         tag = "guide-add"
         setPadding(dp(6f), dp(6f), dp(6f), dp(6f))
@@ -223,9 +228,9 @@ internal fun MainActivity.buildUi() {
     faultBar.addView(add, LinearLayout.LayoutParams(dp(ControlSize.STANDARD), -1))
     faultDeckButton = button("").apply {
         gravity = Gravity.CENTER_VERTICAL or Gravity.START
-        isSingleLine = true
+        maxLines = 2
         setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
-        setPadding(dp(8f), 0, dp(2f), 0)
+        setPadding(dp(4f), 0, dp(2f), 0)
         setBackgroundColor(Color.TRANSPARENT)
         setOnClickListener { faultDeckExpanded = !faultDeckExpanded; renderFaultDeck() }
     }
@@ -289,27 +294,21 @@ internal fun MainActivity.buildUi() {
     strengthValue.setTypeface(Typeface.MONOSPACE)
     strengthValue.setGravity(Gravity.END or Gravity.CENTER_VERTICAL)
     power.addView(strengthValue, LinearLayout.LayoutParams(dp(43f), -1))
+    creative.attach(faultBar, chainRow, power)
     strength.setOnSeekBarChangeListener(
         object : OnSeekBarChangeListener {
-            private var dragging = false
 
             override fun onProgressChanged(s: SeekBar?, p: Int, from: Boolean) {
                 strengthValue.text = getString(R.string.level_value, p)
                 if (!from) return
                 // LEVEL cannot change the route. Keep chip identity, focus and scroll position.
                 cancelEffectPreview()
-                effectState = effectState.amount(p / 100f)
-                engine.setEffects(effectState)
-                renderFaultDeck()
-                if (!dragging) savePrefs() // Keyboard and accessibility have no stop event.
+                creative.changeLevel(p / 100f)
             }
 
-            override fun onStartTrackingTouch(s: SeekBar?) { dragging = true }
+            override fun onStartTrackingTouch(s: SeekBar?) = creative.beginLevel()
 
-            override fun onStopTrackingTouch(s: SeekBar?) {
-                dragging = false
-                savePrefs()
-            }
+            override fun onStopTrackingTouch(s: SeekBar?) = creative.endLevel()
         }
     )
     val modes = CaptureToolbar(this)
@@ -430,10 +429,47 @@ private class CapturePreview(context: Context) : TextureView(context) {
     private var startY = 0f
     private var tracking = false
     private var moved = false
+    var onCompare: (Boolean) -> Boolean = { false }
+    private var comparing = false
+    private val hold = Runnable {
+        if (tracking && !moved && isShown && hasWindowFocus()) performLongClick()
+    }
+    private val restore = Runnable { endGesture() }
+
+    init { isLongClickable = true }
+
+    override fun performLongClick(): Boolean {
+        if (!onCompare(true)) return false
+        comparing = true
+        // Keyboard and accessibility long-clicks have no matching touch-up.
+        if (!tracking) {
+            removeCallbacks(restore)
+            postDelayed(restore, 2000)
+        }
+        return true
+    }
+
+    private fun endGesture() {
+        removeCallbacks(hold)
+        removeCallbacks(restore)
+        if (comparing) onCompare(false)
+        comparing = false
+        tracking = false
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        if (!hasWindowFocus) endGesture()
+    }
+
+    override fun onDetachedFromWindow() {
+        endGesture()
+        super.onDetachedFromWindow()
+    }
 
     override fun performClick(): Boolean {
         // A keyboard or accessibility click also ends any pending swipe.
-        tracking = false
+        endGesture()
         return super.performClick()
     }
 
@@ -442,15 +478,22 @@ private class CapturePreview(context: Context) : TextureView(context) {
         val dy = event.y - startY
         when (event.actionMasked) {
             MotionEvent.ACTION_DOWN -> {
+                endGesture()
                 startX = event.x
                 startY = event.y
                 tracking = true
                 moved = false
+                postDelayed(hold, android.view.ViewConfiguration.getLongPressTimeout().toLong())
             }
-            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> tracking = false
-            MotionEvent.ACTION_MOVE -> if (abs(dx) > slop || abs(dy) > slop) moved = true
+            MotionEvent.ACTION_POINTER_DOWN, MotionEvent.ACTION_CANCEL -> endGesture()
+            MotionEvent.ACTION_MOVE -> if (!moved && (abs(dx) > slop || abs(dy) > slop)) {
+                moved = true
+                removeCallbacks(hold)
+            }
             MotionEvent.ACTION_UP -> if (tracking) {
-                tracking = false
+                val held = comparing
+                endGesture()
+                if (held) return true
                 if (abs(dx) > swipeDistance && abs(dx) > abs(dy) * 1.2f) onModeSwipe(dx < 0)
                 else if (!moved && abs(dx) <= slop && abs(dy) <= slop) performClick()
             }

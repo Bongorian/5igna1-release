@@ -32,6 +32,13 @@ Tap **+** beside **FAULT** to open the effects list directly. Expand the chevron
 
 Processing order is fixed. Selected and applied counts may differ because RAW, TAP or other conditions bypass stages; bypassed stages remain listed with reasons. **LEVEL is overall amount**; 0% bypasses processing. Capture-screen LEVEL changes are immediate; editor changes are drafts. An explicit capture-format change made inside an editor survives cancellation of effect edits. [Effects and models](EFFECTS.md).
 
+## Presets, history and comparison in 1.8.0
+
+1. **Save** with the bookmark beside FAULT. Name a preset, then tap its name to recall it. Use ⋯ to rename, overwrite or delete it. The library stays on this device. A preset includes the chain, LEVEL, seeds, advanced values and locks. Camera settings, format, LIVE inputs and timing stay separate. Unavailable effects remain selected and bypassed.
+2. **Lock** LEVEL in the expanded FAULT bar or lock a control, SEED or whole effect in the editor. A lock keeps a selected effect in the chain during shuffle. Other unlocked values can change. Direct edits, reset, removal and loading a preset still work. The bookmark panel can clear all locks.
+3. **Undo or redo** with the curved arrows in the expanded bar or editor. The last 50 edits are available in the current session. Dragging a slider counts once. ✓ commits a draft as one edit and × drops its history. Recall is undoable. Library changes, camera options and LIVE settings have separate controls.
+4. **Compare** by holding the viewfinder with effects active. Release to return to the processed image. This shows the current source while the effects continue running. It is unavailable during recording and in original RAW mode. Release before taking a photo.
+
 ## Random chain, RESEED and Reset
 
 | Location/action | What changes | When it is kept |

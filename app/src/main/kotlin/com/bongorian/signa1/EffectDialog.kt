@@ -31,7 +31,11 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
     var mask: Int
     var focused: Int
     var amount: Float
-    var chained: Boolean = true
+    var locks = a.creative.locks
+    private val history = LookHistory()
+    private lateinit var historyButtons: HistoryButtons
+    private lateinit var previous: Look
+    private var dragging = false
     var tuning: Boolean
     var advancedControls: AdvancedControls? = null
     private var networkSummary: TextView? = null
@@ -63,11 +67,86 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
     }
 
     fun state(): EffectState {
-        return base.edit(chained, mask, draft).amount(amount)
+        return base.edit(base.chained || mask != base.mask, mask, draft).amount(amount)
     }
 
     fun preview() {
-        a.previewEffectEdit(edit, state())
+        val next = state()
+        if (!dragging && ::previous.isInitialized) remember(next)
+        a.previewEffectEdit(edit, next)
+    }
+
+    fun beginDrag() { dragging = true }
+
+    fun finishDrag() {
+        dragging = false
+        if (::previous.isInitialized) remember(state())
+    }
+
+    private fun remember(next: EffectState) {
+        val current = Look(next, locks)
+        history.record(previous, current)
+        previous = current
+        if (history.canUndo || history.canRedo) routeRow.visibility = View.VISIBLE
+        historyButtons.refresh(history)
+    }
+
+    private fun step(redo: Boolean) {
+        finishDrag()
+        val next = history.step(previous, redo) ?: return
+        val position = scroll!!.scrollY
+        previous = next
+        draft = next.effects.parameters()
+        mask = next.effects.mask
+        if (tuning && !next.effects.enabled(focused) && mask != 0) {
+            focused = next.effects.ids().firstOrNull { it in ids } ?: Effects.CLEAN
+            tuning = focused != Effects.CLEAN
+        }
+        amount = next.effects.amount
+        locks = next.locks
+        renderRoute()
+        renderBody()
+        scroll!!.post { scroll?.scrollTo(0, position) }
+        historyButtons.refresh(history)
+        a.previewEffectEdit(edit, next.effects)
+    }
+
+    fun addLock(row: LinearLayout, id: Int, key: String, label: String) {
+        val lock = a.lockButton(a.getString(R.string.lock_control, label), key)
+        row.addView(lock, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)))
+        lock.markLock(locks.protects(id, key))
+        if (key != RandomLocks.ALL && locks.has(id, RandomLocks.ALL)) {
+            lock.isEnabled = false
+            lock.alpha = .55f
+        }
+        lock.setOnClickListener {
+            finishDrag()
+            locks = locks.toggle(id, key)
+            remember(state())
+            renderRoute()
+            if (key == RandomLocks.ALL) {
+                val position = scroll!!.scrollY
+                renderBody()
+                scroll!!.post { scroll?.scrollTo(0, position) }
+            } else {
+                lock.markLock(locks.has(id, key))
+                if (key == RandomLocks.SEED) refreshReroll(id)
+            }
+        }
+    }
+
+    private fun refreshReroll(id: Int) {
+        body?.findViewWithTag<TextView>("reseed")?.apply {
+            isEnabled = !locks.protects(id, RandomLocks.SEED)
+            alpha = if (isEnabled) 1f else .4f
+        }
+    }
+
+    private fun lockableChoice(button: View, id: Int, key: String, title: Int) {
+        val row = a.row()
+        row.addView(button, LinearLayout.LayoutParams(0, a.dp(ControlSize.STANDARD), 1f))
+        addLock(row, id, key, a.getString(title))
+        body!!.addView(row)
     }
 
     fun action(text: Int): TextView {
@@ -113,11 +192,11 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         random.setOnClickListener(
             OnClickListener@{ v: View? ->
                 if (a.rawOriginal()) return@OnClickListener
-                val next = EffectRandomizer.chain(state(), a.availableEffects(), SecureRandom())
+                val next = EffectRandomizer.chain(state(), a.availableEffects(), SecureRandom(), locks)
                 mask = next.mask
                 amount = next.amount
                 draft = next.parameters()
-                focused = next.selected()
+                focused = next.ids().firstOrNull { a.effectAvailable(it) } ?: next.selected()
                 renderRoute()
                 renderBody()
                 preview()
@@ -130,12 +209,15 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         toolbar.addView(apply, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)).apply { leftMargin = a.dp(8f) })
         apply.setOnClickListener(
             OnClickListener@{ v: View? ->
-                a.finishEffectEdit(edit, state(), true)
+                a.finishEffectEdit(edit, state(), true, locks)
                 sheet!!.dismiss()
             }
         )
         routeRow = a.row()
         root.addView(routeRow, LinearLayout.LayoutParams(-1, a.dp(ControlSize.STANDARD)))
+        historyButtons = HistoryButtons(a, routeRow, ::step)
+        previous = Look(state(), locks)
+        historyButtons.refresh(history)
         val path = HorizontalScrollView(a)
         path.setHorizontalScrollBarEnabled(false)
         route = a.row()
@@ -210,14 +292,20 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         val row = a.row()
         val seed = a.button("SEED\n" + draft.identity(id))
         seed.tag = "identity-seed"
-        seed.textSize = 12f
+        seed.setPadding(a.dp(4f), 0, a.dp(4f), 0)
+        seed.maxLines = 2
+        seed.setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
         seed.contentDescription = "SEED " + draft.identity(id)
         row.addView(seed, LinearLayout.LayoutParams(0, a.dp(56f), 1f))
         val reroll = action(R.string.ui_reseed)
         reroll.tag = "reseed"
-        reroll.textSize = 12f
-        row.addView(reroll, LinearLayout.LayoutParams(a.dp(96f), a.dp(56f)))
+        reroll.setPadding(a.dp(4f), 0, a.dp(4f), 0)
+        reroll.maxLines = 1
+        reroll.setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        row.addView(reroll, LinearLayout.LayoutParams(a.dp(76f), a.dp(56f)))
+        addLock(row, id, RandomLocks.SEED, "SEED")
         body!!.addView(row)
+        refreshReroll(id)
         seed.setOnClickListener {
             auxiliary = SignalSheet.number(a, "SEED", a.getString(R.string.ui_seed_hint), draft.identity(id).toString(), true) { value ->
                 draft = draft.reseed(id, value.toLong())
@@ -226,7 +314,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
             }
         }
         reroll.setOnClickListener {
-            draft = EffectRandomizer.reseed(state(), intArrayOf(id), SecureRandom()).parameters()
+            draft = EffectRandomizer.reseed(state(), intArrayOf(id), SecureRandom(), locks).parameters()
             refreshSeedControls()
         }
         if (draft.overrides(id).isNotEmpty() || draft.fixedEventIdentity(id)) {
@@ -241,7 +329,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
             val model = a.button(a.getString(R.string.stream_model) + " · " + a.getString(
                 if (draft.analogFpv(id)) R.string.stream_analog else R.string.stream_digital))
             model.tag = "stream-model"
-            body!!.addView(model, LinearLayout.LayoutParams(-1, a.dp(ControlSize.STANDARD)))
+            lockableChoice(model, id, "streamModel", R.string.stream_model)
             model.setOnClickListener {
                 SignalSheet.pick(a, a.getString(R.string.stream_model),
                     arrayOf(a.getString(R.string.stream_digital), a.getString(R.string.stream_analog)),
@@ -259,7 +347,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                 kotlin.math.round(draft.resolved(id, resolvedKey, draft.get(id, key) * (labels.size - 1))).toInt()
             val button = a.button(a.getString(title) + " · " + labels[selected])
             button.tag = "transport-$key"
-            body!!.addView(button, LinearLayout.LayoutParams(-1, a.dp(ControlSize.STANDARD)))
+            lockableChoice(button, id, key, title)
             button.setOnClickListener {
                 SignalSheet.pick(a, a.getString(title), labels, selected, { n ->
                     draft = draft.with(id, key, n.toFloat() / (labels.size - 1))
@@ -274,7 +362,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         val kind = draft.transportKind(id)
         if (id == Effects.VHS && kind <= 1) {
             val toggle = SignalToggle(a, a.getString(R.string.transport_reduce), draft.resolved(id, "mediaReduce", draft.get(id, "reduce")) >= .5f)
-            body!!.addView(toggle, LinearLayout.LayoutParams(-1, a.dp(ControlSize.STANDARD)))
+            lockableChoice(toggle, id, "reduce", R.string.transport_reduce)
             toggle.setOnCheckedChangeListener { _, checked -> draft = draft.with(id, "reduce", if (checked) 1f else 0f).automatic(id, "mediaReduce"); preview() }
         }
         if (id == Effects.VHS && kind == 3) choice("cable", R.string.transport_cable, arrayOf("Composite", "Component"))
@@ -322,7 +410,8 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
             selectedOnly -> R.string.chain_active_only
             else -> R.string.chain_catalog
         })
-        routeRow.visibility = if (tuning || hasChoices) View.VISIBLE else View.GONE
+        routeRow.visibility = if (tuning || mask != 0 || history.canUndo || history.canRedo) View.VISIBLE else View.GONE
+        catalog.visibility = if (tuning || hasChoices) View.VISIBLE else View.GONE
         catalog.setText(when {
             tuning -> R.string.chain_catalog
             selectedOnly -> R.string.chain_all
@@ -334,6 +423,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
             val chip = a.button(Effects.label(id))
             chip.setTextSize(12f)
             val focus = tuning && id == focused
+            if (locks.pins(id)) chip.showLockMarker(a, if (focus) MainActivity.BG else MainActivity.LIME)
             chip.setTextColor(
                 if (focus) MainActivity.BG
                 else if (a.effectAvailable(id)) MainActivity.WHITE else MainActivity.MUTED
@@ -397,6 +487,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                     }
                 )
             }
+            addLock(title, id, RandomLocks.ALL, Effects.label(id))
             body!!.addView(title)
             body!!.addView(a.text(FaultPresentation.description(a, id), 13, MainActivity.MUTED).apply {
                 setPadding(0, a.dp(4f), 0, a.dp(16f))
@@ -420,6 +511,9 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                 convert.setOnClickListener(OnClickListener@{ v: View? -> switchFormat(id) })
                 }
             } else {
+                body!!.addView(a.text(a.getString(R.string.lock_hint), 12, MainActivity.MUTED).apply {
+                    setPadding(0,0,0,a.dp(8f))
+                })
                 transportControls(id)
                 seedControls(id)
                 if (a.advancedMode) {
@@ -544,6 +638,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                 replacement.mask = candidate.mask
                 replacement.amount = candidate.amount
                 replacement.draft = candidate.parameters()
+                replacement.locks = locks
                 replacement.focused = id
                 replacement.tuning = true
                 replacement.show()
@@ -619,6 +714,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         val value = a.text("", 12, MainActivity.LIME)
         row.addView(name, LinearLayout.LayoutParams(0, a.dp(24f), 1f))
         row.addView(value)
+        addLock(row, id, control.key, name.text.toString())
         body!!.addView(row)
         val slider = SeekBar(a)
         slider.setContentDescription(a.getString(transportControlLabel(id, control.key)))
@@ -640,9 +736,9 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                     }
                 }
 
-                override fun onStartTrackingTouch(s: SeekBar?) {}
+                override fun onStartTrackingTouch(s: SeekBar?) = beginDrag()
 
-                override fun onStopTrackingTouch(s: SeekBar?) {}
+                override fun onStopTrackingTouch(s: SeekBar?) = finishDrag()
             }
         )
     }

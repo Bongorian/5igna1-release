@@ -59,7 +59,7 @@
     <string name="ui_continuous_raw_output_is_unavailable_on_this_camera" formatted="false">"此相机不支持连续 RAW 输出"</string>
     <string name="ui_raw_output_available_checked_when_selected" formatted="false">"支持 RAW 输出 · 选择后验证"</string>
     <string name="ui_capture_and_language_settings" formatted="false">"拍摄与语言设置"</string>
-    <string name="ui_camera_preview_tap_to_focus" formatted="false">"相机预览。轻触对焦。"</string>
+    <string name="ui_camera_preview_tap_to_focus">取景器。点按对焦，长按对比原始画面。</string>
     <string name="ui_live_fault_current_chain" formatted="false">"FAULT STATE"</string>
     <string name="ui_strength" formatted="false">"LEVEL"</string>
     <string name="ui_tap_to_randomize_an_effect_hold_to_randomize" formatted="false">"生成随机效果链和参数。长按重新生成当前效果链的特征。"</string>
@@ -428,7 +428,7 @@
     <string name="transport_digital_display_hint">在模拟媒体之后，可选择将低分辨率图像放大到输出的插值方式。</string>
     <string name="transport_network_hint">帧率和冻结时长使用指定值。FAULT控制冻结概率和分辨率降低。冻结时间跟随LIVE速度。下方有效值反映当前调制。输入帧率和保存尺寸不变。</string>
     <string name="transport_led_hint">调整LED间距、模块故障和刷新条带。</string>
-    <string name="seed_no_target">当前启用的故障不使用随机种子。</string>
+    <string name="seed_no_target">没有可更改的SEED。请检查已选效果和锁定状态。</string>
     <string name="seed_chain_done">已重新生成有效故障的种子，保留调整值。</string>
     <string name="seed_fixed_hint">保留固定值和固定EVENT SEED。将对应值改为AUTO以跟随新种子。</string>
     <string name="feedback_title">反馈 / 报告问题</string>
@@ -586,7 +586,7 @@
     <string name="diagnostics_hint">查看应用、设备、GPU和拍摄设置后可自行复制。不会自动发送，也不会自动加入照片或邮件草稿。</string>
     <string name="photo_imported">已打开的照片</string>
     <string name="guide_heading_8" formatted="false">尝试随机组合效果</string>
-    <string name="guide_body_8" formatted="false">在拍摄画面展开FAULT，找到交叉箭头形状的随机按钮。点击后立即重新生成效果组合、参数与整体强度，通常选择2至5个可用效果。\n\n长按同一按钮则保留效果与参数，只改变决定失真图案的SEED。这称为RESEED。\n\n如想保留取消修改的机会，请先按＋打开调整画面，再用其中的随机按钮。✓采用，×恢复之前的设置。录像期间不可使用。</string>
+    <string name="guide_body_8" formatted="false">展开FAULT，轻触交叉箭头，重新生成效果组合、参数与LEVEL。长按只改变SEED。点锁形按钮可保留某个参数或整个效果。\n\n用弯箭头撤销和重做。在编辑画面，✓一起应用更改，×放弃更改。\n\n点击书签保存喜欢的组合。录像前，长按取景画面查看原图，松手恢复效果。</string>
     <string name="guide_heading_9" formatted="false">点击与滑动画面</string>
     <string name="guide_body_9" formatted="false">点击拍摄前的相机画面，会重新请求自动对焦，并非将焦点指定在点击位置。左右滑动切换PHOTO／VIDEO。\n\n在效果调整画面中，操作下方控件并在上方查看结果。✓保存修改，×取消。\n\n查看已保存照片时，点击用于重置放大。对于已保存视频，点击用于播放或暂停。</string>
     <string name="guide_heading_10" formatted="false">使用收到的照片设置拍摄</string>
@@ -614,4 +614,31 @@
     <string name="quality_of_100">%1$d / 100</string>
     <string name="fault_summary">FAULT %1$s · %2$d%%</string>
     <string name="fault_direct">编辑效果</string>
+    <string name="edit_undo">撤销</string>
+    <string name="edit_redo">重做</string>
+    <string name="compare_original">原始画面</string>
+    <string name="compare_fx">FX / %1$d</string>
+    <string name="lock_control">随机锁定 · %1$s</string>
+    <string name="lock_hint">锁定的参数在随机时保留。效果名称旁的锁可保留整个效果。</string>
+    <string name="lock_on">随机时保留</string>
+    <string name="lock_off">未锁定</string>
+    <string name="unlock_all">解除全部锁定（%1$d）</string>
+    <string name="presets">预设</string>
+    <string name="preset_current">当前设置 · LEVEL %1$d%%</string>
+    <string name="preset_new">新建</string>
+    <string name="preset_name">预设名称</string>
+    <string name="preset_duplicate">此名称已被使用。</string>
+    <string name="preset_invalid">无法读取此预设。</string>
+    <string name="preset_load">应用 %1$s</string>
+    <string name="preset_manage">管理 %1$s</string>
+    <string name="preset_save">保存</string>
+    <string name="preset_rename">重命名</string>
+    <string name="preset_update">以当前设置覆盖</string>
+    <string name="preset_delete">删除</string>
+    <string name="preset_confirm_update">用当前的效果、参数及锁定状态覆盖此预设？</string>
+    <string name="preset_confirm_delete">删除此预设？当前效果保持不变。</string>
+    <string name="preset_empty">点“新建”保存效果、LEVEL、种子和锁定状态。相机与 LIVE 设置单独保留。</string>
+    <string name="preset_hint">点按应用，通过 ⋯ 重命名、覆盖或删除。相机与 LIVE 设置不变。</string>
+    <string name="preset_bypass">当前模式下有 %1$d 个效果暂不生效</string>
+    <string name="creative_hint">长按取景器查看原始画面，松开恢复。在效果编辑器中锁定随机时要保留的参数。</string>
 </resources>

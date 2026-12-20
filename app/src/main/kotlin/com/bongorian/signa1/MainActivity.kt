@@ -154,6 +154,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     var tutorial: TutorialDialog? = null
     var tutorialPage: Int = -1
     lateinit var effectState: EffectState
+    lateinit var creative: CreativeControls
     lateinit var liveChainStatus: TextView
     var liveChainDialog: Dialog? = null
     var faultStatePanel: FaultStateDialog? = null
@@ -270,6 +271,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         faultConfig = externalCapture?.model?.faults ?: FaultPreferences.load(prefs)
         if (b != null) faultConfig = faultConfig.enabled(b.getBoolean("session.live", false))
         engine.applyFaultConfig(faultConfig)
+        creative = CreativeControls(this)
         buildUi()
         b?.getBundle("feedback.draft")?.let { draft ->
             cameraRoot.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
@@ -486,10 +488,12 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         commitEffects(effectState.single(id))
     }
 
-    fun renderFaultDeck() {
+    // Counting the active mask during LEVEL drags needs no frame snapshot or route copies.
+    private fun activeEffectCount() = Effects.ORDER.count { effectState.enabled(it) && effectAvailable(it) }
+
+    fun renderFaultDeck(applied: Int = activeEffectCount()) {
         faultDeck.visibility = if (faultDeckExpanded) View.VISIBLE else View.GONE
         val selected = Integer.bitCount(effectState.mask)
-        val applied = uiEffects().size
         val count = if (applied == selected) selected.toString() else "$selected/$applied"
         val summary = getString(R.string.fault_summary, count, Math.round(effectState.amount * 100))
         DisclosureUi.bind(this, faultDeckButton, faultDeckExpanded, false, summary)
@@ -503,9 +507,10 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         view.performHapticFeedback(kind)
     }
 
-    fun commitEffects(next: EffectState) {
+    fun commitEffects(next: EffectState, locks: RandomLocks = creative.locks, remember: Boolean = true) {
         check(Looper.myLooper() == Looper.getMainLooper()) { "Effect edits require UI thread" }
         cancelEffectPreview()
+        creative.accept(next, locks, remember)
         effectState = next
         engine.setEffects(effectState)
         renderEffects()
@@ -534,11 +539,11 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         }
     }
 
-    fun finishEffectEdit(edit: EffectPreview, draft: EffectState, apply: Boolean) {
+    fun finishEffectEdit(edit: EffectPreview, draft: EffectState, apply: Boolean, locks: RandomLocks = creative.locks) {
         if (effectPreview != edit) return
         val valid = validPreview(edit)
         effectPreview = null
-        if (apply && valid) commitEffects(draft)
+        if (apply && valid) commitEffects(draft, locks)
         else {
             engine.clearEffectPreview()
             renderEffects()
@@ -560,7 +565,30 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         if (edit.dialog != null) edit.dialog!!.dismiss()
     }
 
+    fun compareOriginal(show: Boolean): Boolean {
+        if (show && (!ready || !creative.editable || rawOriginal() || effectPreview != null ||
+                liveEditor != null || !resumed || (activeEffectCount() == 0 && !(faultConfig.enabled && faultConfig.echo.enabled)))) return false
+        if (engine.compareOriginal == show) return show
+        engine.compareOriginal = show
+        viewfinder.findViewWithTag<View>("fx").isVisible = show || !cameraRoot.wide
+        renderFxTag()
+        return show
+    }
+
+    private fun renderFxTag(count: Int = activeEffectCount()) {
+        val tag = viewfinder.findViewWithTag<TextView>("fx")
+        tag.text = when {
+            engine.compareOriginal -> getString(R.string.compare_original)
+            effectPreview != null -> getString(R.string.ui_preview_editing)
+            rawOriginal() -> "  RAW / ORIGINAL  "
+            else -> getString(R.string.compare_fx, count)
+        }
+        tag.setTextColor(if (engine.compareOriginal) BG else LIME)
+        tag.background = detailBg(if (engine.compareOriginal) LIME else 0xDB101513.toInt(), 0)
+    }
+
     fun renderEffects() {
+        creative.refresh()
         tapTab.visibility = if (externalCapture == null && settings.experimentalSignals) View.VISIBLE else View.GONE
         echoButton.visibility = if (settings.experimentalSignals && faultConfig.enabled &&
             faultConfig.echo.enabled && !rawOriginal() && (videoMode && !captureRawVideo ||
@@ -581,16 +609,18 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         liveHold.setTextColor(if (faultConfig.performance.hold) LIME else MUTED)
 
         val original = rawOriginal()
-        val active = uiEffects()
+        var applied = 0
         renderFormat()
         selectedRoute.removeAllViews()
         for (id in effectState.ids()) {
             val enabled = effectAvailable(id)
+            if (enabled) applied++
             val chip =
                 button(
                     Effects.label(id) +
                         (if (enabled) "" else " · " + (if (tapBypasses(id)) getString(R.string.tap_bypassed) else if (videoMode) "MP4" else "JPG"))
                 )
+            if (creative.locks.pins(id)) chip.showLockMarker(this)
             chip.setTextSize(12f)
             chip.setTextColor(if (enabled) LIME else MUTED)
             chip.background = detailBg(PANEL, 0)
@@ -606,15 +636,13 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             selectedRoute.addView(empty, LinearLayout.LayoutParams(-2, dp(ControlSize.STANDARD)))
             empty.setOnClickListener(OnClickListener@{ v: View? -> showChain() })
         }
-        renderFaultDeck()
-        val tag = viewfinder.findViewWithTag<TextView>("fx")
-        tag.setText(if (original) "  RAW / ORIGINAL  " else "  FX / " + active.size + "  ")
+        renderFaultDeck(applied)
+        renderFxTag(applied)
         strength.setProgress(Math.round(effectState.amount * 100))
         strengthValue.text = getString(R.string.level_value, strength.progress)
-        val processing = !original && active.size > 0
+        val processing = !original && applied > 0
         strength.setEnabled(processing)
         strength.setAlpha(if (processing) 1f else .35f)
-        if (effectPreview != null) tag.setText(getString(R.string.ui_preview_editing))
     }
 
     fun liveChainDetails(frame: EffectState.Frame): String {
@@ -673,7 +701,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         }
         val tag = viewfinder.findViewWithTag<TextView>("fx")
         val summary = "  LIVE / ${frame.nodes.size}/${frame.routeSize}  "
-        if (tag.text != summary) tag.text = summary
+        if (!engine.compareOriginal && tag.text != summary) tag.text = summary
     }
 
     fun showChain() {
@@ -749,7 +777,8 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             Toast.makeText(this, R.string.fault_edit_after_recording, Toast.LENGTH_SHORT).show()
             return
         }
-        commitEffects(EffectRandomizer.chain(effectState, availableEffects(), SecureRandom()))
+        if (!creative.editable) return
+        commitEffects(EffectRandomizer.chain(effectState, availableEffects(), SecureRandom(), creative.locks))
         confirmHaptic(selectedRoute, HapticFeedbackConstants.CONFIRM)
     }
 
@@ -759,8 +788,9 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             Toast.makeText(this, R.string.fault_edit_after_recording, Toast.LENGTH_SHORT).show()
             return
         }
-        val next = EffectRandomizer.reseed(effectState, uiEffects(), SecureRandom())
-        if (next.encode() == effectState.encode()) {
+        if (!creative.editable) return
+        val next = EffectRandomizer.reseed(effectState, uiEffects(), SecureRandom(), creative.locks)
+        if (next.sameControls(effectState)) {
             Toast.makeText(this, R.string.seed_no_target, Toast.LENGTH_SHORT).show()
             return
         }
@@ -855,10 +885,12 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         getSharedPreferences("signal", 0).edit {
             putBoolean("sound", sound)
             EffectStateStore.write(this, effectState)
+            putString(CreativeControls.LOCKS, creative.locks.encode())
         }
     }
 
     fun shoot() {
+        if (engine.compareOriginal) return
         if (externalCapture?.blocked == true || isFinishing) return
         if (liveEditor != null) {
             if (recording) liveEditor!!.dialog!!.dismiss()
@@ -988,12 +1020,16 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     }
 
     override fun ready(value: Boolean) {
+        if (!value) compareOriginal(false)
+        creative.refresh()
         ready = value && resumed && mediaPreview == null && tutorial == null && externalCapture?.blocked != true
         capture.setAlpha(if (ready) 1f else .4f)
     }
 
     override fun recording(value: Boolean) {
         recording = value
+        if (value) compareOriginal(false)
+        creative.refresh()
         captureBack.isEnabled = value || externalCapture != null
         cameraRoot.requestLayout()
         renderProCamera()
@@ -1073,6 +1109,9 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
 
     override fun onPause() {
         resumed = false
+        compareOriginal(false)
+        creative.endLevel()
+        creative.panel?.sheet?.dismiss()
         externalCapture?.let { it.remember(); it.pause() }
         galleryButton.pause()
         if (mediaPreview != null) mediaPreview!!.dismiss()

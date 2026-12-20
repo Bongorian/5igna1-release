@@ -11,6 +11,13 @@ internal object SeedUiChecks {
         val advanced = a.advancedMode
         val initial = a.effectState
         try {
+            // The VHS event editor is bypassed in RAW. DeviceChecks restores the original format and locks.
+            test.runOnMainSync {
+                if (!a.effectAvailable(Effects.VHS))
+                    a.applySettings(CaptureSettings(a.settings).apply { photoFormat = 0; rawVideo = false })
+                a.commitEffects(initial, RandomLocks.NONE)
+            }
+            test.await("RGB preview", { a.ready && a.effectAvailable(Effects.VHS) }, 20000)
             for (mode in booleanArrayOf(false, true)) {
                 lateinit var editor: EffectDialog
                 test.runOnMainSync {
@@ -37,6 +44,7 @@ internal object SeedUiChecks {
                 test.runOnMainSync {
                     val seed = editor.body!!.findViewWithTag<View>("identity-seed")
                     val reroll = editor.body!!.findViewWithTag<View>("reseed")
+                    check((reroll as TextView).lineCount == 1) { "RESEED wraps" }
                     check(reroll.left - seed.right >= a.dp(8f)) { "Seed buttons touch" }
                     val margin = (reroll.layoutParams as android.view.ViewGroup.MarginLayoutParams).leftMargin
                     ButtonSpacing.apply(a, editor.body!!)

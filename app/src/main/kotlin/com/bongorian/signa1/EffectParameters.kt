@@ -92,6 +92,27 @@ private constructor(
         return EffectParameters(values, identities, overrides.edited(id, stage.ifEmpty { null }), eventIdentities)
     }
 
+    /** Build each selected stage once, instead of copying both maps per slider. */
+    fun shuffled(id: Int, locks: RandomLocks, random: java.util.Random): EffectParameters {
+        if (locks.has(id, RandomLocks.ALL)) return this
+        val seed = if (locks.has(id, RandomLocks.SEED)) identities else identities.edited(id, random.nextLong())
+        val stage = values.getValue(id).mapValues { (key, current) ->
+            if (locks.has(id, key)) current else random.nextFloat()
+        }.immutableCopy()
+        val fixed = overrides(id).filterKeys { key ->
+            locks.has(id, "@$key") || locks.has(id, when (key) {
+                "streamKind" -> "streamModel"
+                "transportKind" -> "transport"
+                "mediaReduce" -> "reduce"
+                "cableKind" -> "cable"
+                else -> key
+            })
+        }
+        return EffectParameters(values.edited(id, stage), seed,
+            overrides.edited(id, fixed.takeIf { it.isNotEmpty() }?.immutableCopy()),
+            if (locks.has(id, RandomLocks.EVENT)) eventIdentities else eventIdentities.edited(id, null))
+    }
+
     fun clearOverrides(id: Int): EffectParameters =
         EffectParameters(values, identities, overrides.edited(id, null), eventIdentities.edited(id, null))
 

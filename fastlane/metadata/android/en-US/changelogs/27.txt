@@ -1,0 +1,5 @@
+Save and recall effect presets with LEVEL, seeds and locks.
+Undo and redo up to 50 edits in the camera or effect editor.
+Lock an effect or individual values and shuffle the rest.
+Hold the viewfinder to compare with the original before capture.
+RAW photos reuse processing buffers and RAW video writes ZIP data in larger batches.

@@ -38,6 +38,7 @@ class DeviceChecks : Instrumentation() {
         val result = Bundle()
         var original: CaptureSettings? = null
         var effectsBefore: EffectState? = null
+        var locksBefore = RandomLocks.NONE
         var faultsBefore: FaultConfig? = null
         var video = false
         var launchMonitor: ActivityMonitor? = null
@@ -188,6 +189,7 @@ class DeviceChecks : Instrumentation() {
             launchMonitor = null
             original = CaptureSettings(activity!!.settings)
             effectsBefore = activity!!.effectState
+            locksBefore = activity!!.creative.locks
             faultsBefore = activity!!.faultConfig
             video = activity!!.videoMode
             if (args!!.getString("action", "") == "light-mode") {
@@ -248,7 +250,9 @@ class DeviceChecks : Instrumentation() {
                     )
                 })
             val action = args!!.getString("action", "photo")
-            if (action == "photo-import") {
+            if (action == "creative") {
+                result.putString("result", CreativeChecks.run(this))
+            } else if (action == "photo-import") {
                 result.putString("result", PhotoImportChecks.run(this))
             } else if (action == "editor-transitions") {
                 result.putString("result", EditorTransitionChecks.run(this))
@@ -666,7 +670,7 @@ class DeviceChecks : Instrumentation() {
                     restore!!.location = false
                     activity!!.applySettings(restore)
                     activity!!.setLocationEnabled(restoreLocation)
-                    activity!!.commitEffects(restoreEffects)
+                    activity!!.commitEffects(restoreEffects, locksBefore)
                     val cover =
                         activity!!
                             .getWindow()

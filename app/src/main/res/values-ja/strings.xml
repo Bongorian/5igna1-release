@@ -59,7 +59,7 @@
     <string name="ui_continuous_raw_output_is_unavailable_on_this_camera" formatted="false">"このカメラは連続RAW出力を利用できません"</string>
     <string name="ui_raw_output_available_checked_when_selected" formatted="false">"RAW出力対応 · 選択時に連続出力を確認"</string>
     <string name="ui_capture_and_language_settings" formatted="false">"撮影・言語の設定"</string>
-    <string name="ui_camera_preview_tap_to_focus" formatted="false">"撮影プレビュー。タップでフォーカス"</string>
+    <string name="ui_camera_preview_tap_to_focus">撮影画面。タップでピント合わせ、長押しで加工前と比較。</string>
     <string name="ui_live_fault_current_chain" formatted="false">"FAULT STATE"</string>
     <string name="ui_strength" formatted="false">"LEVEL"</string>
     <string name="ui_tap_to_randomize_an_effect_hold_to_randomize" formatted="false">"ランダムなチェーンと値を生成。長押しで現在のチェーンの個体差を再生成。"</string>
@@ -428,7 +428,7 @@
     <string name="transport_digital_display_hint">アナログMEDIAの後では、縮小された画像を出力へ拡大する補間方法を選べます。</string>
     <string name="transport_network_hint">fpsと停止時間は指定値を使い、FAULTは停止確率と解像度低下に反映します。停止の時刻はLIVE速度に従います。下の実効値には現在の変調が反映されます。入力fpsと保存寸法は変わりません。</string>
     <string name="transport_led_hint">LEDの素子間隔、正方形のモジュール故障、更新時のちらつきを調整します。</string>
-    <string name="seed_no_target">現在の有効なFAULTには再生成できるSEEDがありません。</string>
+    <string name="seed_no_target">変更できるSEEDがありません。効果の選択と固定を確認してください。</string>
     <string name="seed_chain_done">有効なFAULTのSEEDを再生成しました。調整値は保持しています。</string>
     <string name="seed_fixed_hint">固定値と固定EVENT SEEDは維持します。新しいSEEDに連動させる値はAUTOに戻してください。</string>
     <string name="feedback_title">フィードバック・不具合報告</string>
@@ -586,7 +586,7 @@
     <string name="diagnostics_hint">アプリ・端末・GPU・撮影設定を確認してからコピーできます。自動送信や写真・メール下書きへの自動追加は行いません。</string>
     <string name="photo_imported">読み込んだ写真</string>
     <string name="guide_heading_8" formatted="false">効果の組み合わせをランダムに試す</string>
-    <string name="guide_body_8" formatted="false">撮影画面のFAULTバーを開くと、交差した矢印のシャッフルボタンがあります。押すと、効果の組み合わせ・調整値・強さをその場で作り直します。通常は使用できる効果から2〜5個を選びます。\n\n同じボタンを長押しすると、選んだ効果と調整値を保ち、乱れの模様を決めるSEEDだけを変えます。この操作をRESEEDと呼びます。\n\n元に戻せる状態で試すには、＋で調整画面を開き、その中のシャッフルを使ってください。✓で採用、×で変更前に戻せます。録画中は使えません。</string>
+    <string name="guide_body_8" formatted="false">FAULTを開き、交差した矢印を押すと、効果の組み合わせ・調整値・LEVELを作り直せます。長押しするとSEEDだけが変わります。残したい値や効果は鍵で固定できます。\n\n曲がった矢印で元に戻したり、やり直したりできます。編集画面では✓で変更をまとめて採用し、×で破棄します。\n\n気に入った組み合わせは、しおりのボタンから保存できます。録画を始める前に映像を長押しすると加工前を確認でき、指を離すと元の表示に戻ります。</string>
     <string name="guide_heading_9" formatted="false">画面をタップ・スワイプする</string>
     <string name="guide_body_9" formatted="false">撮影前の映像をタップすると、カメラにピントを合わせ直すよう要求します。タップした場所にピントを指定する機能ではありません。横スワイプではPHOTO／VIDEOを切り替えます。\n\n効果の調整画面では、上部の映像を見ながら、下の操作で効果を変えます。✓で変更を保存し、×で取り消します。\n\n撮影済みの写真を見る画面では、タップは拡大の解除に使います。動画なら再生・一時停止です。</string>
     <string name="guide_heading_10" formatted="false">受け取った写真と同じ設定で撮る</string>
@@ -614,4 +614,31 @@
     <string name="quality_of_100">%1$d / 100</string>
     <string name="fault_summary">FAULT %1$s · %2$d%%</string>
     <string name="fault_direct">効果を編集</string>
+    <string name="edit_undo">元に戻す</string>
+    <string name="edit_redo">やり直す</string>
+    <string name="compare_original">加工前</string>
+    <string name="compare_fx">FX / %1$d</string>
+    <string name="lock_control">ランダム時の固定 · %1$s</string>
+    <string name="lock_hint">鍵でランダム時に残す値を選べます。効果名の鍵は効果全体を固定します。</string>
+    <string name="lock_on">ランダム時に固定</string>
+    <string name="lock_off">固定なし</string>
+    <string name="unlock_all">すべての固定を解除（%1$d）</string>
+    <string name="presets">プリセット</string>
+    <string name="preset_current">現在の設定 · LEVEL %1$d%%</string>
+    <string name="preset_new">新規保存</string>
+    <string name="preset_name">プリセット名</string>
+    <string name="preset_duplicate">この名前は使用中です。</string>
+    <string name="preset_invalid">このプリセットは読み込めません。</string>
+    <string name="preset_load">%1$s を適用</string>
+    <string name="preset_manage">%1$s を管理</string>
+    <string name="preset_save">保存</string>
+    <string name="preset_rename">名前を変更</string>
+    <string name="preset_update">現在の設定で上書き</string>
+    <string name="preset_delete">削除</string>
+    <string name="preset_confirm_update">保存済みの効果、調整値、固定を現在の内容で上書きしますか？</string>
+    <string name="preset_confirm_delete">このプリセットを削除しますか？撮影中の効果は変わりません。</string>
+    <string name="preset_empty">気に入った組み合わせを「新規保存」へ。効果、LEVEL、SEED、固定を保存できます。カメラとLIVEの設定は含みません。</string>
+    <string name="preset_hint">タップで適用。⋯ から名前の変更、上書き、削除ができます。カメラとLIVEの設定は変わりません。</string>
+    <string name="preset_bypass">現在のモードでは %1$d 件の効果が一時停止中です</string>
+    <string name="creative_hint">撮影画面を長押しして加工前と比較。指を離すと戻ります。効果の編集画面ではランダム時に残す値を鍵で固定できます。</string>
 </resources>

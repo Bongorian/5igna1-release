@@ -2,6 +2,12 @@
 
 [Guides](README.md) · [日本語](VALIDATION.ja.md) · [Run checks](DEVELOPMENT.md)
 
+## 1.8.0 development · 2026-12-21
+
+- On the API 35 emulator, the creative controls test covered duplicate-name rejection, saving, renaming, replacing, applying and deleting a preset, undoing a preset load, grouped slider gestures, independent draft history, locks and release/cancel of the comparison gesture. The editor transition suite exercised 80 model selections across orientations and editing modes.
+- A synthetic GL test displayed the green source while the processed output and NETWORK hold retained their blue pixels. All 621 renderer comparisons matched byte for byte. Normal and ADVANCED capture checks passed, including the displayed timestamp, JPEG pixels and effect metadata.
+- The same 101 unit tests passed in each of the four build variants. A seeded fixture compared batched randomization with the previous per-control algorithm. No fresh phone measurements were taken for 1.8.0. The K80 timings below belong to the 1.7.7 development build.
+
 ## 1.7.7 development · 2026-12-18
 
 Short `fdroidDebug` runs on one REDMI K80 Ultra. See [samples and output digests](audit/k80-raw-1.7.7.json).

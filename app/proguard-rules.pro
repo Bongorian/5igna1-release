@@ -2,3 +2,7 @@
 -keepclassmembers,allowoptimization class com.bongorian.signa1.ExternalCaptureModel {
     public <init>();
 }
+
+-keepclassmembers,allowoptimization class com.bongorian.signa1.CameraHistory {
+    public <init>();
+}

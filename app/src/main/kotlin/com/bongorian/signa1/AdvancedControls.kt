@@ -85,9 +85,13 @@ internal class AdvancedControls(val editor: EffectDialog, val id: Int) {
                 )
             val automatic = a.button("AUTO")
             eventSeed.setTag("event-identity")
-            eventSeed.setTextSize(12f)
+            eventSeed.setPadding(a.dp(4f), 0, a.dp(4f), 0)
+            eventSeed.maxLines = 2
+            eventSeed.setAutoSizeTextTypeUniformWithConfiguration(9, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
             eventRow.addView(eventSeed, LinearLayout.LayoutParams(0, a.dp(44f), 1f))
             eventRow.addView(automatic, LinearLayout.LayoutParams(a.dp(64f), a.dp(44f)))
+            if (editor.draft.fixedEventIdentity(id) || editor.locks.has(id, RandomLocks.EVENT))
+                editor.addLock(eventRow, id, RandomLocks.EVENT, "EVENT SEED")
             body.addView(eventRow)
             eventSeed.setOnClickListener(
                 OnClickListener@{ v: View? ->
@@ -187,6 +191,8 @@ internal class AdvancedControls(val editor: EffectDialog, val id: Int) {
         mode.setTextColor(if (manual) MainActivity.LIME else MainActivity.MUTED)
         mode.setTag("auto-" + spec.key)
         row.addView(mode, LinearLayout.LayoutParams(a.dp(58f), a.dp(40f)))
+        if (manual || editor.locks.has(id, "@${spec.key}"))
+            editor.addLock(row, id, "@${spec.key}", label)
         body.addView(row)
         mode.setContentDescription(
             a.getString(
@@ -267,9 +273,9 @@ internal class AdvancedControls(val editor: EffectDialog, val id: Int) {
                         }
                     }
 
-                    override fun onStartTrackingTouch(s: SeekBar?) {}
+                    override fun onStartTrackingTouch(s: SeekBar?) = editor.beginDrag()
 
-                    override fun onStopTrackingTouch(s: SeekBar?) {}
+                    override fun onStopTrackingTouch(s: SeekBar?) = editor.finishDrag()
                 }
             )
         }

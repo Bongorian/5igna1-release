@@ -1556,6 +1556,8 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
             )
     }
 
+    @Volatile var compareOriginal = false
+
     fun frame() {
         if (!attached || !foreground || cooling || (if (tapInput == null) cameraTexture == null || camera == null
             else tapSource?.ready != true)) return
@@ -1659,7 +1661,11 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                 }
                 if (show && didRender && (!settings.advancedMode || slot != null)) {
                     try {
-                        blit(rendered, width, height)
+                        // Compare changes the window only. Keep history, capture slots, echo
+                        // and the encoder on the same processed timeline.
+                        if (compareOriginal) previewChain!!.presentSource(inputTexture, inputExternal,
+                            inputMatrix, signalW, signalH, width, height)
+                        else blit(rendered, width, height)
                         rendered.presentedAt = System.currentTimeMillis()
                         // Camera clocks may differ from EGL's monotonic clock. The presentation
                         // token

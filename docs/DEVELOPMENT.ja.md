@@ -137,6 +137,9 @@ Android 12以降、Camera2プレビュー/JPEGとOpenGL ES 2.0が必要です。
 
 - `action seed`: SEED field refresh, exact integer input, Apply/Cancel, EVENT SEED and recording guard.
 - `action transport`: model UI, settings order, pixel identity, intermediate resolution, network hold/resume and LED gaps.
+- `action creative` でプリセットの作成・重複防止・変更・削除、スライダー履歴、下書きの適用と破棄、固定、長押し比較の解除を確認します。
+- `action network-render` では比較表示の元画像と加工結果の画素を読み、NETWORKの保持状態も検査します。
+
 - `action network-render`: offscreen synthetic GPU checks for transport identity, Network frame cadence, hold/resume, resolution edits and source-color preservation; no activity or screen inspection.
 - `action tap`: 写真・動画素材、入力位置、再生／録画、ホーム移動時の終了・保存を確認します。安全なロックを設定していないエミュレーターでは`-e leave lock`で画面ロックも確認できます。DEV領域の`files/tap-fixture.mp4`が必要です。
 

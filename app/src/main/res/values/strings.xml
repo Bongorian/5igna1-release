@@ -59,7 +59,7 @@
     <string name="ui_continuous_raw_output_is_unavailable_on_this_camera" formatted="false">"Continuous RAW output is unavailable on this camera"</string>
     <string name="ui_raw_output_available_checked_when_selected" formatted="false">"RAW output available · Checked when selected"</string>
     <string name="ui_capture_and_language_settings" formatted="false">"Capture and language settings"</string>
-    <string name="ui_camera_preview_tap_to_focus" formatted="false">"Camera preview. Tap to focus."</string>
+    <string name="ui_camera_preview_tap_to_focus">Camera preview. Tap to focus or hold to compare with the original.</string>
     <string name="ui_live_fault_current_chain" formatted="false">"FAULT STATE"</string>
     <string name="ui_strength" formatted="false">"LEVEL"</string>
     <string name="ui_tap_to_randomize_an_effect_hold_to_randomize" formatted="false">"Generate a random chain and controls. Hold to reseed the current chain."</string>
@@ -428,7 +428,7 @@
     <string name="transport_digital_display_hint">After analog media, choose how to enlarge the reduced image for output.</string>
     <string name="transport_network_hint">Frame rate and freeze duration use the specified values. FAULT changes freeze probability and resolution loss. LIVE speed changes freeze timing. The effective values below follow current modulation. Source rate and output dimensions are unchanged.</string>
     <string name="transport_led_hint">LED spacing, square failed modules and refresh flicker.</string>
-    <string name="seed_no_target">No active fault uses a seed.</string>
+    <string name="seed_no_target">No unlocked seed is available in the active effects.</string>
     <string name="seed_chain_done">Regenerated active fault seeds. Controls unchanged.</string>
     <string name="seed_fixed_hint">Fixed values and fixed EVENT SEED are retained. Return them to AUTO to follow the new seed.</string>
     <string name="feedback_title">Feedback / report bug</string>
@@ -586,7 +586,7 @@
     <string name="diagnostics_hint">Review app, device, GPU and capture settings before copying. Nothing is sent or added to photos or the email draft automatically.</string>
     <string name="photo_imported">Opened photo</string>
     <string name="guide_heading_8" formatted="false">Try a random combination of effects</string>
-    <string name="guide_body_8" formatted="false">Expand FAULT on the capture screen to find shuffle, the crossed-arrows button. Press it to immediately rebuild the effects, control values and overall strength, normally choosing 2–5 available effects.\n\nHold the same button to keep effects and controls while changing only the seeds that determine patterns. This is called RESEED.\n\nTo keep the option of undoing your experiment, open + and use shuffle inside that editor. ✓ adopts it; × restores the previous settings. These actions are unavailable while recording.</string>
+    <string name="guide_body_8" formatted="false">Expand FAULT. Tap shuffle to generate a combination of effects, values and LEVEL. Hold it to change only the seeds. Lock a value or an entire effect with its padlock to keep it during either action.\n\nUse the curved arrows to undo and redo. In the editor, ✓ applies your changes together and × discards them.\n\nSave a combination with the bookmark. Hold the viewfinder to compare with the original. Release to see your effects again. Try these before recording.</string>
     <string name="guide_heading_9" formatted="false">Tap and swipe on the image</string>
     <string name="guide_body_9" formatted="false">Tap the camera image before capture to request autofocus again. This does not set focus to the tapped position. Swipe sideways to switch PHOTO/VIDEO.\n\nIn an effect editor, watch the image above as you adjust the controls below. ✓ saves the changes and × discards them.\n\nWhen viewing a saved photo, tap to reset enlargement. For saved video, tap to play/pause. </string>
     <string name="guide_heading_10" formatted="false">Shoot using settings from a received photo</string>
@@ -614,4 +614,31 @@
     <string name="quality_of_100">%1$d / 100</string>
     <string name="fault_summary">FAULT %1$s · %2$d%%</string>
     <string name="fault_direct">Edit effects</string>
+    <string name="edit_undo">Undo</string>
+    <string name="edit_redo">Redo</string>
+    <string name="compare_original">ORIGINAL</string>
+    <string name="compare_fx">FX / %1$d</string>
+    <string name="lock_control">Random lock · %1$s</string>
+    <string name="lock_hint">Lock a control to keep it when shuffling. The lock by the effect name keeps the entire effect.</string>
+    <string name="lock_on">Locked for shuffle</string>
+    <string name="lock_off">Unlocked</string>
+    <string name="unlock_all">Clear all locks (%1$d)</string>
+    <string name="presets">Presets</string>
+    <string name="preset_current">CURRENT · LEVEL %1$d%%</string>
+    <string name="preset_new">Save new</string>
+    <string name="preset_name">Preset name</string>
+    <string name="preset_duplicate">This name is already in use.</string>
+    <string name="preset_invalid">This preset cannot be read.</string>
+    <string name="preset_load">Apply %1$s</string>
+    <string name="preset_manage">Manage %1$s</string>
+    <string name="preset_save">Save</string>
+    <string name="preset_rename">Rename</string>
+    <string name="preset_update">Replace with current settings</string>
+    <string name="preset_delete">Delete</string>
+    <string name="preset_confirm_update">Replace the saved effects, values and locks with the current ones?</string>
+    <string name="preset_confirm_delete">Delete this preset? Your current effects will stay as they are.</string>
+    <string name="preset_empty">Save your first preset with effects, LEVEL, seeds and locks. Camera and LIVE settings stay separate.</string>
+    <string name="preset_hint">Tap to apply. Use ⋯ to rename, replace or delete. Camera and LIVE settings stay unchanged.</string>
+    <string name="preset_bypass">Inactive effects in this mode: %1$d</string>
+    <string name="creative_hint">Hold the viewfinder to see the original. Release to return. Lock controls in the effect editor to protect them during shuffle.</string>
 </resources>

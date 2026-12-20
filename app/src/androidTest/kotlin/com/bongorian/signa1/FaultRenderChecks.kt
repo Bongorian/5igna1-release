@@ -246,6 +246,11 @@ internal object FaultRenderChecks {
             val blue = draw(.1)
             check(!blue.contentEquals(red)) { "NETWORK missed delivery deadline" }
             upload(android.graphics.Color.GREEN)
+            chain.presentSource(source.texture, false, identity, w, h, 1, 1)
+            val sourcePixel = ByteBuffer.allocateDirect(4)
+            GLES20.glReadPixels(0, 0, 1, 1, GLES20.GL_RGBA, GLES20.GL_UNSIGNED_BYTE, sourcePixel)
+            check(sourcePixel.get(0).toInt() == 0 && sourcePixel.get(1).toInt() == -1 && sourcePixel.get(2).toInt() == 0)
+            check(pixels(target, ByteBuffer.allocateDirect(w*h*4)).contentEquals(blue)) { "Compare changed processed pixels" }
             // Exercise the actual pre-FAULT copy between deliveries, not just a past timestamp.
             chain.sampleSource(source.texture, false, identity, w, h, target)
             check(!pixels(target, ByteBuffer.allocateDirect(w*h*4)).contentEquals(blue))
