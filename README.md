@@ -1,14 +1,10 @@
 # 5igna1
 
-Version 1.7.6 opens the effects catalog directly from the camera, adds a Selected filter and groups settings by task. It also reuses RAW buffers and skips unnecessary GPU work during Network holds. See [controls](docs/USAGE.md).
-
-**1.8.0 in development** · Save a favorite chain, lock the values you like and shuffle the rest. Undo an edit or hold the viewfinder to see the original. [Creative controls](docs/USAGE.md)
-
 **Every glitch is an encounter.**
 
 A camera for finding images in a broken signal. Shift the readout. Tear the color array. Let a fault arrive, and photograph the moment it makes.
 
-[Download](https://github.com/Bongorian/5igna1-release/releases/latest) · [Your first photograph](docs/GETTING_STARTED.md) · [The idea behind 5igna1](docs/ABOUT.md) · [日本語](README.ja.md)
+[Camera examples](https://bongorian.github.io/5igna1-release/) · [Download](https://github.com/Bongorian/5igna1-release/releases/latest) · [Your first photograph](docs/GETTING_STARTED.md) · [The idea behind 5igna1](docs/ABOUT.md) · [日本語](README.ja.md)
 
 ![5igna1 — Glitch Camera. Lime lettering and fragments of displaced light on black. Promotional artwork.](fastlane/metadata/android/en-US/images/featureGraphic.png)
 
@@ -16,9 +12,14 @@ A camera for finding images in a broken signal. Shift the readout. Tear the colo
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 ![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84.svg)
 
-## One damaged system, fleeting moments
+## Choose a version
 
-GitHub release **1.7.6 (versionCode 25)**. See the [changes](CHANGELOG.md). The offline quick start introduces capture and fault controls. Upgrading from 1.0.0 resets legacy effect settings for the new fault model and preserves saved captures.
+- **GitHub release 1.7.6** (versionCode 25) · [APK and release notes](https://github.com/Bongorian/5igna1-release/releases/tag/v1.7.6) · [Release controls](https://github.com/Bongorian/5igna1-release/blob/v1.7.6/docs/USAGE.md)
+- **1.8.0 in development** (versionCode 27) adds local presets, undo and redo, locks for shuffle, and hold-to-compare. [Controls](docs/USAGE.md) · [Screen examples](https://bongorian.github.io/5igna1-release/#preview) · [Verification](docs/VALIDATION.md)
+
+The in-app guide works offline. Upgrading from 1.0.0 resets the legacy effects and preserves saved captures.
+
+## One damaged system, fleeting moments
 
 The same damaged system keeps its character while readout drift, exposure phase and brief loss incidents keep moving. Choose the fault points, watch the camera signal, and capture an instant. Ordinary time progression never shuffles your route or regenerates its identity.
 
@@ -79,7 +80,7 @@ https://github.com/Bongorian/5igna1-release
 
 ### Google Play
 
-The closed test is active with 1.3.0, published to the existing Alpha testers on 2026-09-09. [Submission record](docs/PLAY_1_3_0.md). The official store link will appear here after production publication.
+[View on Google Play](https://play.google.com/store/apps/details?id=com.bongorian.signa1) for pricing and device compatibility. Play and GitHub have separate release schedules. [Distribution status](docs/LAUNCH_TASKS.md)
 
 ### F-Droid
 

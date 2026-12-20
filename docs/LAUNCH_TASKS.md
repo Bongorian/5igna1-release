@@ -1,6 +1,6 @@
 # Distribution status and owner checklist
 
-Updated **2026-12-18** (Japan time). Each row gives the date of the last verification for that channel. This is the current distribution record. Dated reports preserve earlier evidence.
+Updated **2026-12-21** (Japan time). Each row gives the date of the last verification for that channel. This is the current distribution record. Dated reports preserve earlier evidence.
 
 | Stage | Verified state | Evidence / next step |
 |---|---|---|
@@ -8,10 +8,10 @@ Updated **2026-12-18** (Japan time). Each row gives the date of the last verific
 | Source | v1.7.6 at `049a1c3` integrated into main December 17. Ubuntu and macOS passed. | [Main](https://github.com/Bongorian/5igna1-release/actions/runs/50046620327) · [Tag](https://github.com/Bongorian/5igna1-release/actions/runs/50046648143) · [Signed build](https://github.com/Bongorian/5igna1-release/actions/runs/50046648146) · [Validation](VALIDATION.md) |
 | Automatic Play upload | GitHub publication of v1.7.6 on December 17 skipped automatic upload. | [Skipped upload, zero steps](https://github.com/Bongorian/5igna1-release/actions/runs/50049730794) |
 | Google Play AAB upload | 1.7.6 / code 25 saved as an Alpha draft on December 18 via manual dispatch. English and Japanese notes included. No review submission or rollout requested. | [Successful upload](https://github.com/Bongorian/5igna1-release/actions/runs/50097434818) · AAB SHA-256 `25b00b2c22365f4020a43e89cfc6b37b3ddfed17ff81bd2fe8cfa76b13a0c0b3` |
-| Google Play production | Public Japanese listing with purchase button and 1.7.5 release notes verified on October 3 | [Google Play](https://play.google.com/store/apps/details?id=com.bongorian.signa1); selected regions: Japan, Taiwan, United States and Canada |
+| Google Play production | Public Japanese listing with purchase button and 1.7.5 release notes rechecked on December 21 | [Google Play](https://play.google.com/store/apps/details?id=com.bongorian.signa1); selected regions: Japan, Taiwan, United States and Canada |
 | Google Play tester delivery | Current served version not verified; historical confirmation is 1.3.0 / code 11 on September 9 | [Historical record](PLAY_1_3_0.md); do not treat this as the current version |
 | F-Droid | MR updated to 1.7.5 / code 24 on October 6; all 9 CI jobs passed and review replied; maintainer testing/merge pending | [Review and validation](FDROID_READINESS.md); [MR !48124](https://gitlab.com/fdroid/fdroiddata/-/merge_requests/48124) |
-| Public website | GitHub 1.7.6 controls, guide links and separate Play availability verified December 17. All three privacy pages checked. | [Website](https://bongorian.github.io/5igna1-release/) · [Deployment](https://github.com/Bongorian/5igna1-release/actions/runs/50049815533) |
+| Public website | December 21. Verified 10 full-resolution emulator screenshots of 1.8.0 DEV, separate GitHub 1.7.6 and Play links, and all three privacy pages. | [Website](https://bongorian.github.io/5igna1-release/) · [Controls](https://bongorian.github.io/5igna1-release/#preview) · [Deployment](https://github.com/Bongorian/5igna1-release/actions/runs/50692731412) |
 
 For each release, update the source, GitHub publication and website rows after verifying them. Update the Play upload row only from a successful upload result. Review and tester-delivery rows require separate Console evidence. Record the checked date and link; use “not verified” when no current evidence exists.
 

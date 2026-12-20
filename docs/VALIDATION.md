@@ -7,7 +7,8 @@
 - The editor labels fit the available width on a 327 dp phone in portrait and both landscape orientations. A locally test-signed copy of the R8 build restored a named four-effect preset with LEVEL and its lock after process restart.
 - On the API 35 emulator, the creative controls test covered duplicate-name rejection, saving, renaming, replacing, applying and deleting a preset, undoing a preset load, grouped slider gestures, independent draft history, locks and release/cancel of the comparison gesture. The editor transition suite exercised 80 model selections across orientations and editing modes.
 - A synthetic GL test displayed the green source while the processed output and NETWORK hold retained their blue pixels. All 621 renderer comparisons matched byte for byte. Normal and ADVANCED capture checks passed, including the displayed timestamp, JPEG pixels and effect metadata.
-- The same 101 unit tests passed in each of the four build variants. A seeded fixture compared batched randomization with the previous per-control algorithm. No fresh phone measurements were taken for 1.8.0. The K80 timings below belong to the 1.7.7 development build.
+- The same 101 unit tests passed in each of the four build variants. A seeded fixture compared batched randomization with the previous per-control algorithm.
+- On a REDMI K80 Ultra upgraded from 1.7.7 DEV, the creative controls and settings restoration checks passed. All 621 renderer comparisons on the Mali-G925 matched, as did the DNG buffer adapters using synthetic 4096 × 3072 data. The timings below were measured on 1.7.7.
 
 ## 1.7.7 development · 2026-12-18
 

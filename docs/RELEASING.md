@@ -51,7 +51,7 @@ For each new version, attach these files after signing and verification (replace
 
 ## GitHub Pages — required for every release
 
-Update the existing `codex/privacy-pages` branch alongside every application release. Compare the released source, changelog, user guide and bundled privacy policies with the landing page and all policy languages. Update version labels, feature/operation descriptions, versioned guide links and relevant disclosures; review screenshot captions and preserve historical version labels for unchanged images. Preserve the Google Play recruitment form and describe Play availability according to its actual review/publication state.
+Update the existing `codex/privacy-pages` branch alongside every application release. Compare the released source, changelog, user guide and bundled privacy policies with the landing page and all policy languages. Update version labels, feature/operation descriptions, versioned guide links and relevant disclosures; review screenshot captions and preserve historical version labels for unchanged images. Keep the public Play listing as the primary link and retain the historical tester-form privacy disclosures. Label development screenshots with the build and camera input. Verify Play availability separately from GitHub and Alpha drafts.
 
 Validate local links and assets, publish the Pages branch, wait for deployment, and verify the public landing and policy pages. A release is complete only after its GitHub artifacts and current Pages content are publicly verified. Keep this website publication separate from immutable app release tags.
 

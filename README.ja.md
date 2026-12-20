@@ -1,14 +1,10 @@
 # 5igna1
 
-1.7.6では撮影画面から直接エフェクトを開けるようにし、選択中の効果だけを表示するフィルターを追加しました。設定を用途別に整理し、RAWバッファの再利用やNetworkのフレーム保持中のGPU処理の削減も行いました。[操作ガイド](docs/USAGE.ja.md)をご覧ください。
-
-**1.8.0 開発版** · 気に入った組み合わせを保存し、残したい値を固定してシャッフルできます。編集の取り消しや、映像の長押しで加工前と比べる操作にも対応しました。[操作ガイド](docs/USAGE.ja.md)
-
 **壊れた信号を、写真にする。**
 
 Androidのためのグリッチカメラ。行のずれ、色の裂け、読み出しの欠落。撮る前の映像に手を入れ、その一瞬を写真や動画に残します。
 
-[English](README.md) · [ダウンロード](https://github.com/Bongorian/5igna1-release/releases/latest) · [はじめての撮影](docs/GETTING_STARTED.ja.md) · [ガイド一覧](docs/README.ja.md)
+[撮影画面と作例](https://bongorian.github.io/5igna1-release/) · [English](README.md) · [ダウンロード](https://github.com/Bongorian/5igna1-release/releases/latest) · [はじめての撮影](docs/GETTING_STARTED.ja.md) · [ガイド一覧](docs/README.ja.md)
 
 ![5igna1 — Glitch Camera。黒地にライム色のロゴと、横へずれる光の断片。作品紹介用アート。](fastlane/metadata/android/en-US/images/featureGraphic.png)
 
@@ -16,9 +12,14 @@ Androidのためのグリッチカメラ。行のずれ、色の裂け、読み�
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache--2.0-blue.svg)](LICENSE)
 ![Android 12+](https://img.shields.io/badge/Android-12%2B-3DDC84.svg)
 
-## 同じ壊れた系から、その瞬間を撮る
+## 利用するバージョン
 
-GitHub版は **1.7.6（versionCode 25）** です。[変更点](CHANGELOG.md)を確認できます。オフラインの操作ガイドで撮影とFAULTの操作を確認できます。1.0.0からの更新時は旧エフェクト設定を初期化し、保存済みの作品は保持します。
+- **GitHub公開版 1.7.6**（versionCode 25）　[APKと変更点](https://github.com/Bongorian/5igna1-release/releases/tag/v1.7.6) · [公開版の操作ガイド](https://github.com/Bongorian/5igna1-release/blob/v1.7.6/docs/USAGE.ja.md)
+- **1.8.0 開発版**（versionCode 27）　プリセット、元に戻す・やり直す、値の固定、長押し比較を追加しました。[使い方](docs/USAGE.ja.md) · [画面例](https://bongorian.github.io/5igna1-release/#preview) · [検証結果](docs/VALIDATION.ja.md)
+
+初回撮影の手順はアプリ内でも読めます。1.0.0からの更新時は旧エフェクト設定を初期化し、保存した作品は残ります。
+
+## 同じ故障から、違う一瞬を撮る
 
 個体差は保持し、読み出しのdrift、露光位相、一時的な欠落が時間とともに変化します。選択した経路と個体を通常の時間進行で入れ替えません。実カメラ、または実験機能TAPで選んだ素材の信号を扱い、被写体の意味推論による生成・補完はしません。RAW／RGB／色差／媒体・表示後の信号は異なる表現であり、RAWだけを唯一の真とは扱いません。
 
@@ -73,7 +74,7 @@ https://github.com/Bongorian/5igna1-release
 
 ### Google Play
 
-1.3.0のクローズドテストを実施中です。2026-09-09に既存のAlphaテスターへ公開されました。[提出記録](docs/PLAY_1_3_0.md)。製品版の正式公開後にストアリンクを掲載します。
+[Google Playで見る](https://play.google.com/store/apps/details?id=com.bongorian.signa1)。価格と対応端末はストアでご確認ください。GitHub版と配信日が異なります。[配信状況](docs/LAUNCH_TASKS.md)
 
 ### F-Droid
 
