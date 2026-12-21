@@ -15,7 +15,7 @@ internal object FaultCapabilities {
         Effects.CHROMA_ERROR to keys("chromaOffset chromaAngle chromaBlock"),
         Effects.COLOR_MAP to keys("paletteMix palettePhase paletteCycles"),
         Effects.BLOCK_ERROR to keys("identitySeed eventSeed quantLevels blockColumns blockError blockOffset"),
-        Effects.STREAM_ERROR to keys("eventSeed streamLoss streamColumns concealment"),
+        Effects.STREAM_ERROR to keys("eventSeed datamosh feedback lineDecay streamLoss streamColumns concealment"),
         Effects.MOTION_BLUR to keys("blurX blurY"),
         Effects.THERMAL_NOISE to keys("noiseAmplitude noiseGrain grainSeed"),
         Effects.SMEAR to keys("smearAmount smearLength smearThreshold"),
@@ -35,7 +35,7 @@ internal object FaultCapabilities {
         val time = drift || phase || incidents || led || id in setOf(Effects.EXPOSURE, Effects.THERMAL_NOISE)
         val imageKeys = if (fpv) fpvSignals + "streamKind" else when (id) {
             Effects.VHS -> when (kind) {
-                0 -> keys("transportKind mediaReduce tapeBandwidth identitySeed eventSeed trackingOffset trackingWave trackingPhase trackingSlip tapeDropout dropoutPosition tapeNoise grainSeed")
+                0 -> keys("transportKind mediaReduce tapeBandwidth identitySeed eventSeed trackingOffset trackingWave trackingPhase trackingSlip tapeDropout dropoutPosition tapeDamage tapeNoise grainSeed")
                 1 -> keys("transportKind mediaReduce identitySeed eventSeed transportDamage transportLoss")
                 2 -> keys("transportKind")
                 else -> keys("transportKind cableKind transportDamage transportLoss transportNoise trackingPhase dropoutPosition grainSeed")

@@ -301,6 +301,7 @@ internal object FaultParameters {
                     add(
                         p,
                         Group.SIGNAL,
+                        "datamosh", 0, 1, .001f, "feedback", 0, 1, .001f, "lineDecay", 0, 1, .001f,
                         "streamLoss",
                         0,
                         1,
@@ -353,6 +354,7 @@ internal object FaultParameters {
                         0,
                         1,
                         .001f,
+                        "tapeDamage", 0, 1, .001f,
                         "tapeNoise",
                         0,
                         1,

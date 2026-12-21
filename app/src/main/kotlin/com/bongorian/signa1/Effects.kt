@@ -73,13 +73,15 @@ internal object Effects {
             arrayOf<Control>(c("palette", .5f), c("cycles", .4f), c("mix", .8f)),
             arrayOf<Control>(c("quantization", .5f), c("block_size", .45f), c("misaddress", .4f)),
             arrayOf<Control>(c("streamModel", 0f), c("loss", .5f), c("region", .4f), c("concealment", .7f),
-                c("fpvQuality", .65f), c("fpvInterference", .55f), c("fpvBand", .45f), c("fpvColor", .65f), c("fpvColorSize", .45f), c("fpvSync", .25f)),
+                c("fpvQuality", .65f), c("fpvInterference", .55f), c("fpvBand", .45f), c("fpvColor", .65f), c("fpvColorSize", .45f), c("fpvSync", .25f),
+                Control("datamosh", 0f, true), Control("feedback", 0f, true), Control("lineDecay", 0f, true)),
             arrayOf<Control>(
                 c("transport", 0f), c("reduce", 0f), c("cable", 0f),
                 c("bandwidth", .6f),
                 c("tracking", .5f),
                 c("dropout", .4f),
                 c("noise", .25f),
+                Control("tapeDamage", 0f, true),
             ),
             arrayOf<Control>(
                 c("transport", 0f), c("upconvert", 1f), c("ledRate", .2f),
@@ -185,5 +187,13 @@ internal object Effects {
         DISPLAY,
     }
 
-    internal class Control(val key: String, val initial: Float)
+    internal class Control(val key: String, val initial: Float, val extension: Boolean = false) {
+        val usesHistory get() = extension && key != "tapeDamage"
+    }
+
+    // Missing macros in old saved settings and in compact photo descriptions imply defaults.
+    fun optional(id: Int, control: Control) = control.extension ||
+        id == STREAM_ERROR && (control.key == "streamModel" || control.key.startsWith("fpv")) ||
+        control.key in setOf("transport", "reduce", "cable", "upconvert", "ledRate") ||
+        control.key in NetworkDisplay.keys
 }

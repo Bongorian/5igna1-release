@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.8.0] - Unreleased
+## [1.9.0] - Unreleased
+
+- Add DATAMOSH, FEEDBACK and LINE DECAY to digital STREAM ERROR. They reuse one downsampled stream image on the GPU, before media and display processing.
+- Add seeded TAPE DAMAGE to VHS. All four controls start at zero, including when loading earlier settings, presets and photo descriptions.
+- Keep processed history at the selected capture resolution for LIGHT photos with temporal effects. Clear stream trails on source changes, reseeding and draft cancellation.
+
+### Included from 1.8.0 development
 
 - Save local effect presets, rename, replace and delete them. Recall a preset without changing the camera, capture format or LIVE settings.
 - Undo and redo up to 50 edits per session. Each slider gesture is one edit. Applying a draft adds a single step to camera history.

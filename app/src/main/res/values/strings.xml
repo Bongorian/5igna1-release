@@ -255,8 +255,8 @@
     <string name="fault_description_8" formatted="false">"Chroma displacement and coarse chroma sampling."</string>
     <string name="fault_description_9" formatted="false">"False-color transfer of camera luminance."</string>
     <string name="fault_description_10" formatted="false">"Decoded-block quantization and address-error model."</string>
-    <string name="fault_description_11" formatted="false">Digital decoded-region loss or analog FPV colored interference and sync disturbance.</string>
-    <string name="fault_description_12">Tape, DVD, analog or digital media response and faults.</string>
+    <string name="fault_description_11" formatted="false">Digital block loss, frame trails and delayed lines, or analog FPV interference.</string>
+    <string name="fault_description_12">VHS wear and tracking faults, DVD errors, or analog and digital connections.</string>
     <string name="fault_description_13">CRT, LCD, Network or LED display response and faults.</string>
     <string name="ui_random_chain" formatted="false">"RANDOM CHAIN"</string>
     <string name="fault_remove" formatted="false">"Remove"</string>
@@ -641,4 +641,10 @@
     <string name="preset_hint">Tap to apply. Use ⋯ to rename, replace or delete. Camera and LIVE settings stay unchanged.</string>
     <string name="preset_bypass">Inactive effects in this mode: %1$d</string>
     <string name="creative_hint">Hold the viewfinder to see the original. Release to return. Lock controls in the effect editor to protect them during shuffle.</string>
+    <string name="fault_control_datamosh">DATAMOSH · Block trails</string>
+    <string name="fault_control_feedback">FEEDBACK · Echo</string>
+    <string name="fault_control_lineDecay">LINE DECAY · Scan delay</string>
+    <string name="fault_control_tapeDamage">TAPE DAMAGE · Wear</string>
+    <string name="stream_memory_hint">Move the camera to drag old blocks, repeat the image or hold individual lines. Set all three to zero to clear the trail.</string>
+    <string name="tape_damage_hint">Seeded scratches, color loss and head switching near the bottom of the picture.</string>
 </resources>

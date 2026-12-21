@@ -16,8 +16,8 @@ Choose a damaged system, then watch what happens inside it. CLEAN is an empty ro
 | COLOR | CHROMA ERROR | Chroma separation, sampling, direction |
 | COLOR | COLOR MAP | Palette phase, cycles, mixture |
 | CODEC / STREAM | BLOCK ERROR | Quantization loss, block size, wrong-block incidents |
-| CODEC / STREAM | STREAM ERROR | Digital: loss incidents and sample reuse. Analog FPV: interference, colored static, sync disturbance |
-| MEDIA | VHS / DVD / Digital thru / Analog thru | Media resolution, tape/DVD faults, composite/component cable faults |
+| CODEC / STREAM | STREAM ERROR | Digital: loss, sample reuse, DATAMOSH, FEEDBACK and LINE DECAY. Analog FPV: interference, colored static, sync disturbance |
+| MEDIA | VHS / DVD / Digital thru / Analog thru | Media resolution, TAPE DAMAGE, tape/DVD faults, composite/component cable faults |
 | DISPLAY | CRT / Digital thru / Network / LED | Scan/phosphor, analog upconversion, network stalls/loss, LED module faults |
 
 LEVEL is a compact artistic macro. It changes fault-specific quantities such as defect density, readout distance, exposure attenuation, incident impact or display mixture. It is not a common physical strength multiplied into every stage. The internal model uses named parameters of arbitrary count; the controls above intentionally hide that detail.
@@ -35,8 +35,9 @@ The camera, or a user-selected experimental TAP source, supplies every scene sam
 - PIXEL DAMAGE through CFA ERROR have RAW16 adapters. Row displacements and row reuse preserve Bayer parity; CFA ERROR deliberately changes it. ADDRESS ERROR can intentionally break byte and component alignment.
 - RGB CFA/reconstruction faults remosaic the already processed camera RGB. They do not access or reconstruct the sensor's actual RAW pipeline.
 - CHROMA ERROR operates through an explicit luma/chroma conversion. COLOR MAP maps camera luminance to a false-color transfer function.
-- BLOCK ERROR simulates decoded-image block quantization and address errors. The digital model of STREAM ERROR erases decoded regions or conceals them with acquired samples from the same frame. Neither edits an actual codec bitstream or network packet. There is no previous-frame datamoshing in this implementation.
-- VHS first supplies a tape bandwidth/chroma profile, then tracking drift/slips, dropout and noise. CRT separates scan/phosphor appearance from convergence and sync faults. Green monochrome is a CRT profile, not a separate TERMINAL effect.
+- BLOCK ERROR simulates decoded-image block quantization and address errors. The digital model of STREAM ERROR erases decoded regions or conceals them with acquired samples from the same frame. Neither edits an actual codec bitstream or network packet. DATAMOSH simulates displaced blocks using color changes at block centers. FEEDBACK zooms and rotates the previous stream output with a slight color split. LINE DECAY holds groups of horizontal lines and shifts them sideways.
+- All three share one GPU image with a maximum long edge of 768 pixels, captured before the media and display stages. The first frame primes the image. A source change, stream reseed, resolution change, time reversal or gap over two seconds starts a fresh trail. Switching to FPV or turning all three off releases the image on the next render. A NETWORK hold pauses updates.
+- VHS first supplies a tape bandwidth/chroma profile, then tracking drift/slips, dropout and noise. TAPE DAMAGE adds seeded scratches, chroma loss and head-switching distortion at the lower edge. CRT separates scan/phosphor appearance from convergence and sync faults. Green monochrome is a CRT profile, not a separate TERMINAL effect.
 
 These are causal artistic models, not a complete engineering simulation. Their ranges deliberately exceed normal hardware failure magnitudes. RAW, camera RGB, luma/chroma and the outputs of media/display models are different representations along a route; none is the sole true image.
 

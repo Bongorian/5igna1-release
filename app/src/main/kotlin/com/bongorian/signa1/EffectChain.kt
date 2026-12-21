@@ -40,6 +40,15 @@ internal class EffectChain(private val source: String, private val supportsExter
             }
         }
 
+        fun bindHistory(history: StreamHistory) {
+            if (!initialized) GLES20.glUniform1i(GLES20.glGetUniformLocation(id, "prior"), 1)
+            bindScalar("historyStep", history.step)
+            bindScalar("historyClock", history.clock)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, history.buffer.texture)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        }
+
         fun bindDamage(node: FaultNode) {
             // The preceding physical stage may use its own grainSeed.
             bindScalar("identitySeed", node.get("identitySeed"))
@@ -75,6 +84,55 @@ internal class EffectChain(private val source: String, private val supportsExter
         }
     }
 
+    // One bounded, post-STREAM image. Downstream tape/display artifacts never feed back.
+    private class StreamHistory {
+        val buffer = SignalBuffer()
+        private var stamp = Long.MIN_VALUE
+        private var epoch = 0L
+        private var seed = 0L
+        private var width = 0
+        private var height = 0
+        var step = 1f
+        var clock = 0f
+
+        fun invalidate() { stamp = Long.MIN_VALUE }
+
+        fun reset() {
+            if (buffer.texture != 0) buffer.release()
+            stamp = Long.MIN_VALUE
+        }
+
+        fun matches(frame: EffectState.Frame, w: Int, h: Int) = buffer.texture != 0 &&
+            epoch == frame.sourceEpoch && seed == frame.temporalStream?.identity?.seed &&
+            width == w && height == h
+
+        fun prepare(frame: EffectState.Frame): Boolean {
+            if (buffer.texture == 0 || stamp == Long.MIN_VALUE) return false
+            val delta = frame.deliveryNs - stamp
+            if (delta !in 1L..2_000_000_000L) return false
+            step = (delta / 33_333_333f).coerceIn(.25f, 6f)
+            clock = ((frame.deliveryNs / 33_333_333L) % 4096).toFloat()
+            return true
+        }
+
+        fun store(frame: EffectState.Frame, w: Int, h: Int): Boolean {
+            if (stamp == frame.deliveryNs) return false
+            val scale = minOf(1f, 768f / max(w, h))
+            buffer.allocate(max(1, (w * scale).toInt()), max(1, (h * scale).toInt()))
+            stamp = frame.deliveryNs
+            epoch = frame.sourceEpoch
+            seed = requireNotNull(frame.temporalStream).identity.seed
+            width = w
+            height = h
+            return true
+        }
+    }
+
+    private val history = StreamHistory()
+
+    // Draft cancellation can run without a current EGL surface. Retire history at the next draw.
+    fun discardStreamHistory() { history.invalidate() }
+
     private val programs = HashMap<Int, Program>()
     // SwiftShader's nominal 1:1 resample can change channel values. Keep the original
     // intermediate for software and unidentified renderers, including odd LED targets.
@@ -96,13 +154,14 @@ internal class EffectChain(private val source: String, private val supportsExter
         if (supportsExternal) program(Effects.CLEAN, true)
     }
 
-    private fun program(fault: Int, oes: Boolean, fused: Boolean = false): Program {
+    private fun program(fault: Int, oes: Boolean, fused: Boolean = false, temporal: Boolean = false): Program {
         require(!(oes && !supportsExternal)) { "External signal unsupported" }
-        val key = (if (fused) -fault * 2 else fault * 2) + (if (oes) 1 else 0)
+        val key = (if (temporal) 2 * Effects.NAMES.size else if (fused) -fault * 2 else fault * 2) + (if (oes) 1 else 0)
         val cached = programs.get(key)
         if (cached != null) return cached
         // Specialization removes unrelated fault uniforms/branches on small ES2 GPUs.
         var shader = source.replace("uniform int mode;", "const int mode=" + fault + ";")
+        if (temporal) shader = shader.replace("precision highp float;", "#define STREAM_MEMORY\nprecision highp float;")
         if (fused) shader = shader.replace("precision highp float;", "#define DAMAGE_OVERLAY\nprecision highp float;")
         if (!oes)
             shader =
@@ -136,18 +195,24 @@ internal class EffectChain(private val source: String, private val supportsExter
         if (networkValid) networkSnapshot?.deliveredAt(current) ?: current else current
 
     private fun drawStage(input: Int, external: Boolean, matrix: FloatArray, node: FaultNode?,
-                          sourceWidth: Int, sourceHeight: Int, destination: Int, w: Int, h: Int) {
+                          sourceWidth: Int, sourceHeight: Int, destination: Int, w: Int, h: Int, temporal: Boolean = false) {
         GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, destination)
         GLES20.glViewport(0, 0, w, h)
         GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
-        val program = program(node?.id ?: Effects.CLEAN, external)
+        val program = program(node?.id ?: Effects.CLEAN, external, temporal = temporal)
         GLES20.glUseProgram(program.id)
         GLES20.glBindTexture(if (external) GLES11Ext.GL_TEXTURE_EXTERNAL_OES else GLES20.GL_TEXTURE_2D, input)
+        if (temporal) program.bindHistory(history)
         program.bind(node, matrix, sourceWidth, sourceHeight)
         vertices.position(0)
         GLES20.glEnableVertexAttribArray(program.position)
         GLES20.glVertexAttribPointer(program.position, 2, GLES20.GL_FLOAT, false, 0, vertices)
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4)
+        if (temporal) {
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE1)
+            GLES20.glBindTexture(GLES20.GL_TEXTURE_2D, 0)
+            GLES20.glActiveTexture(GLES20.GL_TEXTURE0)
+        }
     }
 
     /** A clean window draw must not clear the network history via render(). */
@@ -165,6 +230,12 @@ internal class EffectChain(private val source: String, private val supportsExter
         check(GLES20.glGetError() == GLES20.GL_NO_ERROR) { "Source sampling failed" }
     }
 
+    private fun remember(frame: EffectState.Frame, texture: Int, w: Int, h: Int) {
+        if (!history.store(frame, w, h)) return
+        val prior = history.buffer
+        drawStage(texture, false, IDENTITY, null, w, h, prior.fbo, prior.width, prior.height)
+    }
+
     private fun renderTransport(texture: Int, oes: Boolean, transform: FloatArray?, frame: EffectState.Frame,
                                 w: Int, h: Int, sourceW: Int, sourceH: Int, target: Int, targetTexture: Int) {
         var input = texture
@@ -173,7 +244,7 @@ internal class EffectChain(private val source: String, private val supportsExter
         var analog = false
         var nearest = false
         var used = 0
-        // Upstream passes are stateless. On a held delivery only the retained image is visible.
+        // On a held delivery neither the retained image nor upstream history advances.
         // Leave its dimensions and snapshot untouched even if the draft resolution changes.
         val display = frame.networkDisplay
         if (display == null) {
@@ -234,7 +305,8 @@ internal class EffectChain(private val source: String, private val supportsExter
             }
             buffer.allocate(ow, oh)
             drawStage(input, first && oes, if (first) requireNotNull(transform) else IDENTITY,
-                node, sw, sh, buffer.fbo, ow, oh)
+                node, sw, sh, buffer.fbo, ow, oh, node === frame.temporalStream && history.prepare(frame))
+            if (node === frame.temporalStream) remember(frame, buffer.texture, ow, oh)
             if (network) {
                 networkValid = true
                 networkIdentity = node.identity.seed
@@ -268,7 +340,9 @@ internal class EffectChain(private val source: String, private val supportsExter
         target: Int,
         targetTexture: Int = 0,
     ) {
-        if (frame.nodes.any { (it.profile["transportKind"] ?: 0f) > 0f || (it.profile["mediaReduce"] ?: 0f) > 0f }) {
+        if (history.buffer.texture != 0 && !history.matches(frame, w, h)) history.reset()
+        val owned = target != 0 && targetTexture != 0 && targetTexture != texture
+        if ((!owned && frame.temporalStream != null) || frame.nodes.any { (it.profile["transportKind"] ?: 0f) > 0f || (it.profile["mediaReduce"] ?: 0f) > 0f }) {
             renderTransport(texture, oes, transform, frame, w, h, sourceW, sourceH, target, targetTexture)
             return
         }
@@ -276,7 +350,7 @@ internal class EffectChain(private val source: String, private val supportsExter
         val nodes = frame.nodes
         // Opt in only for an owned RGBA8 target texture of exactly w × h. The callers keep it
         // unpublished until render returns. Unknown targets and source aliases use private buffers.
-        val borrowTarget = nodes.size > 1 && target != 0 && targetTexture != 0 && targetTexture != texture
+        val borrowTarget = nodes.size > 1 && owned
         // A dark/hot-site replacement needs no intermediate color. Additive noise does:
         // keep its RGBA8 quantization and leave transport, aliasing and external targets alone.
         val damage = if (allowOverlay && borrowTarget && Effects.physical(nodes[0].id))
@@ -313,6 +387,18 @@ internal class EffectChain(private val source: String, private val supportsExter
             } else if (last) target else scratch[i % 2].fbo
             GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, destination)
             val node = if (count == 0) null else nodes[if (combined != null && i >= damage) i + 1 else i]
+            // Preserve the normal ping-pong and fusion path even with temporal effects.
+            if (node != null && node === frame.temporalStream) {
+                val output = if (destination == target) targetTexture else scratch[0].texture
+                drawStage(input, first && oes, if (first) requireNotNull(transform) else IDENTITY,
+                    node, sourceW, sourceH, destination, w, h, history.prepare(frame))
+                remember(frame, output, w, h)
+                GLES20.glViewport(0, 0, w, h)
+                if (last) GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, destination)
+                previousPosition = -1
+                input = output
+                continue
+            }
             val overlay = if (i == damage - 1) combined else null
             val program = overlay ?: program(node?.id ?: Effects.CLEAN, first && oes)
             GLES20.glUseProgram(program.id)
@@ -336,6 +422,7 @@ internal class EffectChain(private val source: String, private val supportsExter
     }
 
     fun releaseBuffers() {
+        history.reset()
         trimScratch(0)
         resetNetwork()
     }

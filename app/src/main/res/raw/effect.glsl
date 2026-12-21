@@ -22,6 +22,11 @@ uniform float streamKind;
 uniform float fpvColorScale,fpvColorX,fpvColorY;
 uniform float fpvNoise,fpvBurst,fpvBandCenter,fpvBandWidth,fpvChroma,fpvShift,fpvSoftness;
 uniform float streamLoss,streamColumns,concealment;
+uniform float tapeDamage;
+#ifdef STREAM_MEMORY
+uniform sampler2D prior;
+uniform float datamosh,feedback,lineDecay,historyStep,historyClock;
+#endif
 uniform float tapeBandwidth,trackingOffset,trackingWave,trackingPhase,trackingSlip,tapeDropout,dropoutPosition,tapeNoise;
 uniform float scanDepth,scanLines,phosphorMix,convergenceOffset,syncOffset;
 uniform float blurX,blurY,noiseAmplitude,noiseGrain,smearAmount,smearLength,smearThreshold;
@@ -175,6 +180,36 @@ void main(){
     }else if(mode==FX_STREAM_ERROR){
         vec2 grid=vec2(streamColumns,streamColumns*sourceSize.y/sourceSize.x),region=floor(p*grid);
         if(hash(region+eventSeed)<streamLoss){vec2 previous=p-vec2(0.,1./grid.y);c=previous.y<0.?vec3(0.):sampleAt(previous)*concealment;}
+#ifdef STREAM_MEMORY
+        // Compare block centers to bias stale, displaced blocks toward movement.
+        if(datamosh>0.){
+            vec2 center=(region+.5)/grid;
+            float motion=length(sampleAt(center)-texture2D(prior,center).rgb);
+            vec2 key=region+vec2(identitySeed,floor(historyClock*.2));
+            float retain=damageHash(key);
+            vec2 drift=vec2(damageHash(key+13.),damageHash(key+39.))-.5;
+            vec2 offset=floor(drift*vec2(6.,3.)+.5)/grid;
+            float amount=datamosh*smoothstep(.12,.65,retain)*(.32+.65*smoothstep(.04,.36,motion));
+            c=mix(c,texture2D(prior,p+offset).rgb,pow(amount,historyStep));
+        }
+        if(feedback>0.){
+            float angle=.006*feedback*historyStep;
+            vec2 q=(p-.5)*(1.-.024*feedback*historyStep);
+            q+=angle*vec2(-q.y,q.x);
+            vec2 fringe=vec2(.002*feedback,0.);
+            vec3 echo=vec3(texture2D(prior,q+.5+fringe).r,texture2D(prior,q+.5).g,
+                texture2D(prior,q+.5-fringe).b);
+            c=mix(c,echo,pow(.94*feedback,historyStep));
+        }
+        if(lineDecay>0.){
+            float row=floor(p.y*min(sourceSize.y,360.));
+            float hold=damageHash(vec2(row+identitySeed,floor(historyClock*.333)));
+            float slip=damageHash(vec2(floor(row*.125),identitySeed))-.5;
+            vec2 q=p+vec2(slip*.065*lineDecay,0.);
+            float fade=lineDecay*.97*smoothstep(.2,.85,hold);
+            c=mix(c,texture2D(prior,q).rgb,pow(fade,historyStep));
+        }
+#endif
     }else if(mode==FX_VHS && transportKind>.5){
         if(transportKind<1.5){
             vec2 grid=max(vec2(1.),sourceSize/16.);vec2 block=floor(p*grid);
@@ -209,10 +244,23 @@ void main(){
     }else if(mode==FX_VHS){
         p.x+=trackingOffset+sin(p.y*70.+trackingPhase)*trackingWave;
         if(p.y>dropoutPosition)p.x+=trackingSlip;
+        float wear=0.,scar=0.;
+        if(tapeDamage>0.){
+            float line=floor(p.y*min(480.,sourceSize.y));
+            float scratch=damageHash(vec2(line,identitySeed+floor(trackingPhase*3.)));
+            float head=1.-smoothstep(.0,.07+.015*sin(trackingPhase),p.y);
+            wear=tapeDamage*max(head,smoothstep(.83,.99,scratch));
+            scar=damageHash(vec2(floor(p.x*12.),line)+identitySeed);
+            p.x+=wear*(scratch-.5)*.16;
+        }
         float d=tapeBandwidth*.006;vec3 blurred=(sampleAt(p-vec2(d,0.))+2.*sampleAt(p)+sampleAt(p+vec2(d,0.)))*.25;
         vec3 yc=toYuv(blurred),chroma=toYuv(sampleAt(p-vec2(d*3.,0.)));yc.yz=mix(yc.yz,chroma.yz,tapeBandwidth);c=fromYuv(yc);
         if(abs(p.y-dropoutPosition)<.004+tapeDropout*.03)c=mix(c,vec3(hash(floor(p*sourceSize)+eventSeed)),tapeDropout);
         c+=(hash(floor(p*sourceSize)+grainSeed)-.5)*tapeNoise;
+        if(wear>0.){
+            float luma=dot(c,vec3(.299,.587,.114));
+            c=mix(c,vec3(mix(.45*luma,1.,smoothstep(.52,.85,scar))),wear);
+        }
     }else if(mode==FX_CRT){
         p.y=fract(p.y+syncOffset);vec2 d=vec2(convergenceOffset,0.);
         c=vec3(sampleAt(p+d).r,sampleAt(p).g,sampleAt(p-d).b);

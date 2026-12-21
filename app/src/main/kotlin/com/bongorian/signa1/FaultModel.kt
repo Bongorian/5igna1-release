@@ -661,7 +661,8 @@ internal class FaultModel constructor(private val sessionSalt: Long = 0L) {
                     "fpvSoftness", level * weak * .004f,
                     "grainSeed", random(seed xor mix(noiseTick) xor 0x465056L) * 997f,
                 )
-            } else put(
+            } else {
+                put(
                     p,
                     "streamLoss",
                     level * controls.get(id, "loss") * event.envelope,
@@ -670,8 +671,14 @@ internal class FaultModel constructor(private val sessionSalt: Long = 0L) {
                     "concealment",
                     controls.get(id, "concealment"),
                 )
+                val mosh = level * controls.get(id, "datamosh")
+                val feedback = level * controls.get(id, "feedback")
+                val lines = level * controls.get(id, "lineDecay")
+                put(p, "datamosh", mosh, "feedback", feedback, "lineDecay", lines)
+            }
 
             Effects.VHS -> {
+                p["tapeDamage"] = if (kind == 0) level * controls.get(id, "tapeDamage") else 0f
                 // Media characteristics (bandwidth, chroma leakage) and faults are independent.
                 val tracking = level * controls.get(id, "tracking")
                 profile.put("tapeBandwidth", level * controls.get(id, "bandwidth"))

@@ -414,6 +414,9 @@ class DeviceChecks : Instrumentation() {
             } else if (action == "normal-capture") {
                 checkNormalCapture()
                 result.putString("result", "PASS normal capture, immutable state, released history and mode persistence")
+            } else if (action == "temporal-capture") {
+                checkCaptureContract(temporal = true)
+                result.putString("result", "PASS temporal chain JPEG pixels, timestamp and metadata")
             } else if (action == "capture-contract") {
                 checkCaptureContract()
                 result.putString(
@@ -2326,7 +2329,7 @@ class DeviceChecks : Instrumentation() {
         checkCaptureContract(true, true)
     }
 
-    internal fun checkCaptureContract(experimental: Boolean = false, echo: Boolean = false) {
+    internal fun checkCaptureContract(experimental: Boolean = false, echo: Boolean = false, temporal: Boolean = false) {
         val settings = CaptureSettings(activity!!.settings)
         settings.advancedMode = true
         settings.photoFormat = 0
@@ -2341,6 +2344,11 @@ class DeviceChecks : Instrumentation() {
             var captured = EffectState.defaults()
                 .chain((1 shl Effects.ROW_ERROR) or (1 shl Effects.VHS) or (1 shl Effects.CRT))
                 .amount(.8f)
+            if (temporal) captured = captured.edit(true, captured.mask or (1 shl Effects.STREAM_ERROR),
+                captured.parameters().with(Effects.STREAM_ERROR, "datamosh", .68f)
+                    .with(Effects.STREAM_ERROR, "feedback", .72f)
+                    .with(Effects.STREAM_ERROR, "lineDecay", .5f)
+                    .with(Effects.VHS, "tapeDamage", .63f))
             if (experimental) captured = captured.edit(true,
                 captured.mask or (1 shl Effects.MOTION_BLUR) or (1 shl Effects.THERMAL_NOISE) or (1 shl Effects.SMEAR),
                 captured.parameters().override(Effects.MOTION_BLUR, "blurX", .04f)
@@ -2432,6 +2440,7 @@ class DeviceChecks : Instrumentation() {
                     description == null ||
                         !description!!.contains("cameraNs=" + capturedCameraNs) ||
                         !description!!.contains("VHS") ||
+                        (temporal && (!description.contains("feedback=0.72") || !description.contains("tapeDamage=0.63"))) ||
                         (experimental && !description.contains("experimental=true"))
                 )
                     throw AssertionError("Capture lost timestamp/state metadata")
@@ -2535,6 +2544,8 @@ class DeviceChecks : Instrumentation() {
                 if (probe.event.serial < 0) break
             }
             for (control in Effects.CONTROLS[id]) {
+                // checkTemporalStream uses consecutive frames to measure history controls.
+                if (control.usesHistory) continue
                 // transportCompare checks these pixel differences at media resolution with
                 // both ends of the connection. The standalone 192x256 fixture is too small.
                 if (control.key in setOf("reduce", "cable", "upconvert")) continue

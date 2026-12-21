@@ -523,6 +523,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                     advancedControls!!.show(requireNotNull(body))
                 } else for (control in Effects.CONTROLS[id].filter { it.key !in setOf("transport", "reduce", "cable", "upconvert") }) {
                     val kind = if (id == Effects.VHS || id == Effects.CRT) draft.transportKind(id) else 0
+                    if (control.extension) continue
                     if (id == Effects.VHS && (kind == 2 || (kind == 1 && control.key in setOf("bandwidth", "noise")) || (kind == 3 && control.key == "bandwidth"))) continue
                     if (id == Effects.CRT && (kind == 1 ||
                         (kind == 2 && control.key !in NetworkDisplay.keys) ||
@@ -532,6 +533,14 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                     if (id == Effects.STREAM_ERROR && (control.key == "streamModel" ||
                         control.key.startsWith("fpv") != draft.analogFpv(id))) continue
                     slider(id, control)
+                }
+                if ((id == Effects.STREAM_ERROR && !draft.analogFpv(id)) ||
+                    (id == Effects.VHS && draft.transportKind(id) == 0)) {
+                    val hint = if (id == Effects.VHS) R.string.tape_damage_hint else R.string.stream_memory_hint
+                    body!!.addView(a.text(a.getString(hint), 12, MainActivity.MUTED).apply {
+                        setPadding(0, a.dp(8f), 0, a.dp(10f))
+                    })
+                    if (!a.advancedMode) for (control in Effects.CONTROLS[id]) if (control.extension) slider(id, control)
                 }
                 val actions = a.row()
                 val reset = action(R.string.ui_reset)
@@ -714,7 +723,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         val row = a.row()
         val name = a.text(a.getString(transportControlLabel(id, control.key)), 13, MainActivity.WHITE)
         val value = a.text("", 12, MainActivity.LIME)
-        row.addView(name, LinearLayout.LayoutParams(0, a.dp(24f), 1f))
+        row.addView(name, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         row.addView(value)
         addLock(row, id, control.key, name.text.toString())
         body!!.addView(row)
@@ -722,8 +731,10 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
         slider.setContentDescription(a.getString(transportControlLabel(id, control.key)))
         slider.setTag(control.key)
         slider.setMax(100)
-        slider.setProgress(Math.round(draft.get(id, control.key) * 100))
-        value.setText(controlValue(control.key, draft.get(id, control.key)))
+        val macro = draft.get(id, control.key)
+        val initial = if (control.extension) draft.resolved(id, control.key, macro) else macro
+        slider.setProgress(Math.round(initial * 100))
+        value.setText(controlValue(control.key, initial))
         slider.setProgressTintList(ColorStateList.valueOf(MainActivity.LIME))
         slider.setThumbTintList(ColorStateList.valueOf(MainActivity.LIME))
         body!!.addView(slider, LinearLayout.LayoutParams(-1, a.dp(42f)))
@@ -732,6 +743,7 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
                 override fun onProgressChanged(s: SeekBar?, n: Int, user: Boolean) {
                     if (user) {
                         draft = draft.with(id, control.key, n / 100f)
+                        if (control.extension) draft = draft.automatic(id, control.key)
                         value.setText(controlValue(control.key, n / 100f))
                         updateNetwork(null)
                         preview()
@@ -748,6 +760,10 @@ internal class EffectDialog(val a: MainActivity, single: Boolean) {
     companion object {
         fun controlLabel(key: String): Int {
             when (key) {
+                "datamosh" -> return R.string.fault_control_datamosh
+                "feedback" -> return R.string.fault_control_feedback
+                "lineDecay" -> return R.string.fault_control_lineDecay
+                "tapeDamage" -> return R.string.fault_control_tapeDamage
                 "streamModel" -> return R.string.fault_control_streamModel
                 "fpvQuality" -> return R.string.fault_control_fpvQuality
                 "fpvInterference" -> return R.string.fault_control_fpvInterference

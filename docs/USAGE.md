@@ -32,6 +32,16 @@ Tap **+** beside **FAULT** to open the effects list directly. Expand the chevron
 
 Processing order is fixed. Selected and applied counts may differ because RAW, TAP or other conditions bypass stages; bypassed stages remain listed with reasons. **LEVEL is overall amount**; 0% bypasses processing. Capture-screen LEVEL changes are immediate; editor changes are drafts. An explicit capture-format change made inside an editor survives cancellation of effect edits. [Effects and models](EFFECTS.md).
 
+## Trails and tape wear in 1.9.0
+
+Choose JPEG or MP4 and set LEVEL to 100% to try these starting points. Each new control starts at zero.
+
+1. Under **STREAM ERROR → Digital**, try **DATAMOSH** at 75% and pan across a bright edge. Blocks from the previous image follow the movement.
+2. Return it to zero and try **FEEDBACK** at 85% for a slowly expanding echo, or **LINE DECAY** at 70% to leave horizontal strips behind. Combine them to build a longer trail. Moving the camera changes the trail even with LIVE off.
+3. Under **MEDIA → VHS**, start **TAPE DAMAGE** at 50%. Change SEED to move the scratches. Turn on LIVE for changing tape motion.
+
+Presets save the controls. Each new camera session starts with empty frame history.
+
 ## Presets, history and comparison in 1.8.0
 
 1. **Save** with the bookmark beside FAULT. Name a preset, then tap its name to recall it. Use ⋯ to rename, overwrite or delete it. The library stays on this device. A preset includes the chain, LEVEL, seeds, advanced values and locks. Camera settings, format, LIVE inputs and timing stay separate. Unavailable effects remain selected and bypassed.

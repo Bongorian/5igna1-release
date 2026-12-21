@@ -130,6 +130,11 @@ private constructor(
 
         val routeSize: Int get() = route.size
         // Causal order guarantees DISPLAY is terminal, even when LIVE omits stages.
+        val temporalStream = nodes.firstOrNull {
+            it.id == Effects.STREAM_ERROR && ((it.mechanism["datamosh"] ?: 0f) > 0f ||
+                (it.mechanism["feedback"] ?: 0f) > 0f || (it.mechanism["lineDecay"] ?: 0f) > 0f)
+        }
+
         val networkDisplay: FaultNode? get() = nodes.lastOrNull()?.takeIf {
             it.id == Effects.CRT && Math.round(it.profile["transportKind"] ?: 0f) == 2
         }

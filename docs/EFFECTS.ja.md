@@ -16,15 +16,17 @@
 | COLOR | CHROMA ERROR | 色差のずれ、サンプリング、方向 |
 | COLOR | COLOR MAP | パレット位相、周期、混合 |
 | CODEC / STREAM | BLOCK ERROR | 量子化の欠落、ブロックサイズ、誤読事故 |
-| CODEC / STREAM | STREAM ERROR | デジタル伝送：欠落・再利用。アナログFPV：干渉・色ノイズ・同期の揺れ |
-| MEDIA | VHS | 帯域特性、tracking、dropout、noise |
+| CODEC / STREAM | STREAM ERROR | デジタル伝送：欠落・再利用・DATAMOSH・FEEDBACK・LINE DECAY。アナログFPV：干渉・色ノイズ・同期の揺れ |
+| MEDIA | VHS | 帯域特性、トラッキング、欠落、ノイズ、TAPE DAMAGE（傷・色抜け・下端の乱れ） |
 | DISPLAY | CRT | 走査・蛍光体の特性、convergence・syncの故障 |
 
 LEVELは各FAULT固有の密度・距離・露光・事故の影響などへ変換する操作値です。全FAULT共通の物理的なstrengthではありません。内部パラメータの項目数は自由です。
 
 IDENTITYは故障位置やbias、MOTIONは連続的なdriftや位相、EVENTは一時的な事故です。時間が進んでもChainと個体seedを変えません。「ランダムチェーン」は現在の形式で使える効果を2〜5個選び、操作値と全体LEVELを生成します。長押しでRESEEDになります。RESEEDは選択中の故障個体だけを変更し、操作値は保持します。COLOR MAPは個体seedを使いません。リセットは操作値だけを初期化します。
 
-画像の起点は実カメラ、または実験機能TAPで選択した素材です。被写体を意味推論で生成・補完しません。RGBのCFA／DEMOSAICは再モザイクによる近似です。CHROMA ERRORは輝度・色差を分けて扱います。BLOCK／STREAMは復号画像の故障モデルで、実bitstream／packetは破壊しません。STREAMの再利用元は同じフレーム内の取得済みサンプルで、過去フレームのdatamoshは未実装です。
+画像の起点は実カメラ、または実験機能TAPで選択した素材です。被写体を意味推論で生成・補完しません。RGBのCFA／DEMOSAICは再モザイクによる近似です。CHROMA ERRORは輝度・色差を分けて扱います。BLOCK／STREAMは復号画像の故障モデルで、実bitstream／packetは破壊しません。デジタル伝送の欠落補間は同じフレームのサンプルを使います。DATAMOSHはブロック中央の色変化に応じて前の映像をずらします。FEEDBACKは少しずつ拡大・回転し、色ずれを加えます。LINE DECAYは水平の帯ごとに前の映像を残します。
+
+3つの効果は、媒体・表示処理に入る前の画像を長辺768px以内でGPU上に1枚だけ保持します。最初のフレームには残像がありません。入力元・STREAMのSEED・解像度が変わったとき、時刻が逆行したとき、映像の間隔が2秒を超えたときに履歴をリセットします。FPVに切り替えるか3項目をすべてオフにすると、次の描画時に画像を解放します。NETWORKの映像停止中は履歴の更新も止まります。
 
 VHS／CRTの媒体・表示特性と、その内部の故障は別項目です。TERMINALはCRTの緑色蛍光体profileに統合しました。RAWを唯一の正解とは扱いません。各経路は異なる信号表現です。
 

@@ -138,7 +138,7 @@ private constructor(
         val s = StringBuilder()
         for (id in ids) {
             s.append(" | ").append(Effects.name(id)).append(" identity=").append(identity(id))
-            for (c in Effects.CONTROLS[id].filter { (it.key !in setOf("transport", "reduce", "cable", "upconvert", "ledRate") && it.key !in NetworkDisplay.keys && !(id == Effects.STREAM_ERROR && (it.key == "streamModel" || it.key.startsWith("fpv")))) || get(id, it.key) != it.initial }) s.append(' ')
+            for (c in Effects.CONTROLS[id]) if (!Effects.optional(id, c) || get(id, c.key) != c.initial) s.append(' ')
                 .append(c.key)
                 .append('=')
                 .append(get(id, c.key))
@@ -195,7 +195,7 @@ private constructor(
                         p = p.with(id, pair[0], value)
                     }
                 }
-                require(Effects.CONTROLS[id].all { it.key in keys || (id == Effects.STREAM_ERROR && (it.key == "streamModel" || it.key.startsWith("fpv"))) || it.key in setOf("transport", "reduce", "cable", "upconvert", "ledRate") || it.key in NetworkDisplay.keys }) {
+                require(Effects.CONTROLS[id].all { it.key in keys || Effects.optional(id, it) }) {
                     "Missing controls"
                 }
             }

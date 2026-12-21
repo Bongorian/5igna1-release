@@ -255,8 +255,8 @@
     <string name="fault_description_8" formatted="false">"色度偏移与粗色度采样。"</string>
     <string name="fault_description_9" formatted="false">"将相机亮度映射为伪彩色。"</string>
     <string name="fault_description_10" formatted="false">"解码图像的块量化与地址错误模型。"</string>
-    <string name="fault_description_11" formatted="false">模拟数字传输区域丢失，或模拟 FPV 彩色噪声、干扰及同步抖动。</string>
-    <string name="fault_description_12">磁带、DVD、模拟或数字媒体的响应与故障。</string>
+    <string name="fault_description_11" formatted="false">模拟数字传输的色块丢失、残影和扫描延迟，或模拟 FPV 干扰。</string>
+    <string name="fault_description_12">选择 VHS 磨损和磁迹偏移、DVD 读取错误或模拟与数字连接。</string>
     <string name="fault_description_13">CRT、LCD、Network或LED显示的响应与故障。</string>
     <string name="ui_random_chain" formatted="false">"随机效果链"</string>
     <string name="fault_remove" formatted="false">"移除"</string>
@@ -641,4 +641,10 @@
     <string name="preset_hint">点按应用，通过 ⋯ 重命名、覆盖或删除。相机与 LIVE 设置不变。</string>
     <string name="preset_bypass">当前模式下有 %1$d 个效果暂不生效</string>
     <string name="creative_hint">长按取景器查看原始画面，松开恢复。在效果编辑器中锁定随机时要保留的参数。</string>
+    <string name="fault_control_datamosh">DATAMOSH · 色块拖影</string>
+    <string name="fault_control_feedback">FEEDBACK · 画面反馈</string>
+    <string name="fault_control_lineDecay">LINE DECAY · 扫描延迟</string>
+    <string name="fault_control_tapeDamage">TAPE DAMAGE · 磁带磨损</string>
+    <string name="stream_memory_hint">移动相机，让之前的画面残留在色块或扫描线上。将三项都调至零可清除残影。</string>
+    <string name="tape_damage_hint">根据种子添加划痕、褪色和画面底部的磁头切换噪声。</string>
 </resources>

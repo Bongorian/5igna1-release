@@ -354,7 +354,10 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     }
 
     fun clearEffectPreview() {
-        gl.post(Runnable@{ previewEffects = null })
+        gl.post {
+            if (previewEffects != null) previewChain?.discardStreamHistory()
+            previewEffects = null
+        }
     }
 
     val adaptiveLoad: AdaptiveLoad = AdaptiveLoad()
@@ -399,6 +402,10 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                         .ids().sumOf { id ->
                             if (tapInput != null && Effects.point(id).ordinal <= Effects.Point.READOUT.ordinal) 0
                             else if (Effects.physical(id) && !settings.experimentalSignals) 0
+                            else if (id == Effects.STREAM_ERROR && !selected.parameters().analogFpv(id) &&
+                                Effects.CONTROLS[id].any { it.usesHistory &&
+                                    selected.parameters().resolved(id, it.key, selected.parameters().get(id, it.key)) > 0f })
+                                (measured?.cost(id) ?: 1) + 3
                             else if (measured != null) measured.cost(id)
                             else if (id == Effects.MOTION_BLUR || id == Effects.SMEAR) 9 else 1
                         }
@@ -1637,11 +1644,11 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                 var didRender = false
                 val slot = if (show && settings.advancedMode) presentedFrames.acquire() else null
                 val rendered: SignalBuffer = (if (slot == null) encoderScratch else slot.value)!!
-                // NETWORK retains processed history. Keep that history at the capture resolution;
+                // NETWORK and temporal STREAM need the same processed image at capture resolution;
                 // a small preview must never replace the full-size stalled frame used for a shot.
                 val renderSize = PreviewSizing.choose(signalW, signalH, width, height,
                     settings.lightMode, recording && !rawVideoMode(),
-                    state.networkDisplay != null)
+                    state.networkDisplay != null || state.temporalStream != null)
                 if (slot != null || show && !settings.advancedMode || recording && !rawVideoMode()) {
                     try {
                         rendered.allocate(renderSize.width, renderSize.height)

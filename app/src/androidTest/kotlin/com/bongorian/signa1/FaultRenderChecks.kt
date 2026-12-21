@@ -233,6 +233,12 @@ internal object FaultRenderChecks {
                     }
                 } finally { read.recycle() }
             }
+            val tape = render(defaults, media)
+            val damaged = defaults.with(Effects.VHS, "tapeDamage", 1f)
+            val wear = render(damaged, media)
+            check(!wear.contentEquals(tape) && wear.contentEquals(render(damaged, media))) { "Tape wear missing or unstable" }
+            check(!wear.contentEquals(render(damaged.reseed(Effects.VHS, 176L), media)))
+            check(tape.contentEquals(render(defaults, media))) { "Tape wear leaked after reset" }
             val digital = defaults.with(Effects.VHS, "transport", 2f / 3)
             check(clean.contentEquals(render(digital, media))) { "Digital media changed pixels" }
             check(clean.contentEquals(render(digital.with(Effects.CRT, "transport", 1f / 3), media or display))) { "Digital chain changed pixels" }
@@ -265,11 +271,12 @@ internal object FaultRenderChecks {
             check(solid.contentEquals(render(led, display))) { "LED added element-gap lines" }
             checkTransportFaultGeometry(context)
             checkNetworkDelivery(context)
+            checkTemporalStream(context)
             upload(false)
             // Reuse the same specialized programs after switching away from transport models.
             chain.releaseBuffers()
             check(clean.contentEquals(render(digital, media)))
-            return JSONObject().put("result", "PASS digital identity, 16 media/display combinations, media resolution, cable models, upconversion, network frame hold/resume, source-color preservation, resolution loss, frame cadence, ECHO-safe holds, source epochs and held-frame metadata, square LED modules in both aspect ratios without black gaps")
+            return JSONObject().put("result", "PASS DATAMOSH, FEEDBACK, LINE DECAY, TAPE DAMAGE, history resets, digital identity, 16 media/display combinations, media resolution, cable models, upconversion, network frame hold/resume, source-color preservation, resolution loss, frame cadence, ECHO-safe holds, source epochs and held-frame metadata, square LED modules in both aspect ratios without black gaps")
                 .put("uniqueFrames", hashes.size)
         } finally {
             image.recycle(); chain.release(); source.release(); target.release()
@@ -311,6 +318,62 @@ internal object FaultRenderChecks {
                 check(render(2f/3, true, 4.2).all { (it.toInt() and 255) == 255 }) { "LIVE added NETWORK noise" }
             }
         } finally { chain.release(); source.release(); target.release() }
+    }
+
+    private fun checkTemporalStream(context: Context) {
+        val chain = EffectChain(PhotoRenderer.shaderSource(context), false)
+        val source = SignalBuffer()
+        val target = SignalBuffer()
+        val w = 192; val h = 128
+        val bytes = ByteBuffer.allocateDirect(w * h * 4)
+        val id = Effects.STREAM_ERROR
+        val base = EffectParameters.defaults().with(id, "loss", 0f)
+        fun draw(red: Boolean, p: EffectParameters, tick: Int, epoch: Long = 0, downstream: Int = 0): ByteArray {
+            GLES20.glBindFramebuffer(GLES20.GL_FRAMEBUFFER, source.fbo)
+            if (red) GLES20.glClearColor(1f, 0f, 0f, 1f) else GLES20.glClearColor(0f, 1f, 0f, 1f)
+            GLES20.glClear(GLES20.GL_COLOR_BUFFER_BIT)
+            val state = EffectState.defaults().edit(true, (1 shl id) or downstream, p).amount(1f)
+            val f = frame(state, false, tick / 30.0)
+            val current = EffectState.Frame(f.ids(), f.amount, f.parameters, f.cameraNs, f.time,
+                f.nodes, f.experimental, f.injection, f.deliveryNs, epoch, f.clockVersion)
+            chain.render(source.texture, false, identity, current, w, h, w, h, target.fbo, target.texture)
+            return pixels(target, bytes)
+        }
+        try {
+            source.allocate(w,h); target.allocate(w,h)
+            val green = draw(false, base, 0)
+            val red = draw(true, base, 1)
+            val hashes = HashSet<Int>()
+            for (key in listOf("datamosh", "feedback", "lineDecay")) {
+                val p = base.with(id, key, 1f)
+                check(red.contentEquals(draw(true, p, 2))) { "$key dirty first frame" }
+                val trail = draw(false, p, 3)
+                check(trail.indices.step(4).count { (trail[it].toInt() and 255) > 15 } > w*h/20) { "$key missing trail" }
+                check(hashes.add(trail.contentHashCode())) { "$key identical trail" }
+                check(green.contentEquals(draw(false, p, 4, epoch = 1))) { "$key crossed source epoch" }
+                check(red.contentEquals(draw(true, p, 5))) { "$key stale after switch" }
+                check(green.contentEquals(draw(false, p.reseed(id, 817L), 6))) { "$key crossed seed" }
+                draw(true, p, 7)
+                check(green.contentEquals(draw(false, p, 100))) { "$key crossed suspension" }
+                draw(true, p, 101)
+                check(green.contentEquals(draw(false, p, 90))) { "$key crossed rewind" }
+                draw(true, p, 91)
+                check(green.contentEquals(draw(false, base, 92))) { "$key disabled" }
+                check(green.contentEquals(draw(false, p, 93))) { "$key stale after disable" }
+                chain.releaseBuffers()
+            }
+            val tape = 1 shl Effects.VHS
+            val p = base.with(id, "feedback", 1f)
+            val cleanTape = draw(false, base, 1, downstream = tape)
+            draw(true, p, 2, downstream = tape)
+            check(!cleanTape.contentEquals(draw(false, p, 3, downstream = tape))) { "Tape lost upstream echo" }
+            check(chain.scratchCount == 1) { "Compound temporal chain allocated redundant scratch" }
+            draw(true, p.with(id, "streamModel", 1f), 4)
+            check(green.contentEquals(draw(false, p, 5))) { "FPV retained digital history" }
+        } finally {
+            GLES20.glClearColor(0f, 0f, 0f, 0f)
+            chain.release(); source.release(); target.release()
+        }
     }
 
     private fun checkNetworkDelivery(context: Context) {
@@ -525,6 +588,25 @@ internal object FaultRenderChecks {
                 digest.update(fallback)
                 comparisons++
             }
+            // Exercise the two-sampler OES variant with an actual SurfaceTexture producer.
+            val id = Effects.STREAM_ERROR
+            val memory = EffectParameters.defaults().with(id, "feedback", 1f).with(id, "loss", 0f)
+            val selection = EffectState.defaults().edit(false, 1 shl id, memory).amount(1f)
+            afterTarget.allocate(128,96)
+            fun external(color: Int, time: Double): ByteArray {
+                val next = producer.lockCanvas(null)
+                next.drawColor(color)
+                producer.unlockCanvasAndPost(next)
+                stream.updateTexImage()
+                stream.getTransformMatrix(externalMatrix)
+                current.render(texture[1], true, externalMatrix, frame(selection, false, time),
+                    128, 96, 128, 96, afterTarget.fbo, afterTarget.texture)
+                return pixels(afterTarget, buffer)
+            }
+            external(android.graphics.Color.RED, 0.0)
+            check((external(android.graphics.Color.GREEN, .033)[0].toInt() and 255) > 150) { "External feedback missing" }
+            current.discardStreamHistory()
+            check((external(android.graphics.Color.GREEN, .066)[0].toInt() and 255) < 10) { "Draft leaked" }
             // Release/recreate both caches in the same context and verify their first draw again.
             old.release()
             current.release()

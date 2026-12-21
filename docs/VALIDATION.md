@@ -2,6 +2,12 @@
 
 [Guides](README.md) · [日本語](VALIDATION.ja.md) · [Run checks](DEVELOPMENT.md)
 
+## 1.9.0 development · 2026-12-21
+
+- A REDMI K80 Ultra running 1.9.0 DEV and an API 35 emulator passed the same offscreen tests. Each digital trail produced a distinct result across a red-to-green transition. Reseeding, switching sources, disabling the effect, rewinding and pausing cleared old pixels. A fixed tape seed reproduced the same damage after a reset.
+- Both GPUs passed 637 byte comparisons with the reference renderer using the same shader source, plus 48 overlay checks. A separate SurfaceTexture test checked FEEDBACK with external input and discarded draft history.
+- The emulator captured a JPEG with all four controls enabled. Decoded pixels matched a JPEG encoded from the pinned preview frame. The shutter timestamp and effect values survived in the metadata. Sustained frame rate, heat and battery use with the new effects have not been measured.
+
 ## 1.8.0 development · 2026-12-21
 
 ### K80 Ultra timings
