@@ -75,6 +75,21 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
     val time: TextView
     val external: ImageView
     val signal: TextView
+    private val remix = a.button(a.getString(R.string.studio_label)).apply {
+        tag = "media-studio"
+        visibility = View.GONE
+        setPadding(a.dp(8f), 0, a.dp(8f), 0)
+        contentDescription = a.getString(R.string.studio_open)
+        setOnClickListener {
+            val selected = items.getOrNull(index) ?: return@setOnClickListener
+            if (!selected.video && !selected.raw && a.creative.editable) {
+                // Configure before dismiss() reattaches the surface. Reversing these
+                // calls can invalidate the pending attach and leave the preview black.
+                a.enterTap(TapInput(selected.uri, video = false, studio = true))
+                dismiss()
+            }
+        }
+    }
     val footer: LinearLayout
     val navigation: LinearLayout
     var savedSignal: SavedSignal? = null
@@ -272,6 +287,7 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
         previous.setAlpha(if (index > 0) 1f else .25f)
         next.setEnabled(index + 1 < items.size)
         next.setAlpha(if (index + 1 < items.size) 1f else .25f)
+        remix.visibility = if (!item.raw && !item.video && a.externalCapture == null) View.VISIBLE else View.GONE
         play.setVisibility(if (item.video) View.VISIBLE else View.GONE)
         play.setEnabled(false)
         seek.setVisibility(if (item.video) View.VISIBLE else View.GONE)
@@ -694,6 +710,7 @@ internal class MediaPreview(val a: MainActivity, val initial: Uri?, val initialV
         footer.addView(title, 0, LinearLayout.LayoutParams(-1, -2))
         val actions = a.row()
         actions.addView(signal, LinearLayout.LayoutParams(0, a.dp(ControlSize.STANDARD), 1f))
+        actions.addView(remix, LinearLayout.LayoutParams(-2, a.dp(ControlSize.STANDARD)).apply { leftMargin = a.dp(6f) })
         actions.addView(external, LinearLayout.LayoutParams(a.dp(ControlSize.STANDARD), a.dp(ControlSize.STANDARD)).apply {
             leftMargin = a.dp(8f)
         })

@@ -647,4 +647,22 @@
     <string name="fault_control_tapeDamage">TAPE DAMAGE · 磁带磨损</string>
     <string name="stream_memory_hint">移动相机，让之前的画面残留在色块或扫描线上。将三项都调至零可清除残影。</string>
     <string name="tape_damage_hint">根据种子添加划痕、褪色和画面底部的磁头切换噪声。</string>
+    <string name="studio_label">STUDIO</string>
+    <string name="studio_open">在 STUDIO 中打开照片</string>
+    <string name="studio_change">选择其他照片</string>
+    <string name="studio_save">另存 JPEG 副本</string>
+    <string name="studio_loading">STUDIO · 正在打开照片…</string>
+    <string name="studio_ready">STUDIO · 另存副本，不含位置</string>
+    <string name="studio_looks">风格</string>
+    <string name="looks_preview">预览风格</string>
+    <string name="looks_current">当前编辑</string>
+    <string name="looks_more">更多预设</string>
+    <string name="look_tape">磨损磁带</string>
+    <string name="look_neon">霓虹暮色</string>
+    <string name="look_echo">无限镜像</string>
+    <string name="look_drift">色块漂移</string>
+    <string name="look_antenna">微弱信号</string>
+    <string name="look_phosphor">绿色荧光</string>
+    <string name="look_prism">棱镜</string>
+    <string name="look_led">LED 屏幕</string>
 </resources>

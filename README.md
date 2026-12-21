@@ -15,7 +15,7 @@ A camera for finding images in a broken signal. Shift the readout. Tear the colo
 ## Choose a version
 
 - **GitHub release 1.7.6** (versionCode 25) · [APK and release notes](https://github.com/Bongorian/5igna1-release/releases/tag/v1.7.6) · [Release controls](https://github.com/Bongorian/5igna1-release/blob/v1.7.6/docs/USAGE.md)
-- **1.9.0 in development** (versionCode 28) adds DATAMOSH, FEEDBACK, LINE DECAY and TAPE DAMAGE alongside presets, undo and redo, shuffle locks and hold-to-compare. [Controls](docs/USAGE.md) · [1.8.0 screen examples](https://bongorian.github.io/5igna1-release/#preview) · [Verification](docs/VALIDATION.md)
+- **2.0.0 for Google Play** (versionCode 29) introduces STUDIO photo editing, eight live looks, temporal glitches, presets and undo/redo. [Controls](docs/USAGE.md) · [1.8.0 screen examples](https://bongorian.github.io/5igna1-release/#preview) · [Verification](docs/VALIDATION.md)
 
 The in-app guide works offline. Upgrading from 1.0.0 resets the legacy effects and preserves saved captures.
 
@@ -23,7 +23,7 @@ The in-app guide works offline. Upgrading from 1.0.0 resets the legacy effects a
 
 The same damaged system keeps its character while readout drift, exposure phase and brief loss incidents keep moving. Choose the fault points, watch the camera signal, and capture an instant. Ordinary time progression never shuffles your route or regenerates its identity.
 
-Scene samples come from the camera or selected media in experimental TAP. There is no semantic scene generation or content completion. RAW, camera RGB, luma/chroma and media/display outputs are representations along a route; RAW is not the sole true image. Mechanisms are causal but their ranges serve glitch expression, not engineering simulation.
+Scene samples come from the camera, a selected STUDIO photo or experimental TAP media. There is no semantic scene generation or content completion. RAW, camera RGB, luma/chroma and media/display outputs are representations along a route; RAW is not the sole true image. Mechanisms are causal but their ranges serve glitch expression, not engineering simulation.
 
 ## Choose where the signal breaks
 

@@ -1,6 +1,12 @@
 # Changelog
 
-## [1.9.0] - Unreleased
+## [2.0.0] - Play release candidate
+
+- Open a selected image from STUDIO or the viewer, edit it locally and save a separate JPEG without GPS. Camera settings, locks and undo history stay independent.
+- Try eight built-in looks and compatible personal presets before committing. Compare the original, tune LEVEL and apply as one edit.
+- Slow down idle rendering for stationary photos while preserving motion, NETWORK delivery and interactive adjustments. Respect the GPU texture limit when decoding panoramas.
+
+### Included from 1.9.0 development
 
 - Add DATAMOSH, FEEDBACK and LINE DECAY to digital STREAM ERROR. They reuse one downsampled stream image on the GPU, before media and display processing.
 - Add seeded TAPE DAMAGE to VHS. All four controls start at zero, including when loading earlier settings, presets and photo descriptions.

@@ -256,6 +256,8 @@ class DeviceChecks : Instrumentation() {
             val action = args!!.getString("action", "photo")
             if (action == "creative") {
                 result.putString("result", CreativeChecks.run(this))
+            } else if (action == "studio") {
+                result.putString("result", StudioChecks.run(this))
             } else if (action == "photo-import") {
                 result.putString("result", PhotoImportChecks.run(this))
             } else if (action == "editor-transitions") {

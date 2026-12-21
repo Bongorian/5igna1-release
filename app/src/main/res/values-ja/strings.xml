@@ -647,4 +647,22 @@
     <string name="fault_control_tapeDamage">TAPE DAMAGE・テープの傷</string>
     <string name="stream_memory_hint">カメラを動かすと、前の映像がブロックや走査線に残ります。3項目をすべて0にすると残像が消えます。</string>
     <string name="tape_damage_hint">SEEDで決まる傷、色抜け、画面下部のヘッド切り替えノイズを加えます。</string>
+    <string name="studio_label">STUDIO</string>
+    <string name="studio_open">STUDIOで写真を開く</string>
+    <string name="studio_change">別の写真を選択</string>
+    <string name="studio_save">JPEGのコピーを保存</string>
+    <string name="studio_loading">STUDIO · 写真を読み込み中…</string>
+    <string name="studio_ready">STUDIO · 位置情報なしで別保存</string>
+    <string name="studio_looks">ルック</string>
+    <string name="looks_preview">ルックをプレビュー</string>
+    <string name="looks_current">現在の編集</string>
+    <string name="looks_more">さらに表示</string>
+    <string name="look_tape">擦り切れたテープ</string>
+    <string name="look_neon">ネオンの夕暮れ</string>
+    <string name="look_echo">合わせ鏡</string>
+    <string name="look_drift">流れるブロック</string>
+    <string name="look_antenna">微弱電波</string>
+    <string name="look_phosphor">緑の蛍光体</string>
+    <string name="look_prism">プリズム</string>
+    <string name="look_led">LEDパネル</string>
 </resources>

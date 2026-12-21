@@ -12,7 +12,9 @@ import android.view.Surface
 import java.util.concurrent.Future
 import kotlin.math.sqrt
 
-internal data class TapInput(val uri: Uri, val video: Boolean)
+internal data class TapInput(val uri: Uri, val video: Boolean, val studio: Boolean = false) {
+    init { require(!studio || !video) }
+}
 
 /** Owned imported RGB source. Output recording follows preview transport only in one direction. */
 internal class TapSource(private val engine: GlitchEngine, val input: TapInput) {
@@ -63,8 +65,9 @@ internal class TapSource(private val engine: GlitchEngine, val input: TapInput) 
                     engine.foregroundWork.await()
                     val bitmap = ImageDecoder.decodeBitmap(ImageDecoder.createSource(engine.context.contentResolver, input.uri)) {
                             decoder, info, _ ->
-                        val scale = minOf(1.0, sqrt(engine.deviceProfile.photoPixels().toDouble() /
-                            (info.size.width.toDouble() * info.size.height)))
+                        val size = info.size
+                        val scale = minOf(1.0, engine.maxTexture.toDouble() / maxOf(size.width, size.height),
+                            sqrt(engine.deviceProfile.photoPixels().toDouble() / (size.width.toDouble() * size.height)))
                         decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
                         decoder.setTargetSize(maxOf(1, (info.size.width * scale).toInt()),
                             maxOf(1, (info.size.height * scale).toInt()))

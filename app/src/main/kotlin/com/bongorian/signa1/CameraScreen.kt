@@ -89,6 +89,13 @@ internal fun MainActivity.buildUi() {
         contentDescription = getString(R.string.pro_output_size)
         setOnClickListener { ResolutionPicker.show(this@buildUi, videoMode) }
     }
+    studioLooks = button(getString(R.string.studio_looks)).apply {
+        tag = "studio-looks"
+        setTextColor(LIME)
+        visibility = View.GONE
+        setOnClickListener { if (creative.editable) LookDeck(this@buildUi).show() }
+    }
+    header.addView(studioLooks, LinearLayout.LayoutParams(-2, dp(ControlSize.TOOLBAR)))
     header.addView(count, LinearLayout.LayoutParams(0, dp(ControlSize.TOOLBAR), 1f))
     renderTorch()
     torchButton.setOnClickListener(
@@ -159,7 +166,7 @@ internal fun MainActivity.buildUi() {
         }
     )
     preview = CapturePreview(this).apply {
-        onModeSwipe = { setVideo(it) }
+        onModeSwipe = { if (!studioMode) setVideo(it) }
         onCompare = { compareOriginal(it) }
     }
     preview.setContentDescription(getString(R.string.ui_camera_preview_tap_to_focus))
@@ -317,10 +324,24 @@ internal fun MainActivity.buildUi() {
     controlsColumn.addView(modes, LinearLayout.LayoutParams(-1, dp(ControlSize.TOOLBAR)))
     photoTab = CaptureModeButton(this, getString(R.string.capture_label_photo))
     videoTab = CaptureModeButton(this, getString(R.string.capture_label_video))
+    studioTab = CaptureModeButton(this, getString(R.string.studio_label)).apply {
+        tag = "studio"
+        contentDescription = getString(R.string.studio_open)
+        tooltipText = contentDescription
+        visibility = if (externalCapture == null) View.VISIBLE else View.GONE
+        setOnClickListener { chooseStudio() }
+    }
     tapTab = CaptureModeButton(this, getString(R.string.capture_label_tap))
     tapTab.visibility = if (externalCapture == null && settings.experimentalSignals) View.VISIBLE else View.GONE
-    for (mode in listOf(photoTab, videoTab, tapTab)) modes.addView(mode, LinearLayout.LayoutParams(dp(96f), dp(ControlSize.TOOLBAR)))
-    tapTab.setOnClickListener { if (!tapMode) { if (tapInput != null) enterTap(tapInput!!) else chooseTap() } }
+    for (mode in listOf(photoTab, videoTab, studioTab, tapTab)) {
+        mode.setPadding(dp(4f), 0, dp(4f), 0)
+        androidx.core.widget.TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(mode, 10, 12, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+        modes.addView(mode, LinearLayout.LayoutParams(dp(96f), dp(ControlSize.TOOLBAR)))
+    }
+    tapTab.setOnClickListener {
+        if (studioMode || tapInput == null) chooseTap()
+        else if (!tapMode) enterTap(requireNotNull(tapInput))
+    }
     photoTab.setOnClickListener { setVideo(false) }
     videoTab.setOnClickListener { setVideo(true) }
     photoTab.setOnLongClickListener { ResolutionPicker.show(this, false); true }
@@ -410,6 +431,7 @@ internal fun MainActivity.buildUi() {
     flipButton.setPadding(dp(8f), dp(8f), dp(8f), dp(8f))
     controls.addView(flipButton, LinearLayout.LayoutParams(dp(ControlSize.STANDARD), dp(ControlSize.STANDARD)))
     flipButton.setOnClickListener {
+        if (studioMode) { chooseStudio(); return@setOnClickListener }
         if (!recording && !engine.photoBusy && !tapMode) {
             cancelEffectPreview()
             engine.switchCamera()

@@ -73,6 +73,9 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     var faultDeckExpanded = false
     var workspaceCollapsed = false
     lateinit var tapControls: LinearLayout
+    lateinit var studioTab: CaptureModeButton
+    lateinit var studioLooks: TextView
+    val studioMode get() = tapMode && tapInput?.studio == true
     lateinit var tapTab: CaptureModeButton
     lateinit var tapPlay: TextView
     lateinit var tapChoose: TextView
@@ -93,6 +96,26 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         catch (_: android.content.ActivityNotFoundException) {
             Toast.makeText(this, R.string.photo_open_failed, Toast.LENGTH_LONG).show()
         }
+    }
+
+    private val studioPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.GetContent()) { uri ->
+        if (uri != null) enterTap(TapInput(uri, video = false, studio = true))
+    }
+
+    fun chooseStudio() {
+        if (externalCapture != null || !creative.editable) return
+        try { studioPicker.launch("image/*") }
+        catch (_: android.content.ActivityNotFoundException) {
+            Toast.makeText(this, R.string.photo_open_failed, Toast.LENGTH_LONG).show()
+        }
+    }
+
+    private fun leaveStudio() {
+        if (!studioMode) return
+        creative.endLevel()
+        creative.leaveStudio()
+        tapMode = false
+        tapInput = null
     }
 
     private val tapPicker = registerForActivityResult(androidx.activity.result.contract.ActivityResultContracts.StartActivityForResult()) { result ->
@@ -119,14 +142,18 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     fun tapBypasses(id: Int) = tapMode && id != Effects.CLEAN && Effects.point(id).ordinal <= Effects.Point.READOUT.ordinal
 
     fun enterTap(input: TapInput) {
-        if (externalCapture != null || !settings.experimentalSignals || recording || engine.photoBusy) return
+        if (externalCapture != null || !creative.editable || (!input.studio && !settings.experimentalSignals)) return
         if (!tapMode) cameraVideoBeforeTap = videoMode
         cancelEffectPreview()
+        if (!input.studio) leaveStudio()
+        if (input.studio) creative.enterStudio()
         tapMode = true
         tapInput = input
         videoMode = input.video
         ready(false)
         engine.configure(settings, videoMode, effectState, input)
+        if (input.studio && checkSelfPermission(Manifest.permission.CAMERA) != PackageManager.PERMISSION_GRANTED)
+            resumeCameraPreview()
         renderEffects()
         renderCaptureMode()
     }
@@ -241,7 +268,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             videoMode = b.getBoolean("session.video", false)
             captureCount = b.getInt("session.count", 0)
             b.getString("session.tap.uri")?.let { uri ->
-                tapInput = TapInput(uri.toUri(), b.getBoolean("session.tap.video"))
+                tapInput = TapInput(uri.toUri(), b.getBoolean("session.tap.video"), b.getBoolean("session.studio"))
                 tapMode = b.getBoolean("session.tap", false)
                 cameraVideoBeforeTap = b.getBoolean("session.cameraVideoBeforeTap", false)
             }
@@ -260,6 +287,10 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         geo = GeoTags(this, Runnable { this.renderGeo() })
         geo.enabled = settings.location
         effectState = externalCapture?.model?.effects ?: EffectStateStore.load(prefs)
+        creative = CreativeControls(this)
+        if (studioMode) creative.enterStudio(b?.getString("session.studio.look")?.let {
+            runCatching { Look.decode(it) }.getOrNull()
+        })
         engine = GlitchEngine(this, this)
         engine.externalSession = externalCapture?.model?.session
         engine.externalRequest = externalCapture?.model?.request
@@ -271,7 +302,6 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         faultConfig = externalCapture?.model?.faults ?: FaultPreferences.load(prefs)
         if (b != null) faultConfig = faultConfig.enabled(b.getBoolean("session.live", false))
         engine.applyFaultConfig(faultConfig)
-        creative = CreativeControls(this)
         buildUi()
         b?.getBundle("feedback.draft")?.let { draft ->
             cameraRoot.viewTreeObserver.addOnGlobalLayoutListener(object : android.view.ViewTreeObserver.OnGlobalLayoutListener {
@@ -304,6 +334,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         setIntent(next)
         if (recording || engine.photoBusy) return
         cancelEffectPreview()
+        leaveStudio()
         tapMode = false
         tapInput = null
         videoMode = requestedVideo
@@ -326,6 +357,8 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         out.putBoolean("session.front", engine.front)
         out.putBoolean("session.live", faultConfig.enabled)
         out.putBoolean("session.tap", tapMode)
+        out.putBoolean("session.studio", studioMode)
+        if (studioMode) out.putString("session.studio.look", creative.current.encode())
         out.putBoolean("session.cameraVideoBeforeTap", cameraVideoBeforeTap)
         out.putString("session.tap.uri", tapInput?.uri?.toString())
         out.putBoolean("session.tap.video", tapInput?.video == true)
@@ -804,18 +837,28 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         renderAudio()
         val value = videoMode
         tapTab.visibility = if (externalCapture == null && settings.experimentalSignals) View.VISIBLE else View.GONE
-        tapTab.setChecked(tapMode)
+        studioTab.visibility = if (externalCapture == null) View.VISIBLE else View.GONE
+        studioTab.setChecked(studioMode)
+        overlay.invalidate()
+        tapTab.setChecked(tapMode && !studioMode)
+        captureBack.isEnabled = studioMode || recording || externalCapture != null
+        renderGeo()
+        studioLooks.visibility = if (studioMode) View.VISIBLE else View.GONE
+        count.isEnabled = !tapMode
         tapPlay.visibility = if (settings.experimentalSignals && tapMode && tapInput?.video == true) View.VISIBLE else View.GONE
-        tapControls.visibility = if (settings.experimentalSignals && tapMode) View.VISIBLE else View.GONE
-        tapChoose.visibility = if (settings.experimentalSignals && tapMode) View.VISIBLE else View.GONE
-        flipButton.visibility = if (tapMode) View.INVISIBLE else View.VISIBLE
+        tapControls.visibility = if (settings.experimentalSignals && tapMode && !studioMode) View.VISIBLE else View.GONE
+        tapChoose.visibility = if (settings.experimentalSignals && tapMode && !studioMode) View.VISIBLE else View.GONE
+        flipButton.visibility = if (tapMode && !studioMode) View.INVISIBLE else View.VISIBLE
+        flipButton.setImageResource(if (studioMode) R.drawable.ic_gallery else R.drawable.ic_camera_flip)
+        flipButton.contentDescription = getString(if (studioMode) R.string.studio_change else R.string.camera_flip_facing)
+        flipButton.tooltipText = flipButton.contentDescription
         lensScroll.visibility = if (tapMode) View.GONE else View.VISIBLE
         torchButton.visibility = if (tapMode) View.GONE else View.VISIBLE
         photoTab.setChecked(!value && !tapMode)
         videoTab.setChecked(value && !tapMode)
         capture.setContentDescription(
             if (value) getString(R.string.ui_start_video_recording)
-            else getString(R.string.ui_take_a_photo)
+            else getString(if (studioMode) R.string.studio_save else R.string.ui_take_a_photo)
         )
         capture.invalidate()
         if (externalCapture != null) {
@@ -845,6 +888,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             return
         }
         cancelEffectPreview()
+        leaveStudio()
         tapMode = false
         videoMode = value
         ready(false)
@@ -884,8 +928,9 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         if (externalCapture != null) return
         getSharedPreferences("signal", 0).edit {
             putBoolean("sound", sound)
-            EffectStateStore.write(this, effectState)
-            putString(CreativeControls.LOCKS, creative.locks.encode())
+            val saved = creative.persisted
+            EffectStateStore.write(this, saved.effects)
+            putString(CreativeControls.LOCKS, saved.locks.encode())
         }
     }
 
@@ -999,7 +1044,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         handler.removeCallbacks(previewAcknowledgement)
         handler.post(previewAcknowledgement)
         if (
-            checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED &&
+            (studioMode || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) &&
                 preview.isAvailable()
         )
             engine.attach(
@@ -1030,11 +1075,11 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         recording = value
         if (value) compareOriginal(false)
         creative.refresh()
-        captureBack.isEnabled = value || externalCapture != null
+        captureBack.isEnabled = value || studioMode || externalCapture != null
         cameraRoot.requestLayout()
         renderProCamera()
         renderFormat()
-        for (mode in listOf(photoTab, videoTab, tapTab)) {
+        for (mode in listOf(photoTab, videoTab, studioTab, tapTab)) {
             mode.isEnabled = !value && externalCapture == null
             mode.alpha = if (value) .5f else 1f
         }
@@ -1042,7 +1087,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         capture.setContentDescription(
             if (value) getString(R.string.ui_stop_recording)
             else if (videoMode) getString(R.string.ui_start_video_recording)
-            else getString(R.string.ui_take_a_photo)
+            else getString(if (studioMode) R.string.studio_save else R.string.ui_take_a_photo)
         )
         lensScroll.alpha = if (value) .3f else 1f
         for (i in 0 until lensRail.childCount) lensRail.getChildAt(i).isEnabled = !value
@@ -1098,7 +1143,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         if (tutorialPage < 0 && tutorial == null) geo.start()
         galleryButton.load(latest, latestVideo)
         if (tutorialPage >= 0 && tutorial == null) showTutorial()
-        if (checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+        if (studioMode || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
             resumeCameraPreview()
         else if (tutorial == null)
             requestPermissions(
@@ -1244,7 +1289,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
                 mediaPreview == null &&
                 tutorial == null &&
                 externalCapture?.blocked != true &&
-                checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED
+                (studioMode || checkSelfPermission(Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
         )
             engine.attach(
                 s,
@@ -1267,7 +1312,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     }
 
     fun renderAudio() {
-        micButton.visibility = View.VISIBLE
+        micButton.visibility = if (studioMode) View.GONE else View.VISIBLE
         val silent = videoMode && captureRawVideo
         val sourceAudio = tapMode && engine.tapSource?.hasAudio == true
         val enabled = sourceAudio || sound && !silent
@@ -1295,7 +1340,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     }
 
     fun renderGeo() {
-        geoButton.visibility = if (externalCapture == null) View.VISIBLE else View.GONE
+        geoButton.visibility = if (externalCapture == null && !studioMode) View.VISIBLE else View.GONE
         geoButton.setColorFilter(if (geo.enabled) LIME else MUTED)
         geoButton.setSelected(geo.enabled)
         val label = getString(R.string.ui_capture_location_settings) + " · " + geo.label()
@@ -1456,7 +1501,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         }
         cancelEffectPreview()
         settings = externalCapture?.model?.request?.constrain(value) ?: CaptureSettings(value)
-        if (tapMode && !settings.experimentalSignals) {
+        if (tapMode && !studioMode && !settings.experimentalSignals) {
             tapMode = false
             videoMode = cameraVideoBeforeTap
         }
@@ -1510,7 +1555,8 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
             viewfinder.setLayoutParams(p)
         }
         count.setText(
-            if (videoMode)
+            if (studioMode) "$width × $height"
+            else if (videoMode)
                 (if (captureRawVideo) "RAW · " else "") +
                     (if (captureRawVideo) this.settings.rawVideoFps else requireNotNull(engine.videoChoice).fps) +
                     " fps"
@@ -1521,7 +1567,8 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         renderCaptureMode()
     }
 
-    private fun cameraReadySummary(): String = getString(R.string.pro_ready) + " · " + engine.description()
+    private fun cameraReadySummary(): String = if (studioMode) getString(R.string.studio_ready)
+        else getString(R.string.pro_ready) + " · " + engine.description()
 
     override fun fps(fps: Float) {
         measuredFps = fps
@@ -1542,6 +1589,7 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
     private val captureBack = object : OnBackPressedCallback(false) {
         override fun handleOnBackPressed() {
             if (recording) engine.toggleVideo(sound && !captureRawVideo)
+            else if (studioMode) setVideo(cameraVideoBeforeTap)
             else externalCapture?.cancel()
         }
     }
@@ -1574,7 +1622,15 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
                     p,
                 )
             else c.drawCircle(x, y, r - dp(6f), p)
-            if (!videoMode) {
+            if (studioMode) {
+                p.color = BG
+                p.strokeWidth = dp(3f).toFloat()
+                p.strokeCap = Paint.Cap.ROUND
+                c.drawLine(x, y - dp(10f), x, y + dp(4f), p)
+                c.drawLine(x, y + dp(4f), x - dp(6f), y - dp(2f), p)
+                c.drawLine(x, y + dp(4f), x + dp(6f), y - dp(2f), p)
+                c.drawLine(x - dp(9f), y + dp(10f), x + dp(9f), y + dp(10f), p)
+            } else if (!videoMode) {
                 p.setColor(BG)
                 c.drawRect(x - dp(8f), y - dp(2f), x + dp(8f), y + dp(2f), p)
                 c.drawRect(x - dp(2f), y - dp(8f), x + dp(2f), y + dp(8f), p)
@@ -1593,6 +1649,10 @@ internal class MainActivity : AppCompatActivity(), GlitchEngine.Listener, Surfac
         }
 
         override fun onDraw(c: Canvas) {
+            if (studioMode) {
+                if (flash) c.drawColor(-0x55000001)
+                return
+            }
             val w = getWidth().toFloat()
             val h = getHeight().toFloat()
             p.setColor(0x228C9B83)

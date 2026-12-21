@@ -8,6 +8,7 @@ import androidx.lifecycle.ViewModelProvider
 
 internal class CameraHistory : ViewModel() {
     val edits = LookHistory()
+    var studioEdits = LookHistory()
 }
 
 internal class HistoryButtons(a: MainActivity, row: LinearLayout, onStep: (Boolean) -> Unit) {
@@ -48,7 +49,29 @@ internal fun ImageView.markLock(locked: Boolean) {
 }
 
 internal class CreativeControls(private val a: MainActivity) {
-    private val history = ViewModelProvider(a)[CameraHistory::class.java].edits
+    private val session = ViewModelProvider(a)[CameraHistory::class.java]
+    private val history get() = if (a.studioMode) session.studioEdits else session.edits
+    private var camera: Look? = null
+    val persisted get() = camera ?: current
+
+    fun enterStudio(restored: Look? = null) {
+        if (camera != null) return
+        camera = current
+        if (restored == null) session.studioEdits = LookHistory()
+        else {
+            a.effectState = restored.effects
+            locks = restored.locks
+        }
+    }
+
+    fun leaveStudio() {
+        val saved = camera ?: return
+        a.effectState = saved.effects
+        locks = saved.locks
+        camera = null
+        session.studioEdits = LookHistory()
+    }
+
     var locks = if (a.externalCapture != null) RandomLocks.NONE else runCatching {
         RandomLocks.decode(a.getSharedPreferences("signal", 0).getString(LOCKS, "").orEmpty())
     }.getOrDefault(RandomLocks.NONE)

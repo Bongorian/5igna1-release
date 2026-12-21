@@ -647,4 +647,22 @@
     <string name="fault_control_tapeDamage">TAPE DAMAGE · Wear</string>
     <string name="stream_memory_hint">Move the camera to drag old blocks, repeat the image or hold individual lines. Set all three to zero to clear the trail.</string>
     <string name="tape_damage_hint">Seeded scratches, color loss and head switching near the bottom of the picture.</string>
+    <string name="studio_label">STUDIO</string>
+    <string name="studio_open">Open a photo in Studio</string>
+    <string name="studio_change">Choose another photo</string>
+    <string name="studio_save">Save a JPEG copy</string>
+    <string name="studio_loading">STUDIO · Opening photo…</string>
+    <string name="studio_ready">STUDIO · Save a copy without location</string>
+    <string name="studio_looks">Looks</string>
+    <string name="looks_preview">Preview looks</string>
+    <string name="looks_current">Current edits</string>
+    <string name="looks_more">More presets</string>
+    <string name="look_tape">Worn cassette</string>
+    <string name="look_neon">Neon dusk</string>
+    <string name="look_echo">Infinite mirror</string>
+    <string name="look_drift">Block drift</string>
+    <string name="look_antenna">Weak reception</string>
+    <string name="look_phosphor">Green phosphor</string>
+    <string name="look_prism">Prism</string>
+    <string name="look_led">LED wall</string>
 </resources>

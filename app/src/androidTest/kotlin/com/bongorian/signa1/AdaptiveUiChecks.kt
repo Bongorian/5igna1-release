@@ -31,7 +31,7 @@ internal object AdaptiveUiChecks {
             check(a.formatButton.width >= a.dp(ControlSize.TOOLBAR))
             check(a.faultSwitch.maxLines == if (root.wide) 2 else 1)
             check(a.faultSwitch.width >= a.dp(48f)) { "LIVE label squeezed" }
-            val modes = listOf(a.photoTab, a.videoTab, a.tapTab)
+            val modes = listOf(a.photoTab, a.videoTab, a.studioTab, a.tapTab)
             for ((video, tap) in listOf(false to false, true to false, false to true)) {
                 a.videoMode = video; a.tapMode = tap; a.renderCaptureMode()
                 check(modes.count { it.isChecked() } == 1)

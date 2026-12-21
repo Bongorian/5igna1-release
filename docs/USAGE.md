@@ -11,9 +11,19 @@ Learn how to capture, adjust effects and view your saved work.
 | Camera workspace | Prepare your next photo/video | Tap the image to request autofocus again; swipe sideways to switch PHOTO/VIDEO |
 | FAULT/LIVE edit preview | Try uncommitted settings in the image | ✓ keeps changes; ×, Back, outside dismissal or leaving the app discards them |
 | Saved-media viewer | Browse recorded work and its settings | Zoom photos, browse work and play video |
+| STUDIO | Edit a selected photo | Save a separate JPEG. Back returns to the previous camera mode. |
 | TAP | Process an image/video as a new source | Enable Experimental features, select a source and capture a new output |
 
 A camera tap does not set the AF region to the tapped coordinates. It requests autofocus again and shows a central indicator; it does not override PRO manual focus. The viewfinder has no pinch-based digital zoom.
+
+## Edit a photo or audition a look
+
+1. Tap **STUDIO** and choose a photo, or open a saved picture in the viewer and tap **STUDIO**. The top bar shows the output dimensions. Very large images are downsampled to the device budget.
+2. Open **Looks** and tap a name. Adjust LEVEL and toggle **ORIGINAL** to compare. The check mark applies the selection as one undo step. Close or go back to discard the preview.
+3. Fine-tune the result in **FAULT**. The imported image enters after READOUT, so earlier sensor stages are bypassed. LIVE and temporal effects can keep changing the image.
+4. Tap the down arrow to save a new JPEG without GPS. The picture icon selects another photo. Return to PHOTO or VIDEO to restore your camera chain, locks and undo history. Save a preset first if you want to keep a Studio edit.
+
+On a live JPEG or MP4 camera preview, open **Presets → Preview looks**. The same eight looks and compatible personal presets are available there. RAW selection stays unchanged.
 
 ## Camera workspace layout
 

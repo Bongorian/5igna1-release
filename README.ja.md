@@ -15,13 +15,13 @@ Androidのためのグリッチカメラ。行のずれ、色の裂け、読み�
 ## 利用するバージョン
 
 - **GitHub公開版 1.7.6**（versionCode 25）　[APKと変更点](https://github.com/Bongorian/5igna1-release/releases/tag/v1.7.6) · [公開版の操作ガイド](https://github.com/Bongorian/5igna1-release/blob/v1.7.6/docs/USAGE.ja.md)
-- **1.9.0 開発版**（versionCode 28）　プリセット、編集履歴、値の固定、長押し比較に加え、ブロック残像・映像の反復・走査線の遅れ・テープの傷を調整できます。[使い方](docs/USAGE.ja.md) · [1.8.0の画面例](https://bongorian.github.io/5igna1-release/#preview) · [検証結果](docs/VALIDATION.ja.md)
+- **Google Play向け 2.0.0**（versionCode 29）　写真編集のSTUDIO、8種類のルック、残像やテープの傷、プリセット、元に戻す・やり直すを追加しました。[使い方](docs/USAGE.ja.md) · [1.8.0の画面例](https://bongorian.github.io/5igna1-release/#preview) · [検証結果](docs/VALIDATION.ja.md)
 
 初回撮影の手順はアプリ内でも読めます。1.0.0からの更新時は旧エフェクト設定を初期化し、保存した作品は残ります。
 
 ## 同じ故障から、違う一瞬を撮る
 
-個体差は保持し、読み出しのdrift、露光位相、一時的な欠落が時間とともに変化します。選択した経路と個体を通常の時間進行で入れ替えません。実カメラ、または実験機能TAPで選んだ素材の信号を扱い、被写体の意味推論による生成・補完はしません。RAW／RGB／色差／媒体・表示後の信号は異なる表現であり、RAWだけを唯一の真とは扱いません。
+個体差は保持し、読み出しのdrift、露光位相、一時的な欠落が時間とともに変化します。選択した経路と個体を通常の時間進行で入れ替えません。実カメラ、STUDIOの写真、実験機能TAPで選んだ素材の信号を扱い、被写体の意味推論による生成・補完はしません。RAW／RGB／色差／媒体・表示後の信号は異なる表現であり、RAWだけを唯一の真とは扱いません。
 
 | FAULT POINT | FAULT |
 |---|---|

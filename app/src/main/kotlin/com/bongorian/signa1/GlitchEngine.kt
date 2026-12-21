@@ -136,10 +136,18 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
         private set
     @Volatile var tapSource: TapSource? = null
         private set
+    // The scheduler keeps checking for edits. Only a successfully presented, motionless
+    // Studio frame may skip a GL submission. Refresh twice a second for surface health.
+    private var restingLook: EffectState? = null
+    private var restingComparison = false
+    private var restingWidth = 0
+    private var restingHeight = 0
     val tapTick: Runnable = object : Runnable {
         override fun run() {
             if (!attached || tapInput == null) return
-            frame()
+            if (restingLook !== (previewEffects ?: effectState) || activeFaultConfig().enabled ||
+                compareOriginal != restingComparison || width != restingWidth || height != restingHeight ||
+                SystemClock.elapsedRealtimeNanos() - lastPreviewNs >= 500_000_000L) frame()
             gl.postDelayed(this, 33)
         }
     }
@@ -179,7 +187,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
         if (options == null) loadCameraCatalog(context.getSystemService(Context.CAMERA_SERVICE) as CameraManager)
         val source = TapSource(this, tapInput ?: return)
         tapSource = source
-        status(context.getString(R.string.tap_loading))
+        status(context.getString(if (source.input.studio) R.string.studio_loading else R.string.tap_loading))
         source.open()
     }
 
@@ -197,7 +205,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
         val actual = CaptureSettings(settings)
         val ticket = generation
         ui.post { if (ticket == generation) listener.configured(catalog, actual, videoMode,
-            outW, outH, context.getString(R.string.tap_ready)) }
+            outW, outH, context.getString(if (source.input.studio) R.string.studio_ready else R.string.tap_ready)) }
         gl.removeCallbacks(tapTick)
         gl.post(tapTick)
     }
@@ -347,6 +355,10 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                 previewEffects = null
             }
         )
+    }
+
+    fun discardLookHistory() {
+        gl.post { previewChain?.discardLookHistory() }
     }
 
     fun previewEffects(next: EffectState) {
@@ -894,7 +906,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
             Runnable@{
                 if (recording || photoBusy || selection != settingsRevision.get()) return@Runnable
                 appliedRevision = revision
-                tapInput = input.takeIf { copy.experimentalSignals }
+                tapInput = input?.takeIf { externalRequest == null && (it.studio || copy.experimentalSignals) }
                 if (tapInput != null) { copy.photoFormat = 0; copy.rawVideo = false }
                 settings = copy
                 if (!settings.expertMode) thermalMonitor.sample(SystemClock.elapsedRealtime())
@@ -1131,6 +1143,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
     }
 
     fun description(): String {
+        if (tapInput?.studio == true) return "STUDIO · ${outW}×${outH} · JPEG"
         if (tapInput != null) return "TAP · ${outW}×${outH} · READOUT → DATA"
         if (rawVideoMode())
             return context.getString(R.string.ui_raw_sequence) +
@@ -1673,10 +1686,11 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                     }
                 }
                 if (show && didRender && (!settings.advancedMode || slot != null)) {
+                    val original = compareOriginal
                     try {
                         // Compare changes the window only. Keep history, capture slots, echo
                         // and the encoder on the same processed timeline.
-                        if (compareOriginal) previewChain!!.presentSource(inputTexture, inputExternal,
+                        if (original) previewChain!!.presentSource(inputTexture, inputExternal,
                             inputMatrix, signalW, signalH, width, height)
                         else blit(rendered, width, height)
                         rendered.presentedAt = System.currentTimeMillis()
@@ -1703,6 +1717,11 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                         if (slot != null) presentedFrames.abandon(slot)
                         throw failure
                     }
+                    restingLook = if (source?.input?.studio == true && !echoConfig.enabled &&
+                        state.temporalStream == null && state.networkDisplay == null) previewEffects ?: effectState else null
+                    restingComparison = original
+                    restingWidth = width
+                    restingHeight = height
                     lastPreviewNs = lastFrameNs
                     adaptiveLoad.presented(lastFrameNs)
                     val shownMask = state.routeMask()
@@ -1785,6 +1804,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
         val rotation: Int
         val frame: EffectState.Frame
         val front: Boolean
+        val studio: Boolean
         val location: Location?
         val taken: Long
         var bytes: ByteArray? = null
@@ -1794,8 +1814,11 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
         init {
             cameraInfo = e.characteristics
             settings = CaptureSettings(e.settings)
+            // A Studio export is a copy of a chosen picture. Never tag it with the editor's location.
+            if (e.tapInput?.studio == true) settings.location = false
             choice = e.photoChoice
             frame = requireNotNull(displayed.frame)
+            studio = e.tapInput?.studio == true
             front = e.front
             rotation = e.captureRotation
             location = if (settings.location) e.position.get() else null
@@ -1811,7 +1834,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                 (if (settings.photoFormat == 1) "RAW ORIGINAL"
                 else Effects.chainName(frame.ids()) + " | " + frame.describe()) +
                 " | " +
-                (if (settings.photoFormat == 0) if (settings.advancedMode) "Displayed RGB signal" else if (settings.lightMode) "Full-resolution RGB capture (LIGHT)" else "Processed RGB capture"
+                (if (studio) "STUDIO JPEG copy" else if (settings.photoFormat == 0) if (settings.advancedMode) "Displayed RGB signal" else if (settings.lightMode) "Full-resolution RGB capture (LIGHT)" else "Processed RGB capture"
                 else if (settings.photoFormat == 1) "Separate RAW exposure"
                 else "Separate RAW exposure, latched fault state; RGB preview approximate")
         }
@@ -1853,7 +1876,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
                         shot.signal = transfers.capture(captured, deviceProfile.constrained)
                         gl.postDelayed(trimTransfers, 15_000)
                         readback = shot.signal
-                        shot.result = signalMetadata.get(shot.frame.cameraNs)
+                        shot.result = if (shot.studio) null else signalMetadata.get(shot.frame.cameraNs)
                         status(context.getString(R.string.fault_capture_signal))
                         files.execute(Runnable@{ savePhoto(shot) })
                         return@Runnable
@@ -2316,6 +2339,7 @@ internal class GlitchEngine(val context: Activity, val listener: Listener) {
         frameSeen = false
         adaptiveLoad.resetClock()
         lastFrameNs = 0
+        restingLook = null
         lastPreviewNs = 0
         ready(false)
         if (recording) stopVideo()

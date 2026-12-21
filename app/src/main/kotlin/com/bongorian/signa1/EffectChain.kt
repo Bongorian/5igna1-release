@@ -133,6 +133,12 @@ internal class EffectChain(private val source: String, private val supportsExter
     // Draft cancellation can run without a current EGL surface. Retire history at the next draw.
     fun discardStreamHistory() { history.invalidate() }
 
+    fun discardLookHistory() {
+        history.invalidate()
+        networkValid = false
+        networkSnapshot = null
+    }
+
     private val programs = HashMap<Int, Program>()
     // SwiftShader's nominal 1:1 resample can change channel values. Keep the original
     // intermediate for software and unidentified renderers, including odd LED targets.

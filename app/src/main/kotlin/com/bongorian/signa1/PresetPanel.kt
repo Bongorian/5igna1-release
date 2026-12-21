@@ -68,6 +68,16 @@ internal class PresetPanel(private val a: MainActivity, private val closed: () -
             }
             body.addView(unlock, LinearLayout.LayoutParams(-1, a.dp(44f)))
         }
+        if (!a.rawOriginal() && (a.videoMode || a.capturePhotoFormat == 0)) {
+            body.addView(a.button(a.getString(R.string.looks_preview)).apply {
+                tag = "preview-looks"
+                setTextColor(MainActivity.LIME)
+                setOnClickListener {
+                    sheet.dismiss()
+                    LookDeck(a).show()
+                }
+            }, LinearLayout.LayoutParams(-1, a.dp(46f)))
+        }
         val entries = store.entries()
         body.addView(a.text(a.getString(if (entries.isEmpty()) R.string.preset_empty else R.string.preset_hint),
             13, MainActivity.MUTED).apply { setPadding(0,a.dp(10f),0,a.dp(14f)) })

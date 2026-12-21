@@ -1,5 +1,8 @@
 5igna1 is a camera for finding images in a damaged signal. Choose fault points from the sensor to the display, keep their identities, and capture the brief glitches that occur inside that system.
 
+STUDIO
+Edit a photo locally and save a separate JPEG without GPS. Preview eight looks, compare, save presets, lock settings and undo edits. Try DATAMOSH, FEEDBACK, LINE DECAY and TAPE DAMAGE.
+
 FAULT CHAINS / 8 POINTS
 PIXEL DAMAGE, EXPOSURE, ROW ERROR, BIT ERROR, ADDRESS ERROR, CFA ERROR, DEMOSAIC ERROR, CHROMA ERROR, COLOR MAP, BLOCK ERROR, STREAM ERROR, MEDIA and DISPLAY. CLEAN is an empty route. Faults follow causal signal order. MEDIA includes VHS, DVD, Digital thru and composite/component Analog thru, with media-resolution options. DISPLAY includes CRT, Digital thru upconversion, Network frame stalls/loss and LED module faults. STREAM ERROR models decoded-region loss/reuse; it does not edit real packets.
 
@@ -19,13 +22,11 @@ EXPERIMENTAL RAW VIDEO
 Compatible cameras can save original, silent DNG sequences in ZIP with timestamps. Extract and develop them in RAW software. This is not a playable MP4; processing is bypassed and frames can be dropped under load.
 
 ON YOUR DEVICE
-Scene samples come from the camera or user-selected experimental TAP media. No semantic scene generation or completion. No ads, accounts, trackers or analytics SDKs. Optional location tagging starts off. All distribution variants share the same core features.
+Start from the camera or your own selected media. No semantic scene generation or completion. No ads, accounts, trackers or analytics SDKs. Optional location tagging starts off. All distribution variants share the same core features.
 
 Japanese, English and Simplified Chinese. Android 12+, Camera2 and OpenGL ES required. RAW support, resolutions and processing speed depend on the device. RGB reconstruction and decoded-block faults are explicit approximations.
 
 Open source under Apache-2.0.
 Support: dennosamurai@gmail.com
 
-Select exposed cameras and physical lenses at their native field of view, without digital zoom. TAP supports system media providers, saves at source-video end and retains source audio; resolution-linked audio ON converts quality, while OFF copies supported compressed audio. Saved photos and new MP4 videos let you inspect and reuse recorded signal settings; video stores the recording-start state only.
-
-PRO shooting mode in Settings exposes supported exposure, white balance, focus and lens controls. Switch front/rear cameras and choose exposed optical lenses directly. Landscape controls can collapse while keeping the full-size shutter and recording timer.
+Use PRO for supported exposure, white balance, focus and optical lens controls. Inspect and reuse settings from saved photos and supported recordings.
