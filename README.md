@@ -7,7 +7,7 @@ GitHub Pages serves the root of `codex/privacy-pages`. Keep this branch and `.no
 ## Distribution
 
 - The primary action opens [Google Play](https://play.google.com/store/apps/details?id=com.bongorian.signa1). Price and device eligibility are shown by the store for Japan, Taiwan, the United States and Canada.
-- The [GitHub release](https://github.com/Bongorian/5igna1-release/releases/tag/v1.7.6) and versioned guide links are for 1.7.6.
+- The [GitHub release](https://github.com/Bongorian/5igna1-release/releases/tag/v2.0.0) and versioned guide links are for 2.0.0.
 - The hero and STUDIO comparison use 2.0.0. The camera controls section retains labeled 1.8.0 development captures. Website deployment does not change release tags, Play drafts or review status.
 
 ## Privacy
