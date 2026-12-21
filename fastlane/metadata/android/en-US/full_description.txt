@@ -1,32 +1,23 @@
-5igna1 is a camera for finding images in a damaged signal. Choose fault points from the sensor to the display, keep their identities, and capture the brief glitches that occur inside that system.
+A black plate, bright red slices of beef, and a few scan lines. Shift the colors at the rim and the same dinner snapshot starts to look like a frame from a worn VHS tape.
 
-STUDIO
-Edit a photo locally and save a separate JPEG without GPS. Preview eight looks, compare, save presets, lock settings and undo edits. Try DATAMOSH, FEEDBACK, LINE DECAY and TAPE DAMAGE.
+5igna1 is a glitch camera and photo editor. The screenshots show what you can do with a single photo in STUDIO. You can also try the looks live, while your subject is moving.
 
-FAULT CHAINS / 8 POINTS
-PIXEL DAMAGE, EXPOSURE, ROW ERROR, BIT ERROR, ADDRESS ERROR, CFA ERROR, DEMOSAIC ERROR, CHROMA ERROR, COLOR MAP, BLOCK ERROR, STREAM ERROR, MEDIA and DISPLAY. CLEAN is an empty route. Faults follow causal signal order. MEDIA includes VHS, DVD, Digital thru and composite/component Analog thru, with media-resolution options. DISPLAY includes CRT, Digital thru upconversion, Network frame stalls/loss and LED module faults. STREAM ERROR models decoded-region loss/reuse; it does not edit real packets.
+One photo, eight looks
+1. Open STUDIO and pick a photo from your phone.
+2. Tap Looks and try Neon dusk. Move the slider to dial in the color shift and scan lines. Switch to Worn cassette for color bleed and scratches across the frame.
+3. Tap ORIGINAL to compare, then use the check mark to apply. Save a separate JPEG without GPS tags. Your original stays intact.
 
-A CHARACTER THAT PERSISTS
-Each fault has its own motion and incidents. RESEED changes identities while preserving controls and the route. LIVE optionally couples motion, camera timing, thermal state, processing pressure and audio amplitude to meaningful fault states. It starts off. Ordinary time progression never shuffles the chain.
+Keep the parts you like
+Tap + to combine effects. Make blocks linger, feed the last frame back into the picture, or let scan lines trail behind motion. Lock a favorite setting and shuffle the rest. Undo and redo changes, then save the combination as a preset for your next shot.
 
-COMBINE AND ADJUST
-Generate 2–5 faults and their controls with Random Chain, then adjust them in the live preview. ADVANCED exposes internal parameters as AUTO or fixed values. Device recommendations and automatic workload control help manage preview work; EXPERT optionally removes app-level workload limits. Actual speed depends on the device.
+Capture a moving signal
+Watch the effects change in the viewfinder. Take a JPEG or record the movement as an MP4. On supported devices, PRO lets you choose a lens and adjust exposure, white balance and focus. Experimental TAP accepts photos and videos as input.
 
-CAPTURE THE SIGNAL
-JPEG saves a processed camera image and immutable fault state at a supported live resolution. ADVANCED OFF reduces memory use; ON pins the displayed frame. Preview and ordinary video use the same processed images. Select H.264/H.265 and device-supported video settings; microphone recording is optional, with an optional resolution-linked audio quality mode. Original and processed DNG use separate RAW exposures and can differ from the RGB preview. Six base faults support RAW16. Optional experimental input sensitivity, motion blur, thermal noise and smear also support processed RAW. Browse photos and videos together inside the app, with photo zoom, video playback and seeking, sideways browsing and downward dismissal.
+Working with RAW
+Supported cameras can shoot DNG. RAW results differ from the RGB preview. Experimental RAW video saves a silent sequence of unprocessed DNG files in a ZIP archive. Frames may drop under load.
 
-EXPERIMENTAL INPUT AND ECHO
-TAP imports an image or video after READOUT. Source playback and output recording have separate controls. TIME ECHO introduces past frames through one probability control. Leaving the capture screen or locking the device stops and saves recording. Preview and source playback stop, and recording never restarts automatically.
+Images are processed on your device. No ads, account, trackers or analytics SDKs. Camera location tagging is off by default.
 
-EXPERIMENTAL RAW VIDEO
-Compatible cameras can save original, silent DNG sequences in ZIP with timestamps. Extract and develop them in RAW software. This is not a playable MP4; processing is bypassed and frames can be dropped under load.
-
-ON YOUR DEVICE
-Start from the camera or your own selected media. No semantic scene generation or completion. No ads, accounts, trackers or analytics SDKs. Optional location tagging starts off. All distribution variants share the same core features.
-
-Japanese, English and Simplified Chinese. Android 12+, Camera2 and OpenGL ES required. RAW support, resolutions and processing speed depend on the device. RGB reconstruction and decoded-block faults are explicit approximations.
-
-Open source under Apache-2.0.
-Support: dennosamurai@gmail.com
-
-Use PRO for supported exposure, white balance, focus and optical lens controls. Inspect and reuse settings from saved photos and supported recordings.
+Requires Android 12 or later, Camera2 and OpenGL ES. Available controls, resolutions and performance depend on your device.
+Available in English, Japanese and Simplified Chinese. Open source under Apache-2.0.
+Support via dennosamurai@gmail.com

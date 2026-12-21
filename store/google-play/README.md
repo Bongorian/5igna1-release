@@ -16,10 +16,10 @@ AABは `app/build/outputs/bundle/playRelease/app-play-release.aab`。包装後�
 
 ## 素材
 
-- `fastlane/metadata/android/ja-JP` と `en-US`：名称、短い説明、詳細説明、`changelogs/11.txt`（過去版の記録も保持）。実際に提出した日英リリースノートは[提出記録](../../docs/PLAY_1_3_0.md)を参照。
-- アイコン512×512、feature graphic 1024×500、各言語の1.1.0 UIスクリーンショット1080×1920を4枚。
+- `fastlane/metadata/android/ja-JP` と `en-US`：名称、短い説明、詳細説明、`changelogs/29.txt`（過去版の記録も保持）。2.0.0 の提出状況は[公開作業一覧](../../docs/LAUNCH_TASKS.md)を参照。
+- アイコン512×512、feature graphic 1024×500、2.0.0 の Play 掲載用には日英各6枚の 1296×2304 PNG を使用。
 - 広告用feature graphicは生成アートです。実機の撮影結果ではありません。[作成記録](asset-provenance.md)と[素材監査](../../docs/audit/ASSETS.md)参照。
-- スクリーンショットはエミュレーターのテストパターンを写した実行画面。2026-09-09に1.1.0の新UIで撮り直し、日英4枚ずつを確認済みです。プライバシーHTMLは現行実装へ更新し、公開サイトでも3言語すべての一致を確認済みです。
+- 提供写真を含む Play 専用画像は公開リポジトリの外で保管し、包装時に `python3 tools/package-play.py --phone-screenshots verification/release200/play` を実行します。引数のディレクトリ直下に `ja-JP` と `en-US` を用意します。引数を省くと、公開ソースのテストパターン画像4枚を使用します。
 
 ## Console側の作業
 

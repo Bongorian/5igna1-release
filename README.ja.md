@@ -15,7 +15,7 @@ Androidのためのグリッチカメラ。行のずれ、色の裂け、読み�
 ## 利用するバージョン
 
 - **GitHub公開版 1.7.6**（versionCode 25）　[APKと変更点](https://github.com/Bongorian/5igna1-release/releases/tag/v1.7.6) · [公開版の操作ガイド](https://github.com/Bongorian/5igna1-release/blob/v1.7.6/docs/USAGE.ja.md)
-- **Google Play向け 2.0.0**（versionCode 29）　写真編集のSTUDIO、8種類のルック、残像やテープの傷、プリセット、元に戻す・やり直すを追加しました。[使い方](docs/USAGE.ja.md) · [1.8.0の画面例](https://bongorian.github.io/5igna1-release/#preview) · [検証結果](docs/VALIDATION.ja.md)
+- **Google Play向け 2.0.0**（versionCode 29）　写真編集のSTUDIO、8種類のルック、残像やテープの傷、プリセット、元に戻す・やり直すを追加しました。[使い方](docs/USAGE.ja.md) · [STUDIOの画面例](https://bongorian.github.io/5igna1-release/#studio) · [検証結果](docs/VALIDATION.ja.md)
 
 初回撮影の手順はアプリ内でも読めます。1.0.0からの更新時は旧エフェクト設定を初期化し、保存した作品は残ります。
 

@@ -15,7 +15,7 @@ A camera for finding images in a broken signal. Shift the readout. Tear the colo
 ## Choose a version
 
 - **GitHub release 1.7.6** (versionCode 25) · [APK and release notes](https://github.com/Bongorian/5igna1-release/releases/tag/v1.7.6) · [Release controls](https://github.com/Bongorian/5igna1-release/blob/v1.7.6/docs/USAGE.md)
-- **2.0.0 for Google Play** (versionCode 29) introduces STUDIO photo editing, eight live looks, temporal glitches, presets and undo/redo. [Controls](docs/USAGE.md) · [1.8.0 screen examples](https://bongorian.github.io/5igna1-release/#preview) · [Verification](docs/VALIDATION.md)
+- **2.0.0 for Google Play** (versionCode 29) introduces STUDIO photo editing, eight live looks, temporal glitches, presets and undo/redo. [Controls](docs/USAGE.md) · [STUDIO examples](https://bongorian.github.io/5igna1-release/#studio) · [Verification](docs/VALIDATION.md)
 
 The in-app guide works offline. Upgrading from 1.0.0 resets the legacy effects and preserves saved captures.
 

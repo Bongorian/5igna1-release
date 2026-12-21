@@ -15,8 +15,9 @@ import java.io.File
 
 internal object StudioChecks {
     fun run(t: DeviceChecks): String {
-        val a = requireNotNull(t.activity)
         val demo = t.args?.getString("demo") == "true"
+        if (demo) t.args?.getString("language")?.let(t::changeLanguage)
+        val a = requireNotNull(t.activity)
         val file = File(a.cacheDir, "camera-requests/studio-check.jpg").apply { parentFile!!.mkdirs() }
         val camera = Look(EffectState.defaults().single(Effects.ROW_ERROR), RandomLocks.NONE.toggleLevel())
         if (!demo) {
@@ -70,6 +71,39 @@ internal object StudioChecks {
             check(image.width == 480 && image.height == 640)
             check(Color.red(image.getPixel(240, 100)) > 235 && Color.blue(image.getPixel(240, 500)) > 235)
             image.recycle()
+        }
+        if (demo) {
+            fun capture(name: String) {
+                t.waitForIdleSync()
+                SystemClock.sleep(850)
+                t.saveUi("example-$name.png")
+            }
+            ui { a.commitEffects(EffectState.defaults(), RandomLocks.NONE) }
+            capture("clean")
+            ui { a.studioLooks.performClick() }
+            t.waitForIdleSync()
+            ui { deck("looks-1") }
+            capture("looks")
+            ui { deck("looks-original") }
+            capture("original")
+            ui { deck("looks-1"); deck("looks-apply") }
+            capture("neon")
+            ui { a.faultDeckButton.performClick() }
+            capture("level")
+            ui {
+                a.faultDeckButton.performClick()
+                a.cameraRoot.findViewWithTag<View>("guide-add").performClick()
+            }
+            capture("catalog")
+            ui { (a.effectEditorOwner as EffectDialog).sheet!!.dismiss() }
+            t.waitForIdleSync()
+            for (i in listOf(4, 6, 7)) {
+                ui { a.studioLooks.performClick() }
+                t.waitForIdleSync()
+                ui { deck("looks-$i"); deck("looks-apply") }
+                capture("look$i")
+            }
+            ui { a.commitEffects(camera.effects, camera.locks) }
         }
         ui { a.studioLooks.performClick() }
         t.waitForIdleSync()
