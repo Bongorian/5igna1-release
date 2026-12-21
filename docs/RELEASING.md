@@ -83,7 +83,7 @@ The [metadata candidate](fdroid/com.bongorian.signa1.yml) uses this repository, 
 
 ## Google Play
 
-Except for `v1.7.6`, publishing a stable GitHub release triggers a signed AAB build and upload to an Alpha draft. See [automatic Play uploads](PLAY_AUTOMATION.md) ([日本語](PLAY_AUTOMATION.ja.md)) for setup, verification and retries. Review submission and publication remain owner actions in Play Console.
+Except for `v1.7.6` and `v2.0.0`, publishing a stable GitHub release triggers a signed AAB build and upload to an Alpha draft. See [automatic Play uploads](PLAY_AUTOMATION.md) ([日本語](PLAY_AUTOMATION.ja.md)) for setup, verification and retries. Review submission and publication remain owner actions in Play Console.
 
 Current upload, review and tester-delivery status is maintained in [Distribution status](LAUNCH_TASKS.md). The existing ignored `signing.properties` applies only to Play upload signing. Build with `./tools/build.sh bundlePlayRelease`; see [Play submission materials](../store/google-play/README.md). Billing/Supporter Pack is not implemented, so no product creation is needed for launch.
 

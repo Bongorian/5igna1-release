@@ -1,6 +1,6 @@
 # Changelog
 
-## [2.0.0] - Play release candidate
+## [2.0.0] - 2026-12-21
 
 - Open a selected image from STUDIO or the viewer, edit it locally and save a separate JPEG without GPS. Camera settings, locks and undo history stay independent.
 - Try eight built-in looks and compatible personal presets before committing. Compare the original, tune LEVEL and apply as one edit.

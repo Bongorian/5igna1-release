@@ -19,11 +19,12 @@ concurrency:
   cancel-in-progress: false
 jobs:
   upload:
-    # v1.7.6 ships on GitHub only. A later Play upload requires manual dispatch.
+    # v1.7.6 was uploaded manually. v2.0.0 is already in Play production.
     if: >-
       vars.PLAY_UPLOAD_ENABLED == 'true' &&
       (github.event_name == 'workflow_dispatch' ||
-       (github.event_name == 'release' && !github.event.release.prerelease && github.event.release.tag_name != 'v1.7.6'))
+       (github.event_name == 'release' && !github.event.release.prerelease &&
+        github.event.release.tag_name != 'v1.7.6' && github.event.release.tag_name != 'v2.0.0'))
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: google-play

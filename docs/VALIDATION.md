@@ -7,6 +7,7 @@
 - On the API 35 emulator, STUDIO loaded a picture through the system picker contract and from the in-app viewer. An upright red/blue fixture retained its orientation. Saving created a distinct JPEG, preserved the input bytes and omitted GPS even when the input carried coordinates.
 - Preview, compare, cancel, apply, undo and redo kept camera edits separate. A stationary photo with LIVE off rendered twice during a 1.3-second sample. The moving look resumed continuous rendering. This is a workload check, not a battery-life measurement.
 - The emulator passed three-orientation layout checks and external photo/video capture contracts. The K80 Ultra DEV upgrade passed the offscreen transport, temporal effects and readback checks. All 110 unit tests passed in each of four variants.
+- On an Android 15 emulator, the signed GitHub APK upgraded 1.7.6 to 2.0.0 without losing camera permission. An external image capture produced a JPEG and an enabled Use button.
 
 ## 1.9.0 development · 2026-12-21
 

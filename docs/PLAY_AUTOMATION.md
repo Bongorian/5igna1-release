@@ -4,6 +4,8 @@ Current upload, review and tester-delivery status is maintained only in [Distrib
 
 [日本語](PLAY_AUTOMATION.ja.md) · [Releasing](RELEASING.md)
 
+**2.0.0 exception** — Google Play published code 29 in production on December 21, 2026. Publishing `v2.0.0` on GitHub skips the automatic Alpha upload.
+
 **1.7.6 exception** — The upload job skipped the `v1.7.6` publication event. The owner separately authorized a manual dispatch for the Alpha draft on December 18, 2026.
 
 By default, publishing a stable `vX.Y.Z` GitHub release triggers **Upload Play AAB**. It resolves the published tag to its commit, checks metadata/tests/dependencies, builds a signed `playRelease` AAB, verifies its manifest and existing upload certificate, and saves it as an **Alpha draft** with English/Japanese release notes. Review submission and publication remain in Play Console.
